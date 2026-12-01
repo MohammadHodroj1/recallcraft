@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RecallCraft</title>
+  <style>
+    body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; }
+    .box { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; }
+    .muted { color: #666; font-size: 0.9rem; }
+    code { direction: ltr; unicode-bidi: embed; }
+  </style>
+</head>
+<body>
+  <h1>RecallCraft</h1>
+  <div class="box" id="case">جارٍ التحميل...</div>
+  <p class="muted">صفحة مؤقتة. التصميم الكامل في <code>docs/mockup/recallcraft_screens.html</code>، والمواصفة في <code>docs/screens.md</code>.</p>
+  <script>
+    // نجلب القضية الوهمية ونعرض حالتها واسم الصنف
+    fetch("/cases/CASE-001")
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        var el = document.getElementById("case");
+        el.textContent = "";
+        var p1 = document.createElement("p");
+        p1.textContent = "القضية: " + c.case_id + " | الحالة: " + c.state;
+        var p2 = document.createElement("p");
+        p2.textContent = "الصنف: " + c.notice.fields.product.value;
+        el.append(p1, p2);
+      })
+      .catch(function () {
+        document.getElementById("case").textContent = "تعذّر تحميل القضية";
+      });
+  </script>
+</body>
+</html>

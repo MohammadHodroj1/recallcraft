@@ -1,0 +1,8 @@
+.claude/session-notes.md
+.env
+.venv/
+__pycache__/
+*.pyc
+# ملفات المقترح وبناؤه، ليست جزءاً من الكود
+output/
+tmp/

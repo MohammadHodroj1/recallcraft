@@ -1,0 +1,87 @@
+{
+  "case_id": "CASE-001",
+  "state": "awaiting_confirmation",
+  "close_reason": null,
+  "notice": {
+    "raw_text": "RECALL NOTICE (TEST - SYNTHETIC)\nProduct: Amoxicillin 500 mg Capsules\nManufacturer: Test Pharma Ltd\nLot: B-204\nExpiry: 03/2027\nClass: II\nReason: Failure to meet dissolution specification\nAction: Stop dispensing and quarantine all units of the lot above.",
+    "fields": {
+      "product": {"value": "Amoxicillin 500 mg Capsules", "quote": "Product: Amoxicillin 500 mg Capsules"},
+      "strength": {"value": "500 mg", "quote": "Product: Amoxicillin 500 mg Capsules"},
+      "form": {"value": "Capsules", "quote": "Product: Amoxicillin 500 mg Capsules"},
+      "manufacturer": {"value": "Test Pharma Ltd", "quote": "Manufacturer: Test Pharma Ltd"},
+      "lots": {"value": ["B-204"], "quote": "Lot: B-204"},
+      "expiry": {"value": "03/2027", "quote": "Expiry: 03/2027"},
+      "recall_class": {"value": "II", "quote": "Class: II"},
+      "reason": {"value": "Failure to meet dissolution specification", "quote": "Reason: Failure to meet dissolution specification"}
+    }
+  },
+  "lines": [
+    {
+      "row_ref": "branch_A.csv:2", "site": "Branch A", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
+      "lot": "B204", "qty": 40, "expiry": "2027-03", "decision": "matched",
+      "evidence": [
+        {"check": "product", "ok": true, "detail": "Amoxicillin في البلاغ = Amoxicillin في السطر"},
+        {"check": "strength", "ok": true, "detail": "500 mg في البلاغ = 500 mg في السطر"},
+        {"check": "form", "ok": true, "detail": "كبسولات في البلاغ = كبسولات في السطر"},
+        {"check": "lot", "ok": true, "detail": "B-204 في البلاغ = B204 في السطر بعد توحيد الصيغة"}
+      ]
+    },
+    {
+      "row_ref": "branch_B.xlsx:2", "site": "Branch B", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
+      "lot": "B204", "qty": 70, "expiry": "2027-03", "decision": "matched",
+      "evidence": [
+        {"check": "product", "ok": true, "detail": "Amoxicillin في البلاغ = Amoxicillin في السطر"},
+        {"check": "strength", "ok": true, "detail": "500 mg في البلاغ = 500 mg في السطر"},
+        {"check": "form", "ok": true, "detail": "كبسولات في البلاغ = كبسولات في السطر"},
+        {"check": "lot", "ok": true, "detail": "B-204 في البلاغ = B204 في السطر بعد توحيد الصيغة"}
+      ]
+    },
+    {
+      "row_ref": "branch_C.csv:2", "site": "Branch C", "product": "Amoxicillin", "strength": "250 mg", "form": "Syrup",
+      "lot": "B204", "qty": 30, "expiry": "2027-03", "decision": "excluded",
+      "evidence": [
+        {"check": "product", "ok": true, "detail": "Amoxicillin في البلاغ = Amoxicillin في السطر"},
+        {"check": "strength", "ok": false, "detail": "500 mg في البلاغ ≠ 250 mg في السطر"},
+        {"check": "form", "ok": false, "detail": "كبسولات في البلاغ ≠ شراب في السطر"},
+        {"check": "lot", "ok": true, "detail": "B-204 في البلاغ = B204 في السطر بعد توحيد الصيغة"}
+      ]
+    },
+    {
+      "row_ref": "warehouse.csv:2", "site": "Warehouse", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
+      "lot": "B204", "qty": 60, "expiry": "2027-03", "decision": "matched",
+      "evidence": [
+        {"check": "product", "ok": true, "detail": "Amoxicillin في البلاغ = Amoxicillin في السطر"},
+        {"check": "strength", "ok": true, "detail": "500 mg في البلاغ = 500 mg في السطر"},
+        {"check": "form", "ok": true, "detail": "كبسولات في البلاغ = كبسولات في السطر"},
+        {"check": "lot", "ok": true, "detail": "B-204 في البلاغ = B204 في السطر بعد توحيد الصيغة"}
+      ]
+    }
+  ],
+  "impact": [
+    {"site": "Branch A", "daily_demand": 8, "available": 15, "days_cover": 1.9, "dispensed_before_stop": 0, "below_threshold": true, "shortage_date": null},
+    {"site": "Branch B", "daily_demand": 10, "available": 20, "days_cover": 2.0, "dispensed_before_stop": 0, "below_threshold": true, "shortage_date": null},
+    {"site": "Branch C", "daily_demand": 6, "available": 50, "days_cover": 8.3, "dispensed_before_stop": 0, "below_threshold": false, "shortage_date": null}
+  ],
+  "plan": {
+    "lines": [
+      {"line_id": "L1", "from": "Warehouse", "to": "Branch A", "lot": "B311", "qty": 40, "expiry": "2027-09",
+       "reason": "FEFO: أقرب دفعة صالحة انتهاءً من المستحضر نفسه", "valid": true, "invalid_reason": null,
+       "approval": "pending", "reject_reason": null},
+      {"line_id": "L2", "from": "Warehouse", "to": "Branch B", "lot": "B311", "qty": 50, "expiry": "2027-09",
+       "reason": "FEFO: أقرب دفعة صالحة انتهاءً من المستحضر نفسه", "valid": true, "invalid_reason": null,
+       "approval": "pending", "reject_reason": null}
+    ]
+  },
+  "coverage_after": [
+    {"site": "Branch A", "available_after": 55, "days_cover_after": 6.9, "below_threshold": false},
+    {"site": "Branch B", "available_after": 70, "days_cover_after": 7.0, "below_threshold": false},
+    {"site": "Branch C", "available_after": 50, "days_cover_after": 8.3, "below_threshold": false}
+  ],
+  "alerts": [],
+  "tasks": [],
+  "audit": [
+    {"time": "2026-12-01T10:00:00", "actor": "user", "action": "case_created", "details": "رُفع بلاغ سحب Amoxicillin 500 mg كبسولات"},
+    {"time": "2026-12-01T10:00:05", "actor": "agent", "action": "parse_notice", "details": "استُخرجت 8 حقول وتحقق الكود من اقتباساتها كلها"},
+    {"time": "2026-12-01T10:00:09", "actor": "agent", "action": "find_matches", "details": "3 أسطر مطابقة وسطر واحد مستبعد (فرع C: شراب 250 mg)"}
+  ]
+}
