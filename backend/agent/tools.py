@@ -1,34 +1,14 @@
-"""أدوات العضو 1: parse_notice و propose_plan و validate_plan (نسخ وهمية بشكل العقد)."""
-from backend.agent.verify_quotes import verify_quotes
+"""أدوات العضو 1: parse_notice (حقيقي) و propose_plan و validate_plan (نسخ وهمية بشكل العقد)."""
+from backend.agent.notice_parser import parse_notice as _parse_notice
 from backend.shared_sample import load_sample_case
 
-# الحقول التي يعيدها parse_notice حسب العقد (reason خارجها)
-CONTRACT_FIELDS = ["product", "strength", "form", "manufacturer", "lots", "expiry", "recall_class"]
-# الحقول التي بدونها يحتاج البلاغ توضيحاً
-REQUIRED_FIELDS = ["product", "lots"]
 
+def parse_notice(case_id: str, raw_text: str, client=None) -> dict:
+    """يستخرج حقول البلاغ بـ Claude ويتحقق من الاقتباسات (المنطق في notice_parser.py).
 
-def parse_notice(case_id: str, raw_text: str) -> dict:
-    """STUB: يُستبدل بالمنطق الحقيقي.
-
-    الحقيقي: يرسل raw_text إلى Claude كبيانات داخل رسالة المستخدم (لا في تعليمات النظام)،
-    ويطلب كل حقل مع اقتباس حرفي، ثم يمرر النتيجة على verify_quotes ويقبل المتحقَّق منه فقط.
-    هنا: نأخذ حقول case1 الجاهزة ونمررها على verify_quotes فعلاً.
+    client اختياري: نمرر عميلاً وهمياً في الاختبارات.
     """
-    fields = load_sample_case()["notice"]["fields"]  # بدل استدعاء النموذج
-    checked = verify_quotes(raw_text, fields)
-    accepted = checked["accepted"]
-
-    result = {}
-    for name in CONTRACT_FIELDS:
-        if name in accepted:
-            result[name] = accepted[name]["value"]
-        else:
-            result[name] = [] if name == "lots" else None
-    result["quotes"] = {name: accepted[name]["quote"] for name in CONTRACT_FIELDS if name in accepted}
-    result["missing"] = [name for name in REQUIRED_FIELDS if name not in accepted]
-    result["needs_clarification"] = len(result["missing"]) > 0
-    return result
+    return _parse_notice(case_id, raw_text, client=client)
 
 
 def propose_plan(case_id: str, constraints: list) -> list:

@@ -7,6 +7,7 @@ from backend.api.alerts import send_alert
 from backend.data.tools import (compute_impact, find_matches, inventory_snapshot_hash,
                                 log_event)
 from backend.shared_sample import load_sample_case
+from tests.fake_claude import FakeClient, tool_use
 
 STATES = {"matching", "needs_clarification", "awaiting_confirmation", "planning",
           "awaiting_plan_approval", "executing", "awaiting_receipt", "closed"}
@@ -18,10 +19,17 @@ IMPACT_KEYS = {"site", "daily_demand", "available", "days_cover", "dispensed_bef
                "below_threshold", "shortage_date"}
 PLAN_KEYS = {"line_id", "from", "to", "lot", "qty", "expiry", "reason"}
 PARSE_KEYS = {"product", "strength", "form", "manufacturer", "lots", "expiry",
-              "recall_class", "quotes", "needs_clarification", "missing"}
+              "recall_class", "quotes", "needs_clarification", "missing",
+              "reason", "rejected", "absent_optional", "lots_normalized"}
 
 sample = load_sample_case()
 RAW = sample["notice"]["raw_text"]
+
+
+def fake_parse(text):
+    # parse_notice بعميل وهمي: حقول case1 الجاهزة، والتحقق من الاقتباس يتم فعلاً
+    fields = {name: dict(entry) for name, entry in sample["notice"]["fields"].items()}
+    return parse_notice("CASE-001", text, client=FakeClient(tool_use(fields)))
 
 
 class SampleCaseTests(unittest.TestCase):
@@ -54,7 +62,7 @@ class SampleCaseTests(unittest.TestCase):
 
 class ToolStubTests(unittest.TestCase):
     def test_parse_notice_clear(self):
-        r = parse_notice("CASE-001", RAW)
+        r = fake_parse(RAW)
         self.assertEqual(set(r), PARSE_KEYS)
         self.assertEqual(r["lots"], ["B-204"])
         self.assertFalse(r["needs_clarification"])
@@ -64,7 +72,7 @@ class ToolStubTests(unittest.TestCase):
     def test_parse_notice_missing_lot(self):
         # بلاغ بلا دفعة: verify_quotes يرفض الاقتباس فيُطلب توضيح
         text = RAW.replace("Lot: B-204\n", "")
-        r = parse_notice("CASE-001", text)
+        r = fake_parse(text)
         self.assertTrue(r["needs_clarification"])
         self.assertEqual(r["missing"], ["lots"])
         self.assertEqual(r["lots"], [])

@@ -9,7 +9,7 @@
 
 | الأداة | تنفّذها | مدخلات | ما تعيده | تغيّر شيئاً؟ |
 |---|---|---|---|---|
-| `parse_notice` | العضو 1 | `raw_text` | `{product, strength, form, manufacturer, lots[], expiry, recall_class, quotes{}, needs_clarification, missing[]}` | لا |
+| `parse_notice` | العضو 1 | `case_id, raw_text` | `{product, strength, form, manufacturer, lots[], lots_normalized[], expiry, recall_class, reason, quotes{}, needs_clarification, missing[], absent_optional[], rejected[]}` (`lots_normalized`: أحرف كبيرة بلا مسافات أو `-` أو `/`، للمطابقة عند العضو 2) | لا |
 | `find_matches` | العضو 2 | `notice` | `[{row_ref, site, product, strength, form, lot, qty, expiry, decision: matched/review/excluded, evidence[]}]` | لا |
 | `compute_impact` | العضو 2 | `case_id` | `[{site, daily_demand, available, days_cover, dispensed_before_stop, below_threshold, shortage_date}]` | لا |
 | `inventory_snapshot_hash` | العضو 2 | `case_id` | `{hash}` | لا |
