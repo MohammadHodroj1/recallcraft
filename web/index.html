@@ -3,34 +3,500 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RecallCraft</title>
+  <title>RecallCraft · أمان الدفعة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; }
-    .box { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; }
-    .muted { color: #666; font-size: 0.9rem; }
-    code { direction: ltr; unicode-bidi: embed; }
+    :root{
+      color-scheme: dark;
+      --bg:#1A0608; --band:#24090B; --line:#5A1A1A; --panel:#2A0D0F; --think:#6B2423;
+      --accent:#FF7A1A; --gate:#FFB347; --purple:#2B1838; --text:#F3E6E1; --muted:#B79C95;
+      --ok:#3FBF7F; --warn:#F2C14E; --danger:#E5484D;
+      --ok-bg:color-mix(in srgb,var(--ok) 16%,transparent);
+      --warn-bg:color-mix(in srgb,var(--warn) 16%,transparent);
+      --danger-bg:color-mix(in srgb,var(--danger) 18%,transparent);
+      --gate-bg:color-mix(in srgb,var(--gate) 14%,transparent);
+      --accent-bg:color-mix(in srgb,var(--accent) 16%,transparent);
+      --font-ar:'Cairo','Segoe UI',Tahoma,'Noto Naskh Arabic',Arial,sans-serif;
+      --font-px:'Silkscreen','Courier New',ui-monospace,monospace;
+      --font-mono:ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ar);font-size:15px;line-height:1.7}
+    .app{min-height:100vh;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;overflow-x:clip}
+    .wrap{max-width:1200px;margin-inline:auto}
+    button,textarea,input{font:inherit;color:inherit}
+    button{cursor:pointer}
+    :focus-visible{outline:2px solid var(--gate);outline-offset:2px;border-radius:4px}
+    .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+    h1,h2,h3{margin:0;line-height:1.4}
+    /* top bar */
+    .top{background:var(--band);border-bottom:1px solid var(--line);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px));
+      position:sticky;top:0;z-index:20}
+    .top-in{max-width:1200px;margin-inline:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+    .logo{font-family:var(--font-px);font-weight:700;font-size:18px;letter-spacing:1px;color:var(--accent);direction:ltr}
+    .sub{color:var(--muted);font-size:13px}
+    .tag{font-size:12px;border:1px dashed var(--gate);color:var(--gate);padding:1px 10px;border-radius:99px}
+    .sp{flex:1 1 auto}
+    .badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;font-weight:700;border:1px solid}
+    .badge--matching{border-color:var(--muted);color:var(--muted)}
+    .badge--awaiting_confirmation{border-color:var(--gate);color:var(--gate)}
+    .badge--planning{border-color:var(--accent);color:var(--accent)}
+    .badge--awaiting_plan_approval{border-color:var(--accent);color:var(--accent)}
+    .badge--executing{border-color:var(--warn);color:var(--warn)}
+    .badge--awaiting_receipt{border-color:var(--gate);color:var(--gate)}
+    .badge--closed{border-color:var(--ok);color:var(--ok)}
+    /* buttons */
+    .btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:6px 16px;border-radius:8px;font-weight:600;font-size:14px}
+    .btn:hover{border-color:var(--accent)}
+    .btn.pri{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+    .btn.pri:hover{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 60%,transparent)}
+    .btn.gate{background:var(--gate);color:var(--bg);border-color:var(--gate)}
+    .btn.gate:hover{box-shadow:0 0 18px color-mix(in srgb,var(--gate) 60%,transparent)}
+    .btn.ok{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+    .btn.danger{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+    .btn.danger:hover{background:var(--danger);color:var(--bg)}
+    .btn.sm{padding:2px 10px;font-size:12px}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .link{background:none;border:0;color:var(--gate);text-decoration:underline;padding:0;font-size:13px;cursor:pointer}
+    .link:hover{color:var(--accent)}
+    /* layout */
+    main{padding-block:16px 0}
+    .row-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+    .row-h h1{font-size:22px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+    .panel h2{font-size:17px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+    .cols{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+    @media(min-width:980px){.cols{grid-template-columns:minmax(0,1fr) 340px}}
+    .split{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+    @media(min-width:700px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+    .muted{color:var(--muted)}
+    .small{font-size:13px}
+    .kpi{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-bottom:14px}
+    @media(min-width:700px){.kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .kpi .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+    .kpi .big{font-size:26px;font-weight:700;font-family:var(--font-px);direction:ltr}
+    .kpi .big--danger{color:var(--danger)}
+    .kpi .big--ok{color:var(--ok)}
+    .kpi .big--warn{color:var(--warn)}
+    .kpi .lbl{color:var(--muted);font-size:13px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{border:1px solid var(--line);padding:6px 8px;text-align:right}
+    th{background:var(--band);color:var(--muted);font-weight:600}
+    tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 3%,transparent)}
+    .decision{font-weight:700;font-size:12px;padding:1px 8px;border-radius:6px;border:1px solid}
+    .dec--matched{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+    .dec--review{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+    .dec--excluded{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
+    .evidence{font-size:12px;color:var(--muted)}
+    .evidence .ok{color:var(--ok)}
+    .evidence .bad{color:var(--danger)}
+    .counter{background:var(--think);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;margin-bottom:14px}
+    .counter .value{font-size:34px;font-weight:800;font-family:var(--font-px);color:var(--gate);direction:ltr}
+    .counter .lbl{color:var(--muted);font-size:14px}
+    .form-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+    .form-row input,.form-row textarea{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text)}
+    .msg{padding:8px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+    .msg--ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+    .msg--err{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger)}
+    .msg--info{background:var(--gate-bg);color:var(--gate);border:1px solid var(--gate)}
+    ul{margin:6px 0;padding-right:20px}
+    .audit{font-size:13px}
+    .audit .row{border-bottom:1px solid var(--line);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
+    .audit .time{color:var(--muted);font-family:var(--font-mono);width:150px}
+    .audit .actor{color:var(--gate);font-weight:700;width:90px}
+    .hidden{display:none}
+    .row-ref{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
   </style>
 </head>
 <body>
-  <h1>RecallCraft</h1>
-  <div class="box" id="case">جارٍ التحميل...</div>
-  <p class="muted">صفحة مؤقتة. التصميم الكامل في <code>docs/mockup/recallcraft_screens.html</code>، والمواصفة في <code>docs/screens.md</code>.</p>
-  <script>
-    // نجلب القضية الوهمية ونعرض حالتها واسم الصنف
-    fetch("/cases/CASE-001")
-      .then(function (r) { return r.json(); })
-      .then(function (c) {
-        var el = document.getElementById("case");
-        el.textContent = "";
-        var p1 = document.createElement("p");
-        p1.textContent = "القضية: " + c.case_id + " | الحالة: " + c.state;
-        var p2 = document.createElement("p");
-        p2.textContent = "الصنف: " + c.notice.fields.product.value;
-        el.append(p1, p2);
-      })
-      .catch(function () {
-        document.getElementById("case").textContent = "تعذّر تحميل القضية";
-      });
-  </script>
+<div class="app">
+  <div class="top">
+    <div class="top-in">
+      <div class="logo">RECALLCRAFT</div>
+      <div class="sub ltr">أمان الدفعة · مرحلة 2</div>
+      <div class="sp"></div>
+      <span id="stateBadge" class="badge">—</span>
+      <a href="/" class="link">القائمة</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <main id="root">
+      <div class="msg msg--info">جارٍ تحميل القضية…</div>
+    </main>
+
+    <div class="cols">
+      <div class="side">
+        <div class="counter">
+          <div class="lbl">الوقت للأمان (أقل تغطية بعد الخطة)</div>
+          <div class="value" id="safetyCounter">—</div>
+          <div class="small muted" id="safetyDetail">يُحدّث عند تحميل الحالة</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "";
+let currentCase = null;
+
+async function fetchJSON(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    ...opts,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) { data = {}; }
+  if (!res.ok) {
+    const err = new Error(data.detail || `فشل الطلب ${res.status}`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+function esc(t) {
+  return String(t == null ? "" : t)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function stateClass(state) {
+  return "badge--" + (state || "").toLowerCase().replace(/_/g, "_");
+}
+
+function show(msg, kind = "info") {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+  el.className = `msg msg--${kind}`;
+  el.textContent = msg;
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 4000);
+}
+
+function formatDays(num) {
+  if (num == null || num === null) return "—";
+  const n = Number(num);
+  if (!isFinite(n)) return "—";
+  const days = Math.floor(n);
+  const hours = Math.round((n - days) * 24);
+  return days + " يوم" + (hours > 0 ? ` و ${hours} ساعة` : "");
+}
+
+function render(caseObj) {
+  currentCase = caseObj;
+  const root = document.getElementById("root");
+  const state = caseObj.state || "—";
+  const fields = (caseObj.notice && caseObj.notice.fields) || {};
+  const product = fields.product ? fields.product.value : "—";
+  const lot = (fields.lots && fields.lots.value) ? fields.lots.value.join("، ") : "—";
+  const recallClass = fields.recall_class ? fields.recall_class.value : "—";
+
+  document.getElementById("stateBadge").textContent = state;
+  document.getElementById("stateBadge").className = "badge " + stateClass(state);
+
+  let html = "";
+  html += `<section class="panel">
+    <div class="row-h">
+      <div>
+        <h1>${esc(caseObj.case_id)}</h1>
+        <div class="muted">${esc(product)} · الدفعة: ${esc(lot)} · الفئة: ${esc(recallClass)}</div>
+      </div>
+      <div class="sp"></div>
+    </div>
+  </section>`;
+
+  // KPI cards
+  const lines = caseObj.lines || [];
+  const impact = caseObj.impact || [];
+  const matchedLines = lines.filter(l => l.decision === "matched");
+  const suspendedQty = matchedLines.reduce((s, l) => s + (l.qty || 0), 0);
+  const belowThreshold = impact.filter(i => i.below_threshold).length;
+  const coverageAfter = caseObj.coverage_after || [];
+  const minCover = coverageAfter.length
+    ? Math.min(...coverageAfter.map(c => Number(c.days_cover_after || Infinity)))
+    : null;
+
+  html += `<div class="kpi">
+    <div class="card"><div class="big ${matchedLines.length ? '' : 'big--danger'}">${lines.length}</div><div class="lbl">المواقع المطابقة</div></div>
+    <div class="card"><div class="big big--danger">${suspendedQty}</div><div class="lbl">علب معلّقة (مطابقة)</div></div>
+    <div class="card"><div class="big ${belowThreshold ? 'big--danger' : 'big--ok'}">${belowThreshold}</div><div class="lbl">فروع تحت الحد</div></div>
+    <div class="card"><div class="big ${minCover == null ? '' : (minCover < 5 ? 'big--danger' : 'big--ok')}">${minCover == null ? "—" : minCover.toFixed(1)}</div><div class="lbl">أقل تغطية (يوم)</div></div>
+  </div>`;
+
+  // Safety counter
+  let counterHtml = "";
+  if (minCover != null) {
+    counterHtml = `
+      <div class="counter">
+        <div class="lbl">الوقت للأمان — أقل تغطية بعد الخطة</div>
+        <div class="value">${formatDays(minCover)}</div>
+        <div class="small muted">الحد الآمن: 5 أيام · ${minCover < 5 ? "تحت الحد الآمن" : "فوق الحد الآمن"}</div>
+      </div>`;
+  }
+
+  // Approval 1: confirm lines
+  let ap1 = "";
+  if (state === "awaiting_confirmation" && lines.length) {
+    ap1 = `
+    <section class="panel">
+      <h2>موافقة 1 · تأكيد الأسطر وتعليق الدفعة</h2>
+      <p class="muted small">راجع كل سطر من المخزون. الأسطر المطابقة فقط تُؤكَّد لتعطيل الدفعة ونقل البديل.</p>
+      <table>
+        <thead><tr><th>الموقع</th><th>الدفعة</th><th>الكمية</th><th>الانتهاء</th><th>القرار</th><th>الأدلة</th></tr></thead>
+        <tbody>
+          ${lines.map(l => `
+            <tr>
+              <td>${esc(l.site)}</td>
+              <td class="ltr">${esc(l.lot)}</td>
+              <td class="ltr">${esc(l.qty)}</td>
+              <td class="ltr">${esc(l.expiry)}</td>
+              <td><span class="decision dec--${l.decision}">${esc(l.decision)}</span></td>
+              <td>
+                <ul class="evidence">
+                  ${(l.evidence || []).map(e => `<li><span class="${e.ok ? 'ok' : 'bad'}">${e.ok ? '✓' : '✗'}</span> ${esc(e.detail)}</li>`).join("")}
+                </ul>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <div class="form-row">
+        <button class="btn pri" onclick="confirmLines()">تأكيد الأسطر وتعليق الدفعة</button>
+        <span class="small muted">يُغلق بدون أثر إن لم يُؤكَّد أي سطر</span>
+      </div>
+    </section>`;
+  }
+
+  // Approval 2: plan lines
+  let ap2 = "";
+  const plan = caseObj.plan || {};
+  const planLines = plan.lines || [];
+  if (state === "awaiting_plan_approval" || state === "planning") {
+    ap2 = `
+    <section class="panel">
+      <h2>موافقة 2 · خطة إعادة التوزيع${state === "planning" ? " (تحت إعادة التخطيط)" : ""}</h2>
+      <p class="muted small">راجع كل سطر من خطة FEFO واعتمد أو refus. السطر المرفوض يعود بالخطة للتخطيط من جديد.</p>
+      <table>
+        <thead><tr><th>السطر</th><th>من ← إلى</th><th>الدفعة</th><th>الكمية</th><th>الانتهاء</th><th>الحال</th><th>الإجراء</th></tr></thead>
+        <tbody>
+          ${planLines.map(l => `
+            <tr>
+              <td class="ltr">${esc(l.line_id)}</td>
+              <td>${esc(l.from)} ← ${esc(l.to)}</td>
+              <td class="ltr">${esc(l.lot)}</td>
+              <td class="ltr">${esc(l.qty)}</td>
+              <td class="ltr">${esc(l.expiry)}</td>
+              <td>
+                <span class="badge ${l.valid ? 'badge--ok' : 'badge--danger'}">${l.valid ? 'صالح' : 'غير صالح'}</span>
+                ${l.invalid_reason ? `<div class="small muted">${esc(l.invalid_reason)}</div>` : ""}
+              </td>
+              <td>
+                ${l.approval === "pending"
+                  ? `<div class="form-row" style="margin:0">
+                       <button class="btn ok sm" onclick="approveLine('${esc(l.line_id)}')">اعتماد</button>
+                       <button class="btn danger sm" onclick="rejectLine('${esc(l.line_id)}')">رفض</button>
+                     </div>`
+                  : l.approval === "approved"
+                  ? `<span class="ok">معتمد</span>`
+                  : `<span class="danger">مرفوض: ${esc(l.reject_reason || "")}</span>`}
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      ${state === "awaiting_plan_approval"
+        ? `<div class="form-row"><button class="btn gate" onclick="approvePlan()">اعتماد كل الأسطر والتنفيذ</button></div>`
+        : `<div class="form-row"><button class="btn pri" onclick="confirmLines()">إعادة تأكيد الأسطر والتخطيط من جديد</button></div>`}
+    </section>`;
+  }
+
+  // Impact
+  let impactHtml = "";
+  if (state !== "matching" && state !== "needs_clarification" && state !== "closed") {
+    const rows = impact.length ? impact : [];
+    impactHtml = `
+    <section class="panel">
+      <h2>الأثر · أيام التغطية بعد تعليق الدفعة</h2>
+      <table>
+        <thead><tr><th>الفرع</th><th>الاستهلاك اليومي</th><th>المتاح</th><th>أيام التغطية</th><th>بelow الحد</th><th>انصرف قبل التوقف</th><th>تاريخ النفاد</th></tr></thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>${esc(r.site)}</td>
+              <td class="ltr">${esc(r.daily_demand)}</td>
+              <td class="ltr">${esc(r.available)}</td>
+              <td class="ltr big ${r.below_threshold ? 'big--danger' : ''}">${esc(r.days_cover)}</td>
+              <td><span class="decision ${r.below_threshold ? 'dec--excluded' : 'dec--matched'}">${r.below_threshold ? 'تحت الحد' : 'آمن'}</span></td>
+              <td class="ltr">${esc(r.dispensed_before_stop != null ? r.dispensed_before_stop : "—")}</td>
+              <td class="ltr">${esc(r.shortage_date || "—")}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      ${coverageAfter.length ? `
+      <div class="row-h" style="margin-top:10px">
+        <div class="sp"></div>
+        <div class="small muted">بعد الخطة: ${coverageAfter.map(c => `${esc(c.site)}: ${c.days_cover_after.toFixed(1)} يوم`).join(" ، ")}</div>
+      </div>` : ""}
+    </section>`;
+  }
+
+  // Execution / receipt
+  let execHtml = "";
+  const tasks = caseObj.tasks || [];
+  if (state === "executing" || state === "awaiting_receipt") {
+    const pendingTasks = tasks.filter(t => t.status !== "confirmed");
+    execHtml = `
+    <section class="panel">
+      <h2>التنفيذ · مهام الاستلام">${state === "awaiting_receipt" ? " — بانتظار تأكيد الفروع" : ""}</h2>
+      <div class="msg msg--info">جُرِئَت التنبيهات (إيميل ولوحة معلومات) وتُنشأ مهام الاستلام لكل فرع.</div>
+      <table>
+        <thead><tr><th>الفرع</th><th>وصف المهمة</th><th>الحال</th><th>الإجراء</th></tr></thead>
+        <tbody>
+          ${tasks.map(t => `
+            <tr>
+              <td>${esc(t.branch)}</td>
+              <td>${esc(t.description)}</td>
+              <td><span class="${t.status === 'confirmed' ? 'ok' : 'warn'}">${t.status === 'confirmed' ? 'تم الاستلام' : 'بانتظار'}</span></td>
+              <td>${t.status !== "confirmed" ? `<button class="btn sm" onclick="confirmTask('${esc(t.task_id)}')">استلمت</button>` : "—"}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      ${pendingTasks.length === 0 && state !== "closed"
+        ? `<div class="msg msg--ok">تم تأكيد استلام كل الفروع.</div>`
+        : ""}
+    </section>`;
+  }
+
+  // Alerts
+  let alertsHtml = "";
+  const alerts = caseObj.alerts || [];
+  if (alerts.length) {
+    alertsHtml = `
+    <section class="panel">
+      <h2>التنبيهات المرسلة</h2>
+      <table>
+        <thead><tr><th>إلى</th><th>الموضوع</th><th>القناة</th><th>الحال</th></tr></thead>
+        <tbody>
+          ${alerts.map(a => `
+            <tr>
+              <td class="ltr">${esc(a.to)}</td>
+              <td>${esc(a.subject)}</td>
+              <td>${esc(a.channel)}</td>
+              <td><span class="${a.status === 'sent' ? 'ok' : 'warn'}">${a.status === 'sent' ? 'تم الإرسال' : 'في الانتظار'}</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </section>`;
+  }
+
+  // Audit log
+  const audit = caseObj.audit || [];
+  let auditHtml = `
+  <section class="panel">
+    <h2>سجل القرارات</h2>
+    <div class="audit">
+      ${audit.length ? audit.map(e => `
+        <div class="row">
+          <span class="time">${esc(e.time)}</span>
+          <span class="actor">${esc(e.actor)}</span>
+          <span>${esc(e.action)} — ${esc(e.details)}</span>
+        </div>
+      `).join("") : `<div class="muted">لا أحداث بعد.</div>`}
+    </div>
+  </section>`;
+
+  root.innerHTML = html + counterHtml + ap1 + impactHtml + ap2 + execHtml + alertsHtml + auditHtml;
+
+  // Safety counter in side panel
+  const sideCounter = document.getElementById("safetyCounter");
+  const sideDetail = document.getElementById("safetyDetail");
+  if (sideCounter) {
+    if (minCover != null) {
+      sideCounter.textContent = formatDays(minCover);
+      sideCounter.className = "value " + (minCover < 5 ? "big--danger" : "big--ok");
+      sideDetail.textContent = `الحد الآمن: 5 أيام · ${minCover < 5 ? "تحت الحد الآمن — التدخل مطلوب" : "فوق الحد الآمن"}`;
+    } else {
+      sideCounter.textContent = "—";
+      sideDetail.textContent = "لا بيانات تغطية متاحة";
+    }
+  }
+}
+
+async function loadCase() {
+  try {
+    const c = await fetchJSON("/cases/CASE-001");
+    render(c);
+  } catch (e) {
+    document.getElementById("root").innerHTML = `<div class="msg msg--err">تعذّر تحميل القضية: ${esc(e.message)}</div>`;
+    show("تعذّر تحميل القضية", "err");
+  }
+}
+
+async function confirmLines() {
+  try {
+    await fetchJSON("/cases/CASE-001/confirm-lines", { method: "POST" });
+    show("تم تأكيد الأسطر وتعليق الدفعة", "ok");
+    await loadCase();
+  } catch (e) {
+    show(e.message, "err");
+  }
+}
+
+async function approveLine(lineId) {
+  try {
+    await fetchJSON(`/cases/CASE-001/approve-plan?line_id=${encodeURIComponent(lineId)}`, { method: "POST" });
+    show("تم اعتماد السطر", "ok");
+    await loadCase();
+  } catch (e) {
+    show(e.message, "err");
+  }
+}
+
+async function rejectLine(lineId) {
+  const reason = prompt("سبب رفض السطر:");
+  if (!reason) return;
+  try {
+    await fetchJSON(`/cases/CASE-001/reject-line?line_id=${encodeURIComponent(lineId)}&reason=${encodeURIComponent(reason)}`, { method: "POST" });
+    show("تم رفض السطر وأُعيدت الخطة للتخطيط", "ok");
+    await loadCase();
+  } catch (e) {
+    show(e.message, "err");
+  }
+}
+
+async function approvePlan() {
+  if (!confirm("اعتماد كل أسطر الخطة وتنفيذها؟ سيتم إرسال التنبيهات للفروع.")) return;
+  try {
+    await fetchJSON("/cases/CASE-001/approve-plan", { method: "POST" });
+    show("تم اعتماد الخطة والتنفيذ — جارٍ إرسال التنبيهات", "ok");
+    await loadCase();
+  } catch (e) {
+    show(e.message, "err");
+  }
+}
+
+async function confirmTask(taskId) {
+  try {
+    await fetchJSON(`/tasks/${encodeURIComponent(taskId)}/confirm`, { method: "POST" });
+    show("تم تأكيد الاستلام", "ok");
+    await loadCase();
+  } catch (e) {
+    show(e.message, "err");
+  }
+}
+
+loadCase();
+</script>
 </body>
 </html>
