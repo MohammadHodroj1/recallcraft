@@ -2,7 +2,7 @@
 import os
 import unittest
 
-from backend.agent.notice_parser import SYSTEM_PROMPT, expand_lots
+from backend.agent.notice_parser import REQUIRED_FIELDS, SYSTEM_PROMPT, expand_lots, normalize_lot
 from backend.agent.tools import parse_notice
 from tests.fake_claude import FakeClient, case_fields, field, text_response, tool_use
 
@@ -159,6 +159,49 @@ class ExpandLotsTests(unittest.TestCase):
         self.assertTrue(r["needs_clarification"])
         self.assertIn("lots", r["missing"])
         self.assertIn({"field": "lots", "reason": "range_too_large"}, r["rejected"])
+
+
+class StrictRequiredFieldsTests(unittest.TestCase):
+    def test_missing_strength_or_form_needs_clarification(self):
+        for name in ("strength", "form"):
+            fields = case_fields(1)
+            fields[name] = None
+            r = parse_notice("CASE-T", read_notice(1), client=FakeClient(tool_use(fields)))
+            self.assertTrue(r["needs_clarification"], name)
+            self.assertEqual(r["missing"], [name])
+            self.assertNotIn(name, r["absent_optional"])
+
+    def test_required_fields_constant(self):
+        self.assertEqual(REQUIRED_FIELDS, ["product", "lots", "strength", "form"])
+
+
+class NormalizeLotTests(unittest.TestCase):
+    def test_dashes_spaces_slash_and_case(self):
+        dashes = [chr(code) for code in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212, 0xFE63, 0xFF0D)]
+        for dash in dashes:
+            self.assertEqual(normalize_lot(" b" + dash + "2 / 04" + chr(9)), "B204", hex(ord(dash)))
+
+    def test_arabic_digits_nfkc_and_ints(self):
+        self.assertEqual(normalize_lot("B-" + "".join(chr(0x0660 + n) for n in (2, 0, 4))), "B204")
+        self.assertEqual(normalize_lot("B" + "".join(chr(0x06F0 + n) for n in (2, 0, 4))), "B204")
+        self.assertEqual(normalize_lot(chr(0xFF22) + chr(0xFF12) + chr(0xFF10) + chr(0xFF14)), "B204")  # عريضة
+        self.assertEqual(normalize_lot(204), "204")
+
+
+class LotRangeRuleTests(unittest.TestCase):
+    def test_bare_digits_not_expanded(self):
+        for lot in ("12-15", "1234-1240", "12 - 15"):
+            self.assertEqual(expand_lots([lot]), ([lot], False), lot)
+
+    def test_word_joined_digits_expand(self):
+        self.assertEqual(expand_lots(["12 through 14"])[0], ["12", "13", "14"])
+        self.assertEqual(expand_lots(["12 to 13"])[0], ["12", "13"])
+        self.assertEqual(expand_lots(["12 إلى 13"])[0], ["12", "13"])
+
+    def test_dash_range_needs_same_letter_prefix(self):
+        self.assertEqual(expand_lots(["B-204-B-206"])[0], ["B-204", "B-205", "B-206"])
+        self.assertEqual(expand_lots(["B204-B206"])[0], ["B204", "B205", "B206"])
+        self.assertEqual(expand_lots(["A-1-B-3"])[0], ["A-1-B-3"])
 
 
 if __name__ == "__main__":

@@ -5,7 +5,9 @@
 import json
 import os
 import re
+import unicodedata
 
+from backend.agent.notice_text import escape_notice_tags
 from backend.agent.verify_quotes import verify_quotes
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -14,7 +16,7 @@ MAX_TOKENS = 4000
 # حقول العقد، و reason حقل إضافي للعرض فقط
 CONTRACT_FIELDS = ["product", "strength", "form", "manufacturer", "lots", "expiry", "recall_class"]
 ALL_FIELDS = CONTRACT_FIELDS + ["reason"]
-REQUIRED_FIELDS = ["product", "lots"]
+REQUIRED_FIELDS = ["product", "lots", "strength", "form"]
 OPTIONAL_FIELDS = [name for name in ALL_FIELDS if name not in REQUIRED_FIELDS]
 
 # أقصى عدد دفعات عند فك المدى
@@ -127,16 +129,33 @@ def _fields_to_verify(tool_input: dict) -> tuple:
     return present, absent
 
 
-# مدى مثل: X-204 through X-206 / to / - / – / إلى
-_RANGE_RE = re.compile(r"^(\D*?)(\d+)\s*(?:through|to|-|–|—|إلى)\s*(\D*?)(\d+)$", re.IGNORECASE)
+# شرطات من أنواع مختلفة تفصل طرفي المدى
+_DASHES = "-" + "".join(chr(code) for code in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212))
+# مدى بكلمة وصل: B-204 through B-206 / to / إلى (تكفي الكلمة ولو بلا بادئة حرفية)
+_WORD_RANGE_RE = re.compile(r"^(\D*?)(\d+)\s+(?:through|to|إلى)\s+(\D*?)(\d+)$", re.IGNORECASE)
+# مدى بشرطة: لا يُفك إلا ببادئة حرفية متطابقة (X-204 - X-206)
+_DASH_RANGE_RE = re.compile(rf"^(\D*?)(\d+)\s*[{_DASHES}]\s*(\D*?)(\d+)$")
+# أرقام عربية هندية وشرقية إلى ASCII
+_DIGITS = {code: ord("0") + index for start in (0x0660, 0x06F0) for index, code in enumerate(range(start, start + 10))}
+
+
+def _match_range(lot: str):
+    """يعيد مجموعات المدى (بادئة1، بداية، بادئة2، نهاية) أو None إن لم يكن مدى يُفك."""
+    word_match = _WORD_RANGE_RE.match(lot)
+    if word_match:
+        return word_match.groups()
+    dash_match = _DASH_RANGE_RE.match(lot)
+    if dash_match and any(ch.isalpha() for ch in dash_match.group(1)):
+        return dash_match.groups()  # أرقام فقط مثل 12-15 تبقى دفعة واحدة
+    return None
 
 
 def _expand_one(lot: str):
     """نفك مدى واحد. نعيد قائمة، أو None إذا ليس مدى، أو "too_large"."""
-    match = _RANGE_RE.match(lot.strip())
-    if match is None:
+    groups = _match_range(str(lot).strip())
+    if groups is None:
         return None
-    prefix1, start_text, prefix2, end_text = match.groups()
+    prefix1, start_text, prefix2, end_text = groups
     if prefix1.strip().lower() != prefix2.strip().lower():
         return None  # البادئة مختلفة: نتركها كما هي
     start, end = int(start_text), int(end_text)
@@ -164,9 +183,16 @@ def expand_lots(lots: list) -> tuple:
     return result, too_large
 
 
-def normalize_lot(lot: str) -> str:
-    # أحرف كبيرة، بدون مسافات أو - أو /
-    return re.sub(r"[\s\-/]", "", lot).upper()
+def _is_dash_or_space(ch: str) -> bool:
+    """مسافة أو / أو أي شرطة يونيكود (فئة Pd مع U+2011 و U+2212)."""
+    return (ch.isspace() or ch == "/" or unicodedata.category(ch) == "Pd"
+            or ord(ch) in (0x2011, 0x2212))
+
+
+def normalize_lot(lot) -> str:
+    """صيغة الدفعة للمطابقة: NFKC، بلا مسافات أو / أو شرطات، أرقام ASCII، أحرف كبيرة."""
+    text = unicodedata.normalize("NFKC", str(lot)).translate(_DIGITS)
+    return "".join(ch for ch in text if not _is_dash_or_space(ch)).upper()
 
 
 def _build_result(accepted: dict, rejected: list, absent: list) -> dict:

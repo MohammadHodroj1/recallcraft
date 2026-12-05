@@ -62,3 +62,36 @@ def case_fields(case: int) -> dict:
     elif case == 4:
         fields.update(lots=field(["B-204 through B-206"], "Lots: B-204 through B-206"), expiry=EXPIRY)
     return fields  # case 2: لا دفعات ولا expiry
+
+
+class ScriptedClient:
+    """عميل وهمي يعيد ردوداً مرتبة مسبقاً ويسجل كل استدعاء (لاختبار حلقة الوكيل)."""
+
+    def __init__(self, responses, error=None):
+        self.responses = list(responses)
+        self.error = error
+        self.calls = []
+        self.messages = self
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error is not None:
+            raise self.error
+        if not self.responses:
+            raise AssertionError("ScriptedClient has no more responses")
+        return self.responses.pop(0)
+
+
+def tool_call_block(name, tool_input, call_id="toolu_1"):
+    return SimpleNamespace(type="tool_use", id=call_id, name=name, input=tool_input)
+
+
+def tool_use_response(name, tool_input=None, call_id="toolu_1"):
+    """رد Claude بطلب أداة واحدة."""
+    return SimpleNamespace(content=[tool_call_block(name, tool_input or {}, call_id)],
+                           stop_reason="tool_use")
+
+
+def parse_response(case=1):
+    """الرد الذي تستهلكه parse_notice داخلياً (نص JSON) من العميل نفسه."""
+    return tool_use(case_fields(case))

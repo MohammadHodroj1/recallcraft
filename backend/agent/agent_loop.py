@@ -1,0 +1,179 @@
+"""حلقة Claude داخل حالات العمل: Claude يختار الأدوات والكود يحرس ويسجل وينقل."""
+import json
+import os
+
+from backend.agent import case_store
+from backend.agent.alert_guard import build_alert_arguments
+from backend.agent.case_lifecycle import (apply_transition, log_case_event, read_inventory_hash,
+                                          stop_with_error)
+from backend.agent.notice_parser import DEFAULT_MODEL, _get_client
+from backend.agent.prompts import build_system_prompt, build_user_message
+from backend.agent.state_rules import (WORKING_STATES, check_tool_allowed,
+                                       check_transition_allowed)
+from backend.agent.tool_registry import (build_forced_arguments, call_tool,
+                                         filter_agent_arguments, get_tool_schemas_for_state)
+
+MAX_TOKENS = 4000
+
+
+def verify_inventory_unchanged(case: dict) -> bool:
+    """يقارن بصمة المخزون الحالية ببصمة موافقة الخطة (الكود وحده، بلا Claude)."""
+    return read_inventory_hash(case) == case["approved_hash"]
+
+
+def return_to_planning_if_inventory_changed(case: dict) -> bool:
+    """إن تغير المخزون بعد الموافقة نبطلها ونعود للتخطيط. يعيد True إذا عدنا."""
+    if verify_inventory_unchanged(case):
+        return False
+    case["approved_hash"] = None
+    apply_transition(case, "planning", "agent", "inventory changed since approval, approval cleared")
+    return True
+
+
+def ask_claude(client, case: dict, messages: list):
+    """يرسل المحادثة لـ Claude مع الأدوات المسموحة فقط. أي فشل يصبح RuntimeError."""
+    state = case["state"]
+    try:
+        response = client.messages.create(
+            model=os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL), max_tokens=MAX_TOKENS,
+            system=build_system_prompt(state), tools=get_tool_schemas_for_state(state, case),
+            messages=messages)
+    except Exception as error:
+        raise RuntimeError(f"Claude API call failed: {error}") from error
+    if response.stop_reason in ("max_tokens", "refusal"):
+        raise RuntimeError(f"Claude stopped early: {response.stop_reason}")
+    return response
+
+
+def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> None:
+    """يخزن نتيجة الأداة في الحقل المناسب من القضية."""
+    if tool_name == "parse_notice":
+        case["notice"], case["lines"] = result, []
+    elif tool_name == "find_matches":
+        case["lines"] = result
+    elif tool_name == "compute_impact":
+        case["impact"] = result
+    elif tool_name == "propose_plan":
+        case["plan"], case["uncovered"], case["validation"] = result["lines"], result["uncovered"], []
+        case["validated_hash"] = None  # خطة جديدة تحتاج فحصاً جديداً
+        if result["uncovered"]:
+            log_case_event(case, "agent", "plan_uncovered", json.dumps(result["uncovered"], ensure_ascii=False))
+    elif tool_name == "validate_plan":
+        validated_hash = read_inventory_hash(case)  # قبل التخزين: إن فشلت لا نخزن نصفاً
+        case["validation"], case["validated_hash"] = result, validated_hash
+    elif tool_name == "inventory_snapshot_hash":
+        case["snapshot_hash"] = result["hash"]
+    elif tool_name == "send_alert":
+        case["alerts"].append({**arguments, **result})  # arguments فيها site و to
+
+
+def reject_disallowed_tool(case: dict, reason: str) -> tuple:
+    """يرفض أداة غير مسموحة دون تنفيذها، ويسجل الرفض. يعيد (نص, is_error)."""
+    log_case_event(case, "agent", "tool_rejected", reason)
+    return reason, True
+
+
+def build_tool_arguments(case: dict, request, client) -> dict:
+    """وسائط الأداة: ما في مخططها الموجه لـ Claude فقط، ثم ما يفرضه الكود فوقها."""
+    agent_arguments = filter_agent_arguments(case, request.name, request.input)
+    if request.name == "send_alert":
+        agent_arguments = build_alert_arguments(case, agent_arguments)
+    return {**agent_arguments, **build_forced_arguments(case, request.name, client)}
+
+
+def execute_tool_request(case: dict, request, client, tools_called: set) -> tuple:
+    """ينفذ أداة مسموحة بوسائط يفرضها الكود. الاستثناء يصبح خطأ للنموذج لا انهياراً."""
+    try:
+        arguments = build_tool_arguments(case, request, client)
+        call_arguments = {name: value for name, value in arguments.items() if name != "site"}
+        result = call_tool(request.name, **call_arguments)
+        arguments.pop("client", None)
+        store_tool_result(case, request.name, arguments, result)
+    except Exception as error:
+        message = f"{request.name} failed: {error}"
+        log_case_event(case, "agent", "tool_error", message)
+        return message, True
+    tools_called.add(request.name)
+    if request.name == "parse_notice":
+        tools_called.discard("find_matches")  # البلاغ تغير فالمطابقة قديمة
+    return json.dumps(result, ensure_ascii=False, default=str), False
+
+
+def finish_state_step(case: dict, request, tools_called: set) -> tuple:
+    """يعالج finish_step: ينقل الحالة إن اجتاز الانتقال الحراس، وإلا يعيد السبب."""
+    next_state = request.input.get("next_state")
+    allowed, reason = check_transition_allowed(case, next_state, tools_called)
+    if not allowed:
+        log_case_event(case, "agent", "transition_rejected", reason)
+        return reason, True
+    apply_transition(case, next_state, "agent", request.input.get("reason", ""))
+    return "ok", False
+
+
+def handle_tool_request(case: dict, request, client, tools_called: set) -> tuple:
+    """يوجه طلب أداة واحد: finish_step أو أداة مرفوضة أو أداة منفذة. يعيد (نص, is_error)."""
+    log_case_event(case, "agent", "tool_call", f"{request.name} {json.dumps(request.input, ensure_ascii=False, default=str)}")
+    if request.name == "finish_step":
+        return finish_state_step(case, request, tools_called)
+    allowed, reason = check_tool_allowed(case["state"], request.name)
+    if not allowed:
+        return reject_disallowed_tool(case, reason)
+    return execute_tool_request(case, request, client, tools_called)
+
+
+def run_working_state(case: dict, client, max_tool_calls: int) -> None:
+    """حلقة tool use: نكرر حتى ينجح finish_step أو يحدث توقف آمن (خطأ في القضية)."""
+    state = case["state"]
+    messages = [{"role": "user", "content": build_user_message(case)}]
+    tools_called = set()
+    calls_made = 0
+    while True:
+        try:
+            response = ask_claude(client, case, messages)
+        except RuntimeError as error:
+            return stop_with_error(case, str(error))
+        requests = [block for block in response.content if block.type == "tool_use"]
+        if not requests:
+            return stop_with_error(case, "Claude ended its turn without calling finish_step")
+        messages.append({"role": "assistant", "content": response.content})
+        tool_results = []
+        for request in requests:
+            calls_made += 1
+            if calls_made > max_tool_calls:
+                return stop_with_error(case, f"max_tool_calls ({max_tool_calls}) exceeded")
+            text, is_error = handle_tool_request(case, request, client, tools_called)
+            if case["state"] != state:
+                return
+            tool_results.append({"type": "tool_result", "tool_use_id": request.id,
+                                 "content": text, "is_error": is_error})
+        messages.append({"role": "user", "content": tool_results})
+
+
+def run_step(case: dict, client=None, max_tool_calls: int = 20) -> dict:
+    """يشغل حالة عمل واحدة. الحالات الأخرى (انتظار/إغلاق) تعاد كما هي."""
+    if case["state"] not in WORKING_STATES:
+        return case
+    case["error"] = None
+    if case["state"] == "executing":
+        try:
+            if return_to_planning_if_inventory_changed(case):
+                return case
+        except Exception as error:
+            stop_with_error(case, f"inventory hash check failed: {error}")
+            return case
+    try:
+        client = client or _get_client()
+    except Exception as error:
+        stop_with_error(case, f"cannot create Claude client: {error}")
+        return case
+    run_working_state(case, client, max_tool_calls)
+    return case
+
+
+def run_until_wait(case: dict, client=None, max_steps: int = 5) -> dict:
+    """يكرر run_step حتى حالة انتظار أو إغلاق أو خطأ (أو حد الخطوات)."""
+    for _ in range(max_steps):
+        if case["state"] not in WORKING_STATES or case["error"]:
+            break
+        run_step(case, client)
+    return case

@@ -1,5 +1,6 @@
 """اختبارات العقود: كل أداة وهمية تعيد المفاتيح الموثقة، والحالة المرجعية سليمة الشكل."""
 import unittest
+from datetime import date
 
 from backend.agent.agent import TOOLS, TOOL_FUNCTIONS
 from backend.agent.tools import parse_notice, propose_plan, validate_plan
@@ -94,17 +95,23 @@ class ToolStubTests(unittest.TestCase):
         self.assertEqual(h, inventory_snapshot_hash("CASE-001"))
 
     def test_propose_and_validate_plan(self):
-        plan = propose_plan("CASE-001", [])
+        notice = {"product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
+                  "lots_normalized": ["B204"]}
+        result = propose_plan("CASE-001", [], notice=notice, today=date(2026, 12, 5))
+        self.assertEqual(set(result), {"lines", "uncovered"})
+        plan = result["lines"]
         self.assertTrue(plan)
         for line in plan:
             self.assertEqual(set(line), PLAN_KEYS)
-        for r in validate_plan(plan):
+        for r in validate_plan(plan, notice=notice, constraints=[], today=date(2026, 12, 5)):
             self.assertEqual(set(r), {"line_id", "valid", "invalid_reason"})
             self.assertTrue(r["valid"])
 
     def test_validate_plan_rejects_bad_line(self):
+        notice = {"product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
+                  "lots_normalized": ["B204"]}
         bad = [{"line_id": "L9", "from": "Warehouse", "to": "Branch A", "qty": 0}]
-        r = validate_plan(bad)[0]
+        r = validate_plan(bad, notice=notice, today=date(2026, 12, 5))[0]
         self.assertFalse(r["valid"])
         self.assertTrue(r["invalid_reason"])
 

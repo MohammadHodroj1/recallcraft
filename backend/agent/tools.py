@@ -1,6 +1,10 @@
-"""أدوات العضو 1: parse_notice (حقيقي) و propose_plan و validate_plan (نسخ وهمية بشكل العقد)."""
+"""أدوات العضو 1: parse_notice (حقيقي) و propose_plan و validate_plan (حقيقية)."""
+from datetime import date
+
+from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import parse_notice as _parse_notice
-from backend.shared_sample import load_sample_case
+from backend.agent.plan_builder import build_plan
+from backend.agent.plan_validator import validate_plan_lines
 
 
 def parse_notice(case_id: str, raw_text: str, client=None) -> dict:
@@ -11,35 +15,26 @@ def parse_notice(case_id: str, raw_text: str, client=None) -> dict:
     return _parse_notice(case_id, raw_text, client=client)
 
 
-def propose_plan(case_id: str, constraints: list) -> list:
-    """STUB: يُستبدل بالمنطق الحقيقي.
+def propose_plan(case_id: str, constraints: list, notice: dict = None, suspended: list = None,
+                 today: date = None) -> dict:
+    """يبني خطة نقل للمستحضر نفسه بـ FEFO ويحترم constraints (المنطق في plan_builder.py).
 
-    الحقيقي: يبني خطة نقل من المخزون المتاح للمستحضر نفسه فقط (الاسم + التركيز + الشكل)
-    بقاعدة FEFO، ويحترم constraints (أسباب رفض سابقة)، ويكتب الخطة بحالة pending.
-    هنا: نعيد سطري الحالة المرجعية دائماً.
+    يعيد {"lines": [...], "uncovered": [{"site", "missing_qty"}]}: المواقع التي تبقى
+    ناقصة بعد الخطة. notice وsuspended وtoday يفرضها الكود (ليست من Claude).
     """
-    lines = load_sample_case()["plan"]["lines"]
-    keys = ["line_id", "from", "to", "lot", "qty", "expiry", "reason"]
-    return [{k: line[k] for k in keys} for line in lines]
+    if notice is None:
+        raise ValueError("propose_plan needs the parsed notice (run parse_notice first)")
+    return build_plan(get_inventory_rows(), notice, constraints, today or date.today(), suspended)
 
 
-def validate_plan(plan: list) -> list:
-    """STUB: يُستبدل بالمنطق الحقيقي.
+def validate_plan(plan: list, notice: dict = None, constraints: list = None,
+                  suspended: list = None, today: date = None) -> list:
+    """يفحص كل سطر بالكود على المخزون الحالي (المنطق في plan_validator.py).
 
-    الحقيقي: يفحص كل سطر بالكود: المصدر عنده الكمية، المستحضر نفسه، FEFO،
-    والمستودع يبقى فوق حدّه الأدنى. يعيد سبب الرفض لكل سطر غير صالح.
-    هنا: فحصان بسيطان فقط (الكمية موجبة، والمصدر غير الوجهة).
+    يعيد [{"line_id", "valid", "invalid_reason"}] بترتيب الخطة. notice وconstraints
+    وsuspended وtoday يفرضها الكود (ليست من Claude).
     """
-    results = []
-    for i, line in enumerate(plan, start=1):
-        reason = None
-        if line.get("qty", 0) <= 0:
-            reason = "الكمية يجب أن تكون أكبر من صفر"
-        elif line.get("from") == line.get("to"):
-            reason = "المصدر والوجهة متطابقان"
-        results.append({
-            "line_id": line.get("line_id", f"L{i}"),
-            "valid": reason is None,
-            "invalid_reason": reason,
-        })
-    return results
+    if notice is None:
+        raise ValueError("validate_plan needs the parsed notice (run parse_notice first)")
+    return validate_plan_lines(plan, get_inventory_rows(), notice, constraints or [],
+                               today or date.today(), suspended)
