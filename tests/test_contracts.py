@@ -130,9 +130,9 @@ class ToolStubTests(unittest.TestCase):
 
 
 class AgentSkeletonTests(unittest.TestCase):
-    def test_eight_tools_match_functions(self):
+    def test_all_tools_match_functions(self):
         names = {t["name"] for t in TOOLS}
-        self.assertEqual(len(TOOLS), 8)
+        self.assertEqual(len(TOOLS), 12)
         self.assertEqual(names, set(TOOL_FUNCTIONS))
         for t in TOOLS:
             self.assertEqual(t["input_schema"]["type"], "object")

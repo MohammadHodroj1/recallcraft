@@ -1,0 +1,9 @@
+RECALL LIST (TEST - SYNTHETIC) - Demo Pharma Ltd
+Reason: Out-of-specification dissolution. Class II. Quarantine affected batches.
+
+Product | Strength | Form | Lot | Expiry
+Amoxicillin | 500 mg | Capsules | B–204 | 03/2027
+Amoxicillin | 500 mg | Capsules | B‑311 | 09/2027
+Amoxicillin | 500 mg | Capsules | B 999 | 12/2027
+
+Note: lots B–204, B‑311 and B 999 are affected. Stop dispensing.

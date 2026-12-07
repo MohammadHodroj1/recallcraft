@@ -26,18 +26,20 @@ NOTICES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 with open(os.path.join(NOTICES_DIR, "case1_clear.txt"), encoding="utf-8") as notice_file:
     RAW = notice_file.read()
 
+SUMMARY = "تمت الخطوة بنجاح."  # ملخص عربي بلا أرقام
+
 MATCHING_SCRIPT = [
     tool_use_response("parse_notice", {"case_id": "x", "raw_text": "x"}),
     parse_response(1),
     tool_use_response("find_matches", {"case_id": "x", "notice": {}}),
-    tool_use_response("finish_step", {"next_state": "awaiting_confirmation", "reason": "done"}),
+    tool_use_response("finish_step", {"next_state": "awaiting_confirmation", "reason": "done", "summary_ar": SUMMARY}),
 ]
 PLANNING_SCRIPT = [
     tool_use_response("compute_impact"),
     tool_use_response("propose_plan", {"constraints": []}),
     tool_use_response("validate_plan", {"plan": []}),
     tool_use_response("inventory_snapshot_hash"),
-    tool_use_response("finish_step", {"next_state": "awaiting_plan_approval", "reason": "ok"}),
+    tool_use_response("finish_step", {"next_state": "awaiting_plan_approval", "reason": "ok", "summary_ar": SUMMARY}),
 ]
 PLAN_NOTICE = {"product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
                "manufacturer": None, "lots": ["B-204"], "expiry": None, "recall_class": None,
@@ -49,7 +51,7 @@ ALERT_B_INPUT = {**ALERT_INPUT, "site": "Branch B"}
 EXECUTING_SCRIPT = [
     tool_use_response("send_alert", ALERT_INPUT),
     tool_use_response("send_alert", ALERT_B_INPUT),
-    tool_use_response("finish_step", {"next_state": "awaiting_receipt", "reason": "sent"}),
+    tool_use_response("finish_step", {"next_state": "awaiting_receipt", "reason": "sent", "summary_ar": SUMMARY}),
 ]
 
 
@@ -60,7 +62,7 @@ def tool_results(client):
 
 
 def finish(next_state):
-    return tool_use_response("finish_step", {"next_state": next_state, "reason": "test"})
+    return tool_use_response("finish_step", {"next_state": next_state, "reason": "test", "summary_ar": SUMMARY})
 
 
 class AgentTestCase(unittest.TestCase):
@@ -89,7 +91,8 @@ class MatchingTests(AgentTestCase):
         self.assertEqual(case_store.load_case(case["case_id"])["state"], "awaiting_confirmation")
         # الأدوات المرسلة: المسموحة فقط + finish_step
         sent_names = [tool["name"] for tool in client.calls[0]["tools"]]
-        self.assertEqual(sent_names, ["parse_notice", "find_matches", "finish_step"])
+        self.assertEqual(sent_names, ["parse_notice", "find_matches", "lookup_drug_identity",
+                                      "search_fda_recalls", "check_notice_links", "finish_step"])
         self.assertNotIn("tool_choice", client.calls[0])
         self.assertTrue(any(e["action"] == "transition" for e in get_events(case["case_id"])))
 
@@ -128,7 +131,7 @@ class MatchingTests(AgentTestCase):
             parse_response(1), tool_use_response("find_matches", {}), finish("awaiting_confirmation")])
         run_step(case, client)
         parse_call = client.calls[1]  # الاستدعاء الذي ينفذه parse_notice نفسه
-        self.assertEqual(parse_call["system"], SYSTEM_PROMPT)
+        self.assertEqual(parse_call["system"][0]["text"], SYSTEM_PROMPT)
         self.assertIn(RAW, parse_call["messages"][0]["content"])
         self.assertNotIn("SOMETHING ELSE", parse_call["messages"][0]["content"])
 

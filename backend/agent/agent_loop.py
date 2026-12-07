@@ -6,12 +6,18 @@ from backend.agent import case_store
 from backend.agent.alert_guard import build_alert_arguments
 from backend.agent.case_lifecycle import (apply_transition, log_case_event, read_inventory_hash,
                                           stop_with_error)
+from backend.agent.cost_tracker import UsageCountingClient, record_usage
+from backend.agent.explanations import build_explanations
+from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import DEFAULT_MODEL, _get_client
+from backend.agent.phone_approvals import request_phone_approval
 from backend.agent.prompts import build_system_prompt, build_user_message
 from backend.agent.state_rules import (WORKING_STATES, check_tool_allowed,
                                        check_transition_allowed)
 from backend.agent.tool_registry import (build_forced_arguments, call_tool,
-                                         filter_agent_arguments, get_tool_schemas_for_state)
+                                         filter_agent_arguments, get_tool_schemas_for_state,
+                                         read_case_date)
+from backend.agent.verify_numbers import find_invented_numbers
 
 MAX_TOKENS = 4000
 
@@ -30,16 +36,25 @@ def return_to_planning_if_inventory_changed(case: dict) -> bool:
     return True
 
 
+def mark_last_tool_cacheable(tools: list) -> list:
+    """نسخة من الأدوات بعلامة cache_control على آخر مخطط (لا نعدل الأصل أبداً)."""
+    if not tools:
+        return tools
+    return tools[:-1] + [{**tools[-1], "cache_control": {"type": "ephemeral"}}]
+
+
 def ask_claude(client, case: dict, messages: list):
     """يرسل المحادثة لـ Claude مع الأدوات المسموحة فقط. أي فشل يصبح RuntimeError."""
     state = case["state"]
+    system = [{"type": "text", "text": build_system_prompt(state), "cache_control": {"type": "ephemeral"}}]
     try:
         response = client.messages.create(
             model=os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL), max_tokens=MAX_TOKENS,
-            system=build_system_prompt(state), tools=get_tool_schemas_for_state(state, case),
+            system=system, tools=mark_last_tool_cacheable(get_tool_schemas_for_state(state, case)),
             messages=messages)
     except Exception as error:
         raise RuntimeError(f"Claude API call failed: {error}") from error
+    record_usage(case, response, "agent_loop")
     if response.stop_reason in ("max_tokens", "refusal"):
         raise RuntimeError(f"Claude stopped early: {response.stop_reason}")
     return response
@@ -49,6 +64,13 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
     """يخزن نتيجة الأداة في الحقل المناسب من القضية."""
     if tool_name == "parse_notice":
         case["notice"], case["lines"] = result, []
+        case["drug_identity"], case["fda_check"], case["link_check"] = None, None, None  # البلاغ تغير فالنتائج الخارجية قديمة
+    elif tool_name == "check_notice_links":
+        case["link_check"] = result
+    elif tool_name == "lookup_drug_identity":
+        case["drug_identity"] = result
+    elif tool_name == "search_fda_recalls":
+        case["fda_check"] = result
     elif tool_name == "find_matches":
         case["lines"] = result
     elif tool_name == "compute_impact":
@@ -56,11 +78,14 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
     elif tool_name == "propose_plan":
         case["plan"], case["uncovered"], case["validation"] = result["lines"], result["uncovered"], []
         case["validated_hash"] = None  # خطة جديدة تحتاج فحصاً جديداً
+        case["plan_review"] = None  # ومراجعة جديدة
         if result["uncovered"]:
             log_case_event(case, "agent", "plan_uncovered", json.dumps(result["uncovered"], ensure_ascii=False))
     elif tool_name == "validate_plan":
         validated_hash = read_inventory_hash(case)  # قبل التخزين: إن فشلت لا نخزن نصفاً
         case["validation"], case["validated_hash"] = result, validated_hash
+    elif tool_name == "review_plan":
+        case["plan_review"] = result
     elif tool_name == "inventory_snapshot_hash":
         case["snapshot_hash"] = result["hash"]
     elif tool_name == "send_alert":
@@ -85,6 +110,8 @@ def execute_tool_request(case: dict, request, client, tools_called: set) -> tupl
     """ينفذ أداة مسموحة بوسائط يفرضها الكود. الاستثناء يصبح خطأ للنموذج لا انهياراً."""
     try:
         arguments = build_tool_arguments(case, request, client)
+        if request.name in ("parse_notice", "review_plan"):  # أدوات تنادي Claude بنفسها: نعد استهلاكها
+            arguments["client"] = UsageCountingClient(arguments["client"], case, request.name)
         call_arguments = {name: value for name, value in arguments.items() if name != "site"}
         result = call_tool(request.name, **call_arguments)
         arguments.pop("client", None)
@@ -99,14 +126,43 @@ def execute_tool_request(case: dict, request, client, tools_called: set) -> tupl
     return json.dumps(result, ensure_ascii=False, default=str), False
 
 
+def find_summary_problem(case: dict, summary) -> str:
+    """سبب رفض summary_ar (ناقص أو فيه أرقام غير موجودة في القضية)، أو None إن سلم."""
+    if not isinstance(summary, str) or not summary.strip():
+        return "summary_ar is required: a short Arabic summary for the admin"
+    invented = find_invented_numbers(summary, case)
+    if invented:
+        return (f"summary_ar contains numbers that are not in the case: {invented}. "
+                "Rewrite it using only numbers that appear in the case summary.")
+    return None
+
+
+def send_phone_request_safely(case: dict) -> None:
+    """يرسل طلب موافقة الهاتف تلقائياً. أي فشل يُسجل ولا يوقف الوكيل."""
+    try:
+        request_phone_approval(case)
+    except Exception as error:
+        log_case_event(case, "agent", "phone_error", str(error))
+
+
 def finish_state_step(case: dict, request, tools_called: set) -> tuple:
-    """يعالج finish_step: ينقل الحالة إن اجتاز الانتقال الحراس، وإلا يعيد السبب."""
+    """يعالج finish_step: ينقل الحالة إن اجتاز الانتقال الحراس وسلم الملخص، وإلا يعيد السبب."""
     next_state = request.input.get("next_state")
     allowed, reason = check_transition_allowed(case, next_state, tools_called)
     if not allowed:
         log_case_event(case, "agent", "transition_rejected", reason)
         return reason, True
+    explanations = build_explanations(case, get_inventory_rows(), read_case_date(case))
+    summary = request.input.get("summary_ar")
+    problem = find_summary_problem({**case, "explanations": explanations}, summary)
+    if problem:
+        log_case_event(case, "agent", "transition_rejected", problem)
+        return problem, True
+    case["explanations"] = explanations
+    case.setdefault("summaries", {})[case["state"]] = summary.strip()
     apply_transition(case, next_state, "agent", request.input.get("reason", ""))
+    if next_state == "awaiting_plan_approval":
+        send_phone_request_safely(case)
     return "ok", False
 
 

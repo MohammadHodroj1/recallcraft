@@ -1,4 +1,5 @@
 """قواعد الحالات الصافية: الانتقالات والأدوات المسموحة والحراس. لا I/O ولا Claude."""
+from backend.agent.notice_parser import normalize_lot
 
 # الانتقالات المسموحة بين الحالات (من README). الأسماء ثابتة بالإنجليزي
 TRANSITIONS = {
@@ -20,8 +21,10 @@ WAITING_STATES = ["needs_clarification", "awaiting_confirmation", "awaiting_plan
 
 # الأدوات المسموحة لـ Claude في كل حالة (log_event لا يُعطى له أبداً)
 ALLOWED_TOOLS_BY_STATE = {
-    "matching": ["parse_notice", "find_matches"],
-    "planning": ["compute_impact", "propose_plan", "validate_plan", "inventory_snapshot_hash"],
+    "matching": ["parse_notice", "find_matches", "lookup_drug_identity", "search_fda_recalls",
+                 "check_notice_links"],
+    "planning": ["compute_impact", "propose_plan", "validate_plan", "review_plan",
+                 "inventory_snapshot_hash"],
     "executing": ["send_alert"],
 }
 
@@ -33,6 +36,13 @@ def check_tool_allowed(state: str, tool_name: str) -> tuple:
     return False, f"tool {tool_name} is not allowed in state {state}"
 
 
+def list_foreign_matched_lots(case: dict) -> list:
+    """دفعات أسطر matched غير الموجودة في دفعات البلاغ (حماية من مطابقة خاطئة)."""
+    notice_lots = {normalize_lot(lot) for lot in case["notice"].get("lots") or []}
+    return sorted({line.get("lot") for line in case["lines"] if line.get("decision") == "matched"
+                   and normalize_lot(line.get("lot")) not in notice_lots})
+
+
 def _check_matching_to_confirmation(case: dict, tools_called: set) -> str:
     """حارس: لا نطلب تأكيد الأسطر قبل تحليل البلاغ ومطابقته."""
     if case["notice"] is None:
@@ -41,6 +51,10 @@ def _check_matching_to_confirmation(case: dict, tools_called: set) -> str:
         return "the notice needs clarification, use needs_clarification instead"
     if "find_matches" not in tools_called:
         return "find_matches has not been run"
+    foreign = list_foreign_matched_lots(case)
+    if foreign:
+        return (f"matched lines have lots that are not in the notice: {foreign}. "
+                "Do not ask the admin to confirm them; report the problem in summary_ar")
     return None
 
 

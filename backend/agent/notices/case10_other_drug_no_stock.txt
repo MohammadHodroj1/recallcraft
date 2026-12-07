@@ -1,0 +1,8 @@
+DRUG RECALL NOTICE (TEST - SYNTHETIC)
+Product: Metformin Hydrochloride 850 mg Tablets
+Manufacturer: Sample Generics Inc
+Lot: MH-5521
+Expiry: 11/2027
+Class: II
+Reason: Nitrosamine impurity above acceptable limit
+Action: Stop dispensing and quarantine all units of the lot above.

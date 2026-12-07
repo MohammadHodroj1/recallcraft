@@ -1,0 +1,31 @@
+{
+ "approximateGroup": {
+  "inputTerm": null,
+  "candidate": [
+   {
+    "rxcui": "308191",
+    "rxaui": "1400539",
+    "score": "10.597199440002441",
+    "rank": "1",
+    "name": "AMOXICILLIN 500MG CAP",
+    "source": "VANDF"
+   },
+   {
+    "rxcui": "308191",
+    "rxaui": "2835806",
+    "score": "10.597199440002441",
+    "rank": "1",
+    "name": "AMOXICILLIN 500MG CAP",
+    "source": "VANDF"
+   },
+   {
+    "rxcui": "308191",
+    "rxaui": "2835807",
+    "score": "10.597199440002441",
+    "rank": "1",
+    "name": "AMOXICILLIN 500MG CAP",
+    "source": "VANDF"
+   }
+  ]
+ }
+}

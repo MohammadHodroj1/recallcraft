@@ -1,0 +1,35 @@
+{
+ "id": "msg_011Cho3cVQyvYdupkenYBZkM",
+ "container": null,
+ "content": [
+  {
+   "citations": null,
+   "text": "{\"product\":{\"value\":\"Amoxicillin\",\"quote\":\"Product: Amoxicillin 500 mg Capsules\"},\"strength\":{\"value\":\"500 mg\",\"quote\":\"Product: Amoxicillin 500 mg Capsules\"},\"form\":{\"value\":\"Capsules\",\"quote\":\"Product: Amoxicillin 500 mg Capsules\"},\"manufacturer\":{\"value\":\"Test Pharma Ltd\",\"quote\":\"Manufacturer: Test Pharma Ltd\"},\"lots\":{\"value\":[\"B-204\"],\"quote\":\"Lot: B-204\"},\"expiry\":{\"value\":\"03/2027\",\"quote\":\"Expiry: 03/2027\"},\"recall_class\":{\"value\":\"II\",\"quote\":\"Class: II\"},\"reason\":{\"value\":\"Failure to meet dissolution specification\",\"quote\":\"Reason: Failure to meet dissolution specification\"}}",
+   "type": "text"
+  }
+ ],
+ "diagnostics": null,
+ "model": "claude-sonnet-5-5",
+ "role": "assistant",
+ "stop_details": null,
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "type": "message",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 1826,
+  "inference_geo": "global",
+  "input_tokens": 142,
+  "output_tokens": 294,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": null,
+  "service_tier": "standard",
+  "speed": "standard"
+ }
+}

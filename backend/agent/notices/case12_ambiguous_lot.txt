@@ -1,0 +1,7 @@
+RECALL NOTICE (TEST - SYNTHETIC)
+Product: Amoxicillin 500 mg Capsules
+Manufacturer: Test Pharma Ltd
+Lot: several lots manufactured in early 2026, exact numbers to be confirmed
+Class: II
+Reason: Failure to meet dissolution specification
+Action: Stop dispensing until further notice.

@@ -76,12 +76,24 @@ SCHEMA = {
 }
 
 
+# عملاء التسجيل والإعادة يبقون واحداً لكل (وضع، مجلد) حتى يستمر العداد بين الخطوات
+_SHARED_CLIENTS = {}
+
+
 def _get_client():
     # عميل Anthropic يُنشأ عند الحاجة فقط (ليس عند الاستيراد)
     from anthropic import Anthropic
     from dotenv import load_dotenv
+    from backend.agent.claude_replay import DEFAULT_REPLAY_DIR, RecordingClient, ReplayClient
 
     load_dotenv()
+    folder = str(os.getenv("RECALLCRAFT_REPLAY_DIR") or DEFAULT_REPLAY_DIR)
+    if os.getenv("RECALLCRAFT_OFFLINE") == "1":  # عرض بلا إنترنت: ردود مسجلة فقط
+        return _SHARED_CLIENTS.setdefault(("replay", folder), ReplayClient(folder))
+    if os.getenv("RECALLCRAFT_RECORD") == "1":
+        if ("record", folder) not in _SHARED_CLIENTS:
+            _SHARED_CLIENTS[("record", folder)] = RecordingClient(Anthropic(), folder)
+        return _SHARED_CLIENTS[("record", folder)]
     return Anthropic()
 
 
@@ -93,7 +105,7 @@ def _call_model(client, raw_text: str) -> dict:
         response = client.messages.create(
             model=model,
             max_tokens=MAX_TOKENS,
-            system=SYSTEM_PROMPT,
+            system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": user_message}],
             output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
         )
@@ -195,6 +207,31 @@ def normalize_lot(lot) -> str:
     return "".join(ch for ch in text if not _is_dash_or_space(ch)).upper()
 
 
+LOT_LABEL_PATTERN = re.compile(
+    r"^\s*(?:lot|batch|رقم\s+التشغيلة|التشغيلة|الدفعة|دفعة)(?:\s*(?:no\.?|number|رقم))?[\s:#.]+",
+    re.IGNORECASE)
+
+
+def remove_lot_label(lot: str) -> str:
+    """يشيل كلمة "Lot" أو "الدفعة" من أول القيمة: "Lot DNG0559A" تصبح "DNG0559A"."""
+    cleaned = LOT_LABEL_PATTERN.sub("", str(lot), count=1).strip()
+    return cleaned or str(lot)
+
+
+def looks_like_lot_number(lot: str) -> bool:
+    """رقم الدفعة فيه رقم واحد على الأقل؛ "All lots within expiry" ليست دفعة."""
+    return any(ch.isdigit() for ch in unicodedata.normalize("NFKC", str(lot)))
+
+
+def clean_lots(lots: list) -> tuple:
+    """ينظف الدفعات: يشيل التسمية، ويستبعد ما ليس رقم دفعة. يعيد (الدفعات, المستبعدة)."""
+    kept, dropped = [], []
+    for lot in lots:
+        cleaned = remove_lot_label(lot)
+        (kept if looks_like_lot_number(cleaned) else dropped).append(cleaned)
+    return kept, dropped
+
+
 def _build_result(accepted: dict, rejected: list, absent: list) -> dict:
     result = {}
     for name in ALL_FIELDS:
@@ -218,13 +255,17 @@ def parse_notice(case_id: str, raw_text: str, client=None) -> dict:
     checked = verify_quotes(raw_text, present)
     result = _build_result(checked["accepted"], list(checked["rejected"]), absent)
 
-    # الدفعات تُعالج بالكود: فك المديات ثم التطبيع للمطابقة
-    lots, too_large = expand_lots(result["lots"])
+    # الدفعات تُعالج بالكود: تنظيف التسمية، ثم فك المديات، ثم التطبيع للمطابقة
+    cleaned, dropped = clean_lots(result["lots"])
+    for text in dropped:
+        result["rejected"].append({"field": "lots", "reason": "not_a_lot_number", "value": text})
+    lots, too_large = expand_lots(cleaned)
     result["lots"] = lots
     result["lots_normalized"] = [normalize_lot(lot) for lot in lots]
     if too_large:
         result["rejected"].append({"field": "lots", "reason": "range_too_large"})
 
-    result["missing"] = [name for name in REQUIRED_FIELDS if name not in checked["accepted"] or (name == "lots" and too_large)]
+    result["missing"] = [name for name in REQUIRED_FIELDS if name not in checked["accepted"]
+                         or (name == "lots" and (too_large or not lots))]
     result["needs_clarification"] = len(result["missing"]) > 0
     return result

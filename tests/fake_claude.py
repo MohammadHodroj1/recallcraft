@@ -3,6 +3,13 @@ import json
 from types import SimpleNamespace
 
 
+def make_usage(input_tokens=0, output_tokens=0, cache_creation_input_tokens=0, cache_read_input_tokens=0):
+    """عداد استهلاك وهمي بصيغة usage الحقيقية (الافتراضي أصفار)."""
+    return SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens,
+                           cache_creation_input_tokens=cache_creation_input_tokens,
+                           cache_read_input_tokens=cache_read_input_tokens)
+
+
 def field(value, quote):
     return {"value": value, "quote": quote}
 
@@ -22,7 +29,7 @@ def text_response(text: str, stop_reason="end_turn", with_thinking=False):
     if with_thinking:
         blocks.append(SimpleNamespace(type="thinking", thinking="..."))
     blocks.append(SimpleNamespace(type="text", text=text))
-    return SimpleNamespace(content=blocks, stop_reason=stop_reason)
+    return SimpleNamespace(content=blocks, stop_reason=stop_reason, usage=make_usage())
 
 
 class FakeClient:
@@ -89,7 +96,7 @@ def tool_call_block(name, tool_input, call_id="toolu_1"):
 def tool_use_response(name, tool_input=None, call_id="toolu_1"):
     """رد Claude بطلب أداة واحدة."""
     return SimpleNamespace(content=[tool_call_block(name, tool_input or {}, call_id)],
-                           stop_reason="tool_use")
+                           stop_reason="tool_use", usage=make_usage())
 
 
 def parse_response(case=1):

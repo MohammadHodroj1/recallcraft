@@ -1,0 +1,25 @@
+From: Regulatory Desk <alerts@example.test>
+To: pharmacy-ops@example.test
+Date: Mon, 07 Dec 2026 08:14:02 +0000
+Subject: FW: FW: Product recall - please read
+
+Hi team, forwarding this. Please see below and act today.
+Also: the staff lunch is moved to Thursday.
+
+---------- Forwarded message ----------
+RECALL NOTICE (TEST - SYNTHETIC)
+Product: Amoxicillin 500 mg Capsules
+Manufacturer: Test Pharma Ltd
+Lot: B-204
+Expiry: 03/2027
+Class: II
+Reason: Failure to meet dissolution specification
+Action: Stop dispensing and quarantine all units of the lot.
+Details: https://example.test/recall
+----------
+
+Regards,
+Sam Example
+Operations Coordinator | Example Health Group
+This email may contain confidential information. If you are not the intended recipient, please delete it.
+Unsubscribe: https://example.test/unsub
