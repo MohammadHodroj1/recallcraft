@@ -1,13 +1,28 @@
 """اختبارات شروح "لماذا" وفحص الأرقام في ملخصات Claude (بعميل مبرمج، بلا اتصال)."""
 from backend.agent.agent import confirm_lines, new_case, run_step, run_until_wait
-from backend.agent.explanations import (build_explanations, explain_match_line,
-                                        explain_matching_summary, explain_uncovered)
-from backend.agent.verify_numbers import (collect_case_numbers, extract_numbers,
-                                          find_invented_numbers)
+from backend.agent.explanations import (
+    build_explanations,
+    explain_match_line,
+    explain_matching_summary,
+    explain_uncovered,
+)
+from backend.agent.verify_numbers import (
+    collect_case_numbers,
+    extract_numbers,
+    find_invented_numbers,
+)
 from backend.shared_sample import load_sample_case
 from tests.fake_claude import ScriptedClient, parse_response, tool_use_response
-from tests.test_agent import (AS_OF, MATCHING_SCRIPT, PLAN_NOTICE, PLANNING_SCRIPT, RAW, SUMMARY,
-                              AgentTestCase, rejection_details)
+from tests.test_agent import (
+    AS_OF,
+    MATCHING_SCRIPT,
+    PLAN_NOTICE,
+    PLANNING_SCRIPT,
+    RAW,
+    SUMMARY,
+    AgentTestCase,
+    rejection_details,
+)
 
 SAMPLE_LINES = load_sample_case()["lines"]
 

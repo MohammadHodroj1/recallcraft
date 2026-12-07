@@ -6,7 +6,11 @@ from backend.agent import case_store
 from backend.agent.case_lifecycle import log_case_event
 from backend.agent.external_http import ExternalToolError
 from backend.agent.human_actions import approve_plan
-from backend.agent.phone_notifier import publish_notification, read_ntfy_settings, read_replies
+from backend.agent.phone_notifier import (
+    publish_notification,
+    read_ntfy_settings,
+    read_replies,
+)
 
 MAX_MESSAGE_BYTES = 3500  # حد ntfy نحو 4096 بايت
 NOTIFICATION_TITLE = "RecallCraft: plan approval"

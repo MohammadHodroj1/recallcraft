@@ -1,5 +1,4 @@
 """عناوين التنبيه لكل موقع (وهمية للاختبار). الكود وحده يختار المستلم، لا Claude."""
-from typing import Optional
 
 SITE_CONTACTS = {
     "Branch A": "branch-a@recallcraft.test",
@@ -9,6 +8,6 @@ SITE_CONTACTS = {
 }
 
 
-def find_site_contact(site) -> Optional[str]:
+def find_site_contact(site) -> str | None:
     """عنوان الموقع، أو None إن لم يكن موقعاً معروفاً."""
     return SITE_CONTACTS.get(site)

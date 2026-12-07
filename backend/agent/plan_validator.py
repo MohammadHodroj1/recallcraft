@@ -1,15 +1,24 @@
 """فحص أسطر خطة النقل بقواعد صافية (بدون I/O): كل قاعدة دالة تعيد None أو سبب الرفض بالعربي."""
 from datetime import date
-from typing import Optional
 
 from backend.agent.notice_parser import normalize_lot
-from backend.agent.plan_builder import (PACK_SIZE, THRESHOLD_DAYS, WAREHOUSE_MIN_RESERVE,
-                                        WAREHOUSE_SITE, calculate_site_surplus,
-                                        calculate_usable_quantities, collect_daily_demand,
-                                        find_quantity_cap, has_enough_shelf_life,
-                                        is_lot_excluded, is_recalled_lot, is_same_product,
-                                        list_eligible_rows, mark_suspended_rows,
-                                        parse_expiry)
+from backend.agent.plan_builder import (
+    PACK_SIZE,
+    THRESHOLD_DAYS,
+    WAREHOUSE_MIN_RESERVE,
+    WAREHOUSE_SITE,
+    calculate_site_surplus,
+    calculate_usable_quantities,
+    collect_daily_demand,
+    find_quantity_cap,
+    has_enough_shelf_life,
+    is_lot_excluded,
+    is_recalled_lot,
+    is_same_product,
+    list_eligible_rows,
+    mark_suspended_rows,
+    parse_expiry,
+)
 
 
 def is_valid_quantity(quantity) -> bool:
@@ -36,27 +45,27 @@ def sum_planned_quantity(plan: list, site, lot=None) -> int:
     return total
 
 
-def find_source_row(line: dict, context: dict) -> Optional[dict]:
+def find_source_row(line: dict, context: dict) -> dict | None:
     """سطر المخزون الذي يسحب منه سطر الخطة (أو None)."""
     lot_rows = find_lot_rows(context["rows"], line.get("from"), line.get("lot"), context["notice"])
     return lot_rows[0] if lot_rows else None
 
 
-def check_quantity(line: dict, context: dict) -> Optional[str]:
+def check_quantity(line: dict, context: dict) -> str | None:
     """الكمية عدد صحيح موجب ومن مضاعفات الحزمة."""
     if is_valid_quantity(line.get("qty")):
         return None
     return f"الكمية يجب أن تكون عدداً صحيحاً موجباً من مضاعفات {PACK_SIZE}"
 
 
-def check_different_sites(line: dict, context: dict) -> Optional[str]:
+def check_different_sites(line: dict, context: dict) -> str | None:
     """المصدر والوجهة مختلفان."""
     if line.get("from") != line.get("to"):
         return None
     return "المصدر والوجهة متطابقان"
 
 
-def check_known_sites(line: dict, context: dict) -> Optional[str]:
+def check_known_sites(line: dict, context: dict) -> str | None:
     """المصدر والوجهة موقعان معروفان في المخزون."""
     known_sites = {row["site"] for row in context["rows"]}
     for key, label in (("from", "المصدر"), ("to", "الوجهة")):
@@ -65,7 +74,7 @@ def check_known_sites(line: dict, context: dict) -> Optional[str]:
     return None
 
 
-def check_source_holds_lot(line: dict, context: dict) -> Optional[str]:
+def check_source_holds_lot(line: dict, context: dict) -> str | None:
     """المصدر يحمل الدفعة فعلاً بكمية لا تقل عن كمية السطر."""
     lot_rows = find_lot_rows(context["rows"], line["from"], line.get("lot"), context["notice"])
     if not lot_rows:
@@ -76,28 +85,28 @@ def check_source_holds_lot(line: dict, context: dict) -> Optional[str]:
     return None
 
 
-def check_same_product(line: dict, context: dict) -> Optional[str]:
+def check_same_product(line: dict, context: dict) -> str | None:
     """مستحضر المصدر هو مستحضر البلاغ نفسه (الاسم والتركيز والشكل)."""
     if is_same_product(find_source_row(line, context), context["notice"]):
         return None
     return "مستحضر المصدر ليس المستحضر نفسه (الاسم أو التركيز أو الشكل مختلف)"
 
 
-def check_lot_not_recalled(line: dict, context: dict) -> Optional[str]:
+def check_lot_not_recalled(line: dict, context: dict) -> str | None:
     """الدفعة ليست ضمن الدفعات المسحوبة."""
     if not is_recalled_lot(find_source_row(line, context), context["notice"]):
         return None
     return f"الدفعة {line['lot']} مسحوبة ولا يجوز نقلها"
 
 
-def check_shelf_life(line: dict, context: dict) -> Optional[str]:
+def check_shelf_life(line: dict, context: dict) -> str | None:
     """تبقى للصلاحية المدة الدنيا."""
     if has_enough_shelf_life(find_source_row(line, context), context["today"]):
         return None
     return f"صلاحية الدفعة {line['lot']} قصيرة جداً"
 
 
-def check_fefo(line: dict, context: dict) -> Optional[str]:
+def check_fefo(line: dict, context: dict) -> str | None:
     """لا توجد في المصدر دفعة صالحة أقدم صلاحية ما زال فيها مخزون غير مستخدم في الخطة."""
     source_expiry = parse_expiry(find_source_row(line, context)["expiry"])
     eligible = list_eligible_rows(context["rows"], context["notice"], context["constraints"],
@@ -111,7 +120,7 @@ def check_fefo(line: dict, context: dict) -> Optional[str]:
     return None
 
 
-def check_source_not_drained(line: dict, context: dict) -> Optional[str]:
+def check_source_not_drained(line: dict, context: dict) -> str | None:
     """مجموع أسطر الخطة من المصدر لا يستهلك احتياطيه (المستودع حده الأدنى، والفرع أيام التغطية)."""
     site = line["from"]
     rows, notice, today = context["rows"], context["notice"], context["today"]
@@ -125,7 +134,7 @@ def check_source_not_drained(line: dict, context: dict) -> Optional[str]:
     return f"الخطة تستنفد احتياطي {site} (المطلوب نقله {planned} والمتاح {max(surplus, 0)} فوق احتياطي {reserve})"
 
 
-def check_constraints(line: dict, context: dict) -> Optional[str]:
+def check_constraints(line: dict, context: dict) -> str | None:
     """السطر يحترم القيود المنظمة (exclude_source وexclude_lot وmax_qty)."""
     if is_lot_excluded(find_source_row(line, context), context["constraints"]):
         return f"قيد مرفوض يمنع استخدام {line['from']} أو الدفعة {line['lot']} مصدراً"
@@ -140,7 +149,7 @@ LINE_CHECKS = (check_quantity, check_different_sites, check_known_sites, check_s
                check_source_not_drained, check_constraints)
 
 
-def find_invalid_reason(line: dict, context: dict) -> Optional[str]:
+def find_invalid_reason(line: dict, context: dict) -> str | None:
     """سبب أول فحص يفشل لسطر واحد، أو None إن صلح."""
     for check in LINE_CHECKS:
         reason = check(line, context)

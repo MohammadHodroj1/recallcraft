@@ -1,5 +1,4 @@
 """اختبارات تسجيل وإعادة ردود Claude (بلا اتصال)."""
-import json
 import os
 import tempfile
 import unittest

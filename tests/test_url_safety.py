@@ -12,8 +12,13 @@ from backend.agent.agent_loop import store_tool_result
 from backend.agent.external_http import ExternalToolError
 from backend.agent.prompts import STATE_GOALS, summarize_case
 from backend.agent.state_rules import check_tool_allowed
-from backend.agent.tool_registry import (FORCED_ARGUMENT_NAMES, TOOL_FUNCTIONS, TOOL_SCHEMAS,
-                                         build_forced_arguments, filter_agent_arguments)
+from backend.agent.tool_registry import (
+    FORCED_ARGUMENT_NAMES,
+    TOOL_FUNCTIONS,
+    TOOL_SCHEMAS,
+    build_forced_arguments,
+    filter_agent_arguments,
+)
 from backend.agent.url_safety import check_notice_links, extract_urls
 
 KEY = "SECRET-KEY-123"

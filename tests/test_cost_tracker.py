@@ -6,11 +6,21 @@ from types import SimpleNamespace
 
 from backend.agent.agent import new_case, run_step
 from backend.agent.agent_loop import ask_claude, mark_last_tool_cacheable
-from backend.agent.cost_tracker import (CACHE_READ_MULTIPLIER, CACHE_WRITE_MULTIPLIER,
-                                        build_empty_usage, estimate_case_cost, record_usage)
+from backend.agent.cost_tracker import (
+    CACHE_READ_MULTIPLIER,
+    CACHE_WRITE_MULTIPLIER,
+    build_empty_usage,
+    estimate_case_cost,
+    record_usage,
+)
 from backend.agent.tool_registry import TOOL_SCHEMAS, get_tool_schemas_for_state
 from backend.agent.verify_numbers import collect_case_numbers
-from tests.fake_claude import ScriptedClient, make_usage, parse_response, tool_use_response
+from tests.fake_claude import (
+    ScriptedClient,
+    make_usage,
+    parse_response,
+    tool_use_response,
+)
 from tests.test_agent import MATCHING_SCRIPT, RAW
 
 MODEL = "claude-sonnet-5-5"

@@ -2,21 +2,31 @@
 import json
 import os
 
-from backend.agent import case_store
 from backend.agent.alert_guard import build_alert_arguments
-from backend.agent.case_lifecycle import (apply_transition, log_case_event, read_inventory_hash,
-                                          stop_with_error)
+from backend.agent.case_lifecycle import (
+    apply_transition,
+    log_case_event,
+    read_inventory_hash,
+    stop_with_error,
+)
 from backend.agent.cost_tracker import UsageCountingClient, record_usage
 from backend.agent.explanations import build_explanations
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import DEFAULT_MODEL, _get_client
 from backend.agent.phone_approvals import request_phone_approval
 from backend.agent.prompts import build_system_prompt, build_user_message
-from backend.agent.state_rules import (WORKING_STATES, check_tool_allowed,
-                                       check_transition_allowed)
-from backend.agent.tool_registry import (build_forced_arguments, call_tool,
-                                         filter_agent_arguments, get_tool_schemas_for_state,
-                                         read_case_date)
+from backend.agent.state_rules import (
+    WORKING_STATES,
+    check_tool_allowed,
+    check_transition_allowed,
+)
+from backend.agent.tool_registry import (
+    build_forced_arguments,
+    call_tool,
+    filter_agent_arguments,
+    get_tool_schemas_for_state,
+    read_case_date,
+)
 from backend.agent.verify_numbers import find_invented_numbers
 
 MAX_TOKENS = 4000

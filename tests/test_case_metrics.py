@@ -6,9 +6,14 @@ from unittest import mock
 
 from backend.agent.audit_chain import append_chained_entry
 from backend.agent.case_export import build_export_sections, export_case_xml
-from backend.agent.case_metrics import (build_case_metrics, find_first_event_time,
-                                        format_duration_ar, time_to_alerts, time_to_close,
-                                        time_to_suspension)
+from backend.agent.case_metrics import (
+    build_case_metrics,
+    find_first_event_time,
+    format_duration_ar,
+    time_to_alerts,
+    time_to_close,
+    time_to_suspension,
+)
 from backend.agent.explanations import build_explanations
 
 CREATED = "2026-11-01T10:00:00"

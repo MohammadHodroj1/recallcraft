@@ -7,7 +7,6 @@ import os
 import re
 import unicodedata
 
-from backend.agent.notice_text import escape_notice_tags
 from backend.agent.verify_quotes import verify_quotes
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -84,7 +83,12 @@ def _get_client():
     # عميل Anthropic يُنشأ عند الحاجة فقط (ليس عند الاستيراد)
     from anthropic import Anthropic
     from dotenv import load_dotenv
-    from backend.agent.claude_replay import DEFAULT_REPLAY_DIR, RecordingClient, ReplayClient
+
+    from backend.agent.claude_replay import (
+        DEFAULT_REPLAY_DIR,
+        RecordingClient,
+        ReplayClient,
+    )
 
     load_dotenv()
     folder = str(os.getenv("RECALLCRAFT_REPLAY_DIR") or DEFAULT_REPLAY_DIR)

@@ -1,6 +1,5 @@
 """بناء خطة النقل بقواعد صافية (بدون I/O): الاحتياج ثم المصادر بـ FEFO ثم التوزيع."""
 from datetime import date, datetime
-from typing import Optional
 
 from backend.agent.notice_parser import normalize_lot
 
@@ -27,7 +26,7 @@ def normalize_text(value) -> str:
     return " ".join(str(value or "").split()).casefold()
 
 
-def parse_expiry(text) -> Optional[date]:
+def parse_expiry(text) -> date | None:
     """يحول YYYY-MM أو YYYY-MM-DD أو YYYY/MM أو MM/YYYY إلى تاريخ، وغير المفهوم None."""
     for date_format in EXPIRY_FORMATS:
         try:
@@ -45,7 +44,7 @@ def normalize_strength(value) -> str:
 def normalize_form(value) -> str:
     """الشكل بأحرف صغيرة وبلا s أخيرة: capsule و Capsules متطابقان."""
     text = normalize_text(value)
-    return text[:-1] if text.endswith("s") else text
+    return text.removesuffix("s")
 
 
 def contains_words(longer: list, shorter: list) -> bool:

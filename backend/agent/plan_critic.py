@@ -5,8 +5,11 @@ from datetime import date
 
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import DEFAULT_MODEL, _get_client, normalize_lot
-from backend.agent.plan_builder import (has_enough_shelf_life, is_same_product,
-                                        mark_suspended_rows)
+from backend.agent.plan_builder import (
+    has_enough_shelf_life,
+    is_same_product,
+    mark_suspended_rows,
+)
 from backend.agent.plan_validator import check_source_not_drained, find_source_row
 
 CONCERN_TYPES = ["short_shelf_life", "source_below_reserve", "site_still_short", "wrong_product"]

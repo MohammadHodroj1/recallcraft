@@ -11,12 +11,25 @@ from backend.agent.agent import check_phone_approval, new_case
 from backend.agent.agent_loop import finish_state_step
 from backend.agent.case_lifecycle import apply_transition
 from backend.agent.external_http import ExternalToolError
-from backend.agent.phone_approvals import (build_plan_message, find_phone_decision,
-                                           request_phone_approval)
-from backend.agent.phone_notifier import (build_actions_header, publish_notification,
-                                          read_replies)
+from backend.agent.phone_approvals import (
+    build_plan_message,
+    find_phone_decision,
+    request_phone_approval,
+)
+from backend.agent.phone_notifier import (
+    build_actions_header,
+    publish_notification,
+    read_replies,
+)
 from backend.data.tools import get_events
-from tests.test_agent import (PLAN_LINES, PLAN_NOTICE, RAW, SUMMARY, AgentTestCase, current_hash)
+from tests.test_agent import (
+    PLAN_LINES,
+    PLAN_NOTICE,
+    RAW,
+    SUMMARY,
+    AgentTestCase,
+    current_hash,
+)
 
 TOPIC = "rc-test-secret-topic"
 
@@ -71,7 +84,7 @@ class NotifierTests(PhoneTestCase):
         self.assertEqual(message_id, "abc")
         args, kwargs = post.call_args
         self.assertEqual(args[0], f"https://ntfy.sh/{TOPIC}")
-        self.assertEqual(kwargs["content"], "نص عربي".encode("utf-8"))
+        self.assertEqual(kwargs["content"], "نص عربي".encode())
         self.assertEqual(kwargs["headers"]["Title"], "Title")
         self.assertIn(f"https://ntfy.sh/{TOPIC}-reply", kwargs["headers"]["Actions"])
 

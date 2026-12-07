@@ -1,10 +1,17 @@
 """جمل الشرح بالعربية يبنيها الكود من أرقام حقيقية فقط (بلا Claude وبلا I/O)."""
 from datetime import date
 
-from backend.agent.case_metrics import (format_duration_ar, time_to_alerts, time_to_close,
-                                        time_to_suspension)
-from backend.agent.plan_builder import (calculate_usable_quantities, collect_daily_demand,
-                                        mark_suspended_rows)
+from backend.agent.case_metrics import (
+    format_duration_ar,
+    time_to_alerts,
+    time_to_close,
+    time_to_suspension,
+)
+from backend.agent.plan_builder import (
+    calculate_usable_quantities,
+    collect_daily_demand,
+    mark_suspended_rows,
+)
 from backend.agent.tool_registry import list_suspended_rows
 
 

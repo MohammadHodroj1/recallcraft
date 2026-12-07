@@ -3,8 +3,13 @@ import unittest
 from datetime import date
 
 from backend.agent.inventory_source import get_inventory_rows
-from backend.agent.plan_builder import (build_plan, find_sites_in_need, has_enough_shelf_life,
-                                        is_same_product, parse_expiry)
+from backend.agent.plan_builder import (
+    build_plan,
+    find_sites_in_need,
+    has_enough_shelf_life,
+    is_same_product,
+    parse_expiry,
+)
 from backend.agent.tools import propose_plan
 
 TODAY = date(2026, 12, 5)

@@ -2,7 +2,10 @@
 import unittest
 
 from backend.agent.rxnorm_lookup import is_name_plausible
-from backend.agent.state_rules import check_transition_allowed, list_foreign_matched_lots
+from backend.agent.state_rules import (
+    check_transition_allowed,
+    list_foreign_matched_lots,
+)
 
 
 class NamePlausibleTests(unittest.TestCase):

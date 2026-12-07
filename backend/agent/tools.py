@@ -3,8 +3,8 @@ from datetime import date
 
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import parse_notice as _parse_notice
-from backend.agent.plan_builder import build_plan
 from backend.agent.openfda_recalls import search_fda_recalls  # noqa: F401  (يُعاد تصديره للسجل)
+from backend.agent.plan_builder import build_plan
 from backend.agent.plan_validator import validate_plan_lines
 from backend.agent.rxnorm_lookup import lookup_drug_identity  # noqa: F401
 from backend.agent.url_safety import check_notice_links  # noqa: F401

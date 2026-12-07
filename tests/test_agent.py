@@ -7,19 +7,35 @@ from datetime import date
 from unittest.mock import patch
 
 from backend.agent import case_store
-from backend.agent.agent import (approve_plan, clarify, confirm_lines, confirm_receipt,
-                                 new_case, reject_line, run_step, run_until_wait)
+from backend.agent.agent import (
+    approve_plan,
+    clarify,
+    confirm_lines,
+    confirm_receipt,
+    new_case,
+    reject_line,
+    run_step,
+    run_until_wait,
+)
 from backend.agent.case_lifecycle import apply_transition
 from backend.agent.notice_parser import SYSTEM_PROMPT
 from backend.agent.prompts import build_user_message
 from backend.agent.state_rules import TRANSITIONS
-from backend.agent.tool_registry import (build_forced_arguments, call_tool, filter_agent_arguments,
-                                         get_agent_schema, get_tool_schemas_for_state,
-                                         read_case_date)
+from backend.agent.tool_registry import (
+    build_forced_arguments,
+    call_tool,
+    filter_agent_arguments,
+    get_tool_schemas_for_state,
+    read_case_date,
+)
 from backend.api import alerts
 from backend.data.tools import get_events
-from tests.fake_claude import (ScriptedClient, parse_response, text_response,
-                               tool_use_response)
+from tests.fake_claude import (
+    ScriptedClient,
+    parse_response,
+    text_response,
+    tool_use_response,
+)
 
 NOTICES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                            "backend", "agent", "notices")

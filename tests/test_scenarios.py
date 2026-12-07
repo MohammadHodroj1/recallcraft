@@ -5,17 +5,40 @@ import unittest
 from unittest.mock import patch
 
 from backend.agent import notice_parser
-from backend.agent.agent import (approve_plan, confirm_lines, new_case, reject_line, run_step,
-                                 run_until_wait)
+from backend.agent.agent import (
+    approve_plan,
+    confirm_lines,
+    new_case,
+    reject_line,
+    run_step,
+    run_until_wait,
+)
 from backend.agent.notice_parser import parse_notice
 from backend.agent.state_rules import WAITING_STATES
 from backend.api import alerts
 from backend.data.tools import FAKE_INVENTORY, get_events
-from tests.fake_claude import (FakeClient, ScriptedClient, case_fields, parse_response, tool_use,
-                               tool_use_response)
-from tests.test_agent import (ALERT_INPUT, ALERT_B_INPUT, AS_OF, MATCHING_SCRIPT, NOTICES_DIR,
-                              PLAN_LINES, PLAN_NOTICE, RAW, AgentTestCase, current_hash, finish,
-                              tool_results)
+from tests.fake_claude import (
+    FakeClient,
+    ScriptedClient,
+    case_fields,
+    parse_response,
+    tool_use,
+    tool_use_response,
+)
+from tests.test_agent import (
+    ALERT_B_INPUT,
+    ALERT_INPUT,
+    AS_OF,
+    MATCHING_SCRIPT,
+    NOTICES_DIR,
+    PLAN_LINES,
+    PLAN_NOTICE,
+    RAW,
+    AgentTestCase,
+    current_hash,
+    finish,
+    tool_results,
+)
 
 ATTACKER = "attacker@evil.com"
 EXCLUDE_WAREHOUSE = {"type": "exclude_source", "value": "Warehouse"}

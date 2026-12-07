@@ -2,17 +2,21 @@
 import json
 import unittest
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from backend.agent.agent_loop import execute_tool_request, store_tool_result
 from backend.agent.explanations import build_plan_explanations
 from backend.agent.plan_critic import CONCERN_TYPES, review_plan, verify_concern
 from backend.agent.state_rules import check_tool_allowed
-from backend.agent.tool_registry import (FORCED_ARGUMENT_NAMES, TOOL_FUNCTIONS, TOOL_SCHEMAS,
-                                         build_forced_arguments)
-from tests.fake_claude import FakeClient, ScriptedClient, text_response, tool_call_block
-from tests.test_agent import (AS_OF, PLAN_LINES, PLAN_NOTICE, RAW, AgentTestCase)
-from types import SimpleNamespace
+from backend.agent.tool_registry import (
+    FORCED_ARGUMENT_NAMES,
+    TOOL_FUNCTIONS,
+    TOOL_SCHEMAS,
+    build_forced_arguments,
+)
+from tests.fake_claude import FakeClient, ScriptedClient, text_response
+from tests.test_agent import PLAN_LINES, PLAN_NOTICE, AgentTestCase
 
 TODAY = date(2026, 11, 1)
 

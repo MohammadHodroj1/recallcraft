@@ -1,7 +1,11 @@
 """قرارات الإنسان: كل دالة تنفذ في حالة انتظار واحدة، وتسجل بـ actor user وتحفظ."""
 from backend.agent import case_store
-from backend.agent.case_lifecycle import (apply_transition, log_case_event, read_inventory_hash,
-                                          stop_with_error)
+from backend.agent.case_lifecycle import (
+    apply_transition,
+    log_case_event,
+    read_inventory_hash,
+    stop_with_error,
+)
 from backend.agent.plan_builder import CONSTRAINT_TYPES, MAX_QTY
 
 

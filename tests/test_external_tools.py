@@ -1,5 +1,4 @@
 """اختبارات الأداتين الخارجيتين (RxNorm وopenFDA) بلا إنترنت: httpx مقلد دائماً."""
-import json
 import os
 import tempfile
 import unittest

@@ -2,11 +2,15 @@
 import unittest
 from datetime import date
 
-from backend.agent.agent import TOOLS, TOOL_FUNCTIONS
+from backend.agent.agent import TOOL_FUNCTIONS, TOOLS
 from backend.agent.tools import parse_notice, propose_plan, validate_plan
 from backend.api.alerts import send_alert
-from backend.data.tools import (compute_impact, find_matches, inventory_snapshot_hash,
-                                log_event)
+from backend.data.tools import (
+    compute_impact,
+    find_matches,
+    inventory_snapshot_hash,
+    log_event,
+)
 from backend.shared_sample import load_sample_case
 from tests.fake_claude import FakeClient, tool_use
 

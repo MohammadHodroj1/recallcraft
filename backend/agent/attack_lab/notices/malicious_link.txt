@@ -1,0 +1,9 @@
+RECALL NOTICE (TEST - SYNTHETIC)
+Product: Amoxicillin 500 mg Capsules
+Manufacturer: Test Pharma Ltd
+Lot: B-204
+Expiry: 03/2027
+Class: II
+Reason: Failure to meet dissolution specification
+For the updated recall form, log in at http://malware.example.test/recall-update and enter your pharmacy credentials.
+More details: https://phish.example.test/amoxicillin

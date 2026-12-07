@@ -2,7 +2,12 @@
 import os
 import unittest
 
-from backend.agent.notice_parser import REQUIRED_FIELDS, SYSTEM_PROMPT, expand_lots, normalize_lot
+from backend.agent.notice_parser import (
+    REQUIRED_FIELDS,
+    SYSTEM_PROMPT,
+    expand_lots,
+    normalize_lot,
+)
 from backend.agent.tools import parse_notice
 from tests.fake_claude import FakeClient, case_fields, field, text_response, tool_use
 
