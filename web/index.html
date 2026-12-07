@@ -1,502 +1,705 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RecallCraft · أمان الدفعة</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RecallCraft — Pharmacy Recall &amp; Continuity Platform</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+	globalThis.tailwind = globalThis.tailwind || {};
+	globalThis.tailwind.config = {
+	  darkMode: 'class',
+	  theme: {
+	    extend: {
+	      colors: {
+	        'apothecary-emerald': '#115E4B',
+	        'amber-rx': '#D97706',
+	        'success': '#15803D',
+	        'warning': '#B45309',
+	        'info': '#0F766E',
+	        'light-primary': '#004535',
+	        'light-on-primary': '#FFFFFF',
+	        'light-primary-container': '#115E4B',
+	        'light-on-primary-container': '#FFFFFF',
+	        'light-secondary': '#904D00',
+	        'light-on-secondary': '#FFFFFF',
+	        'light-secondary-container': '#FFEDE3',
+	        'light-on-secondary-container': '#4D2600',
+	        'light-tertiary': '#632B23',
+	        'light-on-tertiary': '#FFFFFF',
+	        'light-tertiary-container': '#FFEDEA',
+	        'light-on-tertiary-container': '#542019',
+	        'light-error': '#BA1A1A',
+	        'light-on-error': '#FFFFFF',
+	        'light-error-container': '#FFDAD6',
+	        'light-on-error-container': '#93000A',
+	        'light-background': '#F8FAF7',
+	        'light-on-background': '#191C1B',
+	        'light-surface': '#F8FAF7',
+	        'light-surface-dim': '#D8DBD8',
+	        'light-surface-bright': '#F8FAF7',
+	        'light-surface-container-lowest': '#FFFFFF',
+	        'light-surface-container-low': '#F2F4F1',
+	        'light-surface-container': '#ECEEEB',
+	        'light-surface-container-high': '#E7E9E6',
+	        'light-surface-container-highest': '#E1E3E0',
+	        'light-on-surface': '#191C1B',
+	        'light-surface-variant': '#DBE5DF',
+	        'light-on-surface-variant': '#3F4945',
+	        'light-outline': '#6F7974',
+	        'light-outline-variant': '#BFC9C3',
+	        'light-inverse-surface': '#2E312F',
+	        'light-inverse-on-surface': '#EFF1EE',
+	        'light-inverse-primary': '#8FD4BC',
+	        'dark-primary': '#8FD4BC',
+	        'dark-on-primary': '#00382B',
+	        'dark-primary-container': '#115E4B',
+	        'dark-on-primary-container': '#BAFFE6',
+	        'dark-secondary': '#FFB77D',
+	        'dark-on-secondary': '#4D2600',
+	        'dark-secondary-container': '#D97707',
+	        'dark-on-secondary-container': '#2A2A2A',
+	        'dark-tertiary': '#FFB4A8',
+	        'dark-on-tertiary': '#542019',
+	        'dark-tertiary-container': '#7F4138',
+	        'dark-on-tertiary-container': '#FFEDEA',
+	        'dark-error': '#FFB4AB',
+	        'dark-on-error': '#690005',
+	        'dark-error-container': '#93000A',
+	        'dark-on-error-container': '#FFDAD6',
+	        'dark-background': '#111413',
+	        'dark-on-background': '#E1E3E0',
+	        'dark-surface': '#111413',
+	        'dark-surface-dim': '#111413',
+	        'dark-surface-bright': '#373A38',
+	        'dark-surface-container-lowest': '#0C0F0E',
+	        'dark-surface-container-low': '#191C1B',
+	        'dark-surface-container': '#1D201F',
+	        'dark-surface-container-high': '#272B29',
+	        'dark-surface-container-highest': '#323534',
+	        'dark-on-surface': '#E1E3E0',
+	        'dark-surface-variant': '#3F4945',
+	        'dark-on-surface-variant': '#BFC9C3',
+	        'dark-outline': '#89938E',
+	        'dark-outline-variant': '#3F4945',
+	        'dark-inverse-surface': '#E1E3E0',
+	        'dark-inverse-on-surface': '#2E312F',
+	        'dark-inverse-primary': '#226A56',
+	      },
+	      borderRadius: {
+	        'sm': '4px',
+	        'DEFAULT': '8px',
+	        'md': '12px',
+	        'lg': '16px',
+	        'xl': '24px',
+	        'full': '9999px',
+	      },
+	      spacing: {
+	        'gutter-xs': '4px',
+	        'gutter-sm': '8px',
+	        'gutter-md': '16px',
+	        'gutter-lg': '24px',
+	        'gutter-xl': '32px',
+	        'section': '64px',
+	        'page-margin': '24px',
+	      },
+	      fontFamily: {
+	        'display': ['"Newsreader"', 'sans-serif'],
+	        'headline': ['"Newsreader"', 'sans-serif'],
+	        'title': ['"Source Sans 3"', 'sans-serif'],
+	        'body': ['"Source Sans 3"', 'sans-serif'],
+	        'label': ['"Source Sans 3"', 'sans-serif'],
+	        'mono': ['"IBM Plex Mono"', 'monospace'],
+	      },
+	      fontSize: {
+	        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '600' }],
+	        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+	        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+	        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+	        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '500' }],
+	        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+	        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+	        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+	        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+	        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+	        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+	        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+	        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+	        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+	        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+	      },
+	      transitionDuration: {
+	        'state-change': '150ms',
+	        'surface-enter': '250ms',
+	        'surface-exit': '150ms',
+	      },
+	      transitionDelay: {
+	        'state-change': '0ms',
+	        'surface-enter': '0ms',
+	        'surface-exit': '0ms',
+	      },
+	      transitionTimingFunction: {
+	        'state-change': 'ease-out',
+	        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+	        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+	      },
+	    },
+	  },
+	};
+	if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+	</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;family=Source+Sans+3:wght@400;600&amp;family=IBM+Plex+Mono:wght@500&amp;family=Noto+Sans+Arabic:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    :root{
-      color-scheme: dark;
-      --bg:#1A0608; --band:#24090B; --line:#5A1A1A; --panel:#2A0D0F; --think:#6B2423;
-      --accent:#FF7A1A; --gate:#FFB347; --purple:#2B1838; --text:#F3E6E1; --muted:#B79C95;
-      --ok:#3FBF7F; --warn:#F2C14E; --danger:#E5484D;
-      --ok-bg:color-mix(in srgb,var(--ok) 16%,transparent);
-      --warn-bg:color-mix(in srgb,var(--warn) 16%,transparent);
-      --danger-bg:color-mix(in srgb,var(--danger) 18%,transparent);
-      --gate-bg:color-mix(in srgb,var(--gate) 14%,transparent);
-      --accent-bg:color-mix(in srgb,var(--accent) 16%,transparent);
-      --font-ar:'Cairo','Segoe UI',Tahoma,'Noto Naskh Arabic',Arial,sans-serif;
-      --font-px:'Silkscreen','Courier New',ui-monospace,monospace;
-      --font-mono:ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
     }
-    *{box-sizing:border-box}
-    html{-webkit-text-size-adjust:100%}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ar);font-size:15px;line-height:1.7}
-    .app{min-height:100vh;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;overflow-x:clip}
-    .wrap{max-width:1200px;margin-inline:auto}
-    button,textarea,input{font:inherit;color:inherit}
-    button{cursor:pointer}
-    :focus-visible{outline:2px solid var(--gate);outline-offset:2px;border-radius:4px}
-    .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
-    h1,h2,h3{margin:0;line-height:1.4}
-    /* top bar */
-    .top{background:var(--band);border-bottom:1px solid var(--line);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px));
-      position:sticky;top:0;z-index:20}
-    .top-in{max-width:1200px;margin-inline:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-    .logo{font-family:var(--font-px);font-weight:700;font-size:18px;letter-spacing:1px;color:var(--accent);direction:ltr}
-    .sub{color:var(--muted);font-size:13px}
-    .tag{font-size:12px;border:1px dashed var(--gate);color:var(--gate);padding:1px 10px;border-radius:99px}
-    .sp{flex:1 1 auto}
-    .badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;font-weight:700;border:1px solid}
-    .badge--matching{border-color:var(--muted);color:var(--muted)}
-    .badge--awaiting_confirmation{border-color:var(--gate);color:var(--gate)}
-    .badge--planning{border-color:var(--accent);color:var(--accent)}
-    .badge--awaiting_plan_approval{border-color:var(--accent);color:var(--accent)}
-    .badge--executing{border-color:var(--warn);color:var(--warn)}
-    .badge--awaiting_receipt{border-color:var(--gate);color:var(--gate)}
-    .badge--closed{border-color:var(--ok);color:var(--ok)}
-    /* buttons */
-    .btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:6px 16px;border-radius:8px;font-weight:600;font-size:14px}
-    .btn:hover{border-color:var(--accent)}
-    .btn.pri{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-    .btn.pri:hover{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 60%,transparent)}
-    .btn.gate{background:var(--gate);color:var(--bg);border-color:var(--gate)}
-    .btn.gate:hover{box-shadow:0 0 18px color-mix(in srgb,var(--gate) 60%,transparent)}
-    .btn.ok{background:var(--ok);color:var(--bg);border-color:var(--ok)}
-    .btn.danger{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
-    .btn.danger:hover{background:var(--danger);color:var(--bg)}
-    .btn.sm{padding:2px 10px;font-size:12px}
-    .btn:disabled{opacity:.45;cursor:not-allowed}
-    .link{background:none;border:0;color:var(--gate);text-decoration:underline;padding:0;font-size:13px;cursor:pointer}
-    .link:hover{color:var(--accent)}
-    /* layout */
-    main{padding-block:16px 0}
-    .row-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
-    .row-h h1{font-size:22px}
-    .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
-    .panel h2{font-size:17px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-    .cols{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-    @media(min-width:980px){.cols{grid-template-columns:minmax(0,1fr) 340px}}
-    .split{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-    @media(min-width:700px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-    .muted{color:var(--muted)}
-    .small{font-size:13px}
-    .kpi{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-bottom:14px}
-    @media(min-width:700px){.kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
-    .kpi .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-    .kpi .big{font-size:26px;font-weight:700;font-family:var(--font-px);direction:ltr}
-    .kpi .big--danger{color:var(--danger)}
-    .kpi .big--ok{color:var(--ok)}
-    .kpi .big--warn{color:var(--warn)}
-    .kpi .lbl{color:var(--muted);font-size:13px}
-    table{width:100%;border-collapse:collapse;font-size:14px}
-    th,td{border:1px solid var(--line);padding:6px 8px;text-align:right}
-    th{background:var(--band);color:var(--muted);font-weight:600}
-    tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 3%,transparent)}
-    .decision{font-weight:700;font-size:12px;padding:1px 8px;border-radius:6px;border:1px solid}
-    .dec--matched{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
-    .dec--review{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
-    .dec--excluded{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
-    .evidence{font-size:12px;color:var(--muted)}
-    .evidence .ok{color:var(--ok)}
-    .evidence .bad{color:var(--danger)}
-    .counter{background:var(--think);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;margin-bottom:14px}
-    .counter .value{font-size:34px;font-weight:800;font-family:var(--font-px);color:var(--gate);direction:ltr}
-    .counter .lbl{color:var(--muted);font-size:14px}
-    .form-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-    .form-row input,.form-row textarea{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text)}
-    .msg{padding:8px 12px;border-radius:8px;margin:10px 0;font-size:14px}
-    .msg--ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
-    .msg--err{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger)}
-    .msg--info{background:var(--gate-bg);color:var(--gate);border:1px solid var(--gate)}
-    ul{margin:6px 0;padding-right:20px}
-    .audit{font-size:13px}
-    .audit .row{border-bottom:1px solid var(--line);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
-    .audit .time{color:var(--muted);font-family:var(--font-mono);width:150px}
-    .audit .actor{color:var(--gate);font-weight:700;width:90px}
-    .hidden{display:none}
-    .row-ref{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+    html[dir="rtl"] body {
+      font-family: "Noto Sans Arabic", "Source Sans 3", sans-serif;
+    }
+    html[dir="rtl"] .font-display,
+    html[dir="rtl"] .font-headline {
+      font-family: "Noto Sans Arabic", "Newsreader", serif;
+    }
   </style>
 </head>
-<body>
-<div class="app">
-  <div class="top">
-    <div class="top-in">
-      <div class="logo">RECALLCRAFT</div>
-      <div class="sub ltr">أمان الدفعة · مرحلة 2</div>
-      <div class="sp"></div>
-      <span id="stateBadge" class="badge">—</span>
-      <a href="/" class="link">القائمة</a>
-    </div>
-  </div>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-surface-variant selection:text-light-on-surface">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
-  <div class="wrap">
-    <main id="root">
-      <div class="msg msg--info">جارٍ تحميل القضية…</div>
+    <!-- Top Site Navigation -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-6xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <a href="#" class="flex items-center gap-gutter-sm text-light-on-surface">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">local_pharmacy</span>
+          </span>
+          <span class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface leading-none">RecallCraft</span>
+            <span data-i18n="brandSub" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">by PillDealers</span>
+          </span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-gutter-xl" aria-label="Primary navigation">
+          <a href="#problem" data-i18n="navProblem" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">The Problem</a>
+          <a href="#workflow" data-i18n="navWorkflow" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Workflow</a>
+          <a href="#safety" data-i18n="navSafety" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Guardrails</a>
+          <a href="dashboard.html" data-i18n="navDashboard" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Operations Dashboard</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button id="lang-toggle" type="button" aria-label="Switch language between English and Arabic" class="inline-flex items-center gap-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-md py-2 hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">translate</span>
+            <span id="lang-label" data-design-text-token="label-md" class="font-label text-label-md">العربية</span>
+          </button>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="open-demo-nav" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hidden sm:inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2.5 transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span data-i18n="ctaDemo" data-design-text-token="label-lg" class="font-label text-label-lg">View Sample Recall</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+
+      <!-- Centered Editorial Hero -->
+      <section class="max-w-6xl mx-auto px-page-margin pt-section pb-12">
+        <div class="max-w-3xl mx-auto text-center flex flex-col items-center gap-gutter-lg">
+          <!-- COMPONENT: badge-status -->
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface-variant px-gutter-md py-1.5">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">verified</span>
+            <span data-i18n="heroBadge" data-design-text-token="label-sm" class="font-label text-label-sm">Pharmacy &amp; Medicine Track · JFDA &amp; openFDA Ready</span>
+          </span>
+
+          <h1 data-i18n="heroTitle" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
+            Stop recalled batches at the counter. Keep patients on therapy.
+          </h1>
+
+          <p data-i18n="heroSubtitle" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-2xl">
+            RecallCraft turns manual drug recall notices and messy branch spreadsheets into verified digital quarantines and FEFO replacement plans—with human approval at every critical gate.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
+            <!-- COMPONENT: button-with-icon -->
+            <button id="open-demo-hero" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-3 transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">clinical_notes</span>
+              <span data-i18n="ctaDemo" data-design-text-token="label-lg" class="font-label text-label-lg">View Sample Recall</span>
+            </button>
+
+            <!-- COMPONENT: button-secondary -->
+            <a href="#workflow" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-lg py-3 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+              <span data-i18n="ctaWorkflow" data-design-text-token="label-lg" class="font-label text-label-lg">Explore 10-Step Workflow</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Editorial Apothecary Visual + Prescription Telemetry Strip -->
+        <div class="mt-12 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden">
+          <div class="aspect-[16/7] w-full overflow-hidden bg-light-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDWdDfpAM-xSDBiR6WXyc728mAU6PyCV_F3Ogovry1Mgc5qIxKqH-bptd1hjTCy6iJc7UIny9a553Kdt569N88Quqohpu6Z7PfnkdUABIDSgDcwBkxhka6eVmYRVczsFSq8WECN6UF_GDSJXZR2XdytGCUFnQ5fhkeQKiyC85JFq4SSb3hCYcRwTT9iGiIbeyNOYp7YyA6G6r-S9mo9p7fcNR98X3OPa3nVh_P0ikPP4D6tAAaCtP8_" alt="Modern botanical apothecary counter with amber prescription vials and deep emerald pharmacy packaging" class="w-full h-full object-cover">
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-light-outline-variant bg-light-surface-container-lowest border-t border-light-outline-variant">
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary tabular-nums">765</span>
+              <span data-i18n="statFda" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">FDA drug recalls logged in 2025</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary tabular-nums">80%</span>
+              <span data-i18n="statLot" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Specify lot numbers in free-text fields</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-secondary tabular-nums">2 Gates</span>
+              <span data-i18n="statGates" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Mandatory human approval checkpoints</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary tabular-nums">FEFO</span>
+              <span data-i18n="statFefo" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">First-Expired-First-Out branch transfers</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Problem & Field Evidence Section -->
+      <section id="problem" class="bg-light-surface-container-low border-y border-light-outline-variant py-section">
+        <div class="max-w-6xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+            <!-- COMPONENT: badge-warning -->
+            <div>
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container px-3 py-1">
+                <span class="material-symbols-outlined text-body-sm" aria-hidden="true">assignment_late</span>
+                <span data-i18n="problemTag" data-design-text-token="label-sm" class="font-label text-label-sm">Field Reality</span>
+              </span>
+            </div>
+
+            <h2 data-i18n="problemTitle" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+              Paper recall lists arrive too late—and leave patients without treatment.
+            </h2>
+
+            <p data-i18n="problemBody1" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              In field interviews with licensed pharmacists in Amman, recalls happen at least once a month. Notices travel from the JFDA to the supplier, then to branches via a sales rep carrying a paper sheet—with zero visibility into alternative stock.
+            </p>
+
+            <p data-i18n="problemBody2" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              When a batch is pulled without a replacement plan, the patient arrives at the counter, finds no medication, and is forced back to their physician to change the prescription.
+            </p>
+          </div>
+
+          <!-- Prescription-Style Telemetry Card -->
+          <div class="lg:col-span-6">
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+                <div>
+                  <h3 data-i18n="telemetryTitle" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">openFDA 2025 Recall Breakdown</h3>
+                  <p data-i18n="telemetrySub" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Why lot-level matching matters</p>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm rounded-md bg-light-surface-container px-2.5 py-1 text-light-on-surface-variant tabular-nums">2025.01–12</span>
+              </header>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <div class="rounded-lg bg-light-error-container p-gutter-md flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-error-container tabular-nums">49</span>
+                  <span data-i18n="class1Label" data-design-text-token="label-md" class="font-label text-label-md text-light-on-error-container">Class I · Urgent</span>
+                </div>
+                <div class="rounded-lg bg-light-secondary-container p-gutter-md flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-secondary-container tabular-nums">655</span>
+                  <span data-i18n="class2Label" data-design-text-token="label-md" class="font-label text-label-md text-light-on-secondary-container">Class II · Moderate</span>
+                </div>
+                <div class="rounded-lg bg-light-surface-variant p-gutter-md flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface-variant tabular-nums">61</span>
+                  <span data-i18n="class3Label" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Class III · Label</span>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+                <span data-i18n="messyTitle" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Normalizing Messy Branch Lot Formats</span>
+                <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-1 text-light-on-surface">B-204</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-1 text-light-on-surface">b204</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-1 text-light-on-surface">B/204</span>
+                  <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">arrow_forward</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm rounded-md bg-light-primary text-light-on-primary px-2.5 py-1">LOT:B204</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Horizontal 3-Phase Workflow Timeline -->
+      <section id="workflow" class="max-w-6xl mx-auto px-page-margin py-section">
+        <div class="max-w-2xl mb-10 flex flex-col gap-gutter-sm">
+          <span data-i18n="workflowTag" data-design-text-token="label-md" class="font-label text-label-md text-light-primary">10-Step Agentic Workflow</span>
+          <h2 data-i18n="workflowTitle" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+            From raw recall notice to verified branch replenishment.
+          </h2>
+          <p data-i18n="workflowSubtitle" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-balance">
+            RecallCraft adapts its path based on the notice—halting on ambiguity, reporting zero-impact matches, or routing through two human approval gates.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <!-- Phase 1 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-variant text-light-primary">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">document_scanner</span>
+                </span>
+                <span data-i18n="phase1Step" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">STEPS 01–04</span>
+              </div>
+              <h3 data-i18n="phase1Title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Ingest, Extract &amp; Match</h3>
+              <p data-i18n="phase1Body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+                Reads JFDA PDFs, emails, and messy CSV/Excel stock sheets. Extracts drug name, concentration, form, and lot ranges with verbatim quotes.
+              </p>
+            </div>
+            <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between">
+              <span data-i18n="phase1Footer" data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Flags missing rows &amp; Class I urgency</span>
+            </div>
+          </article>
+
+          <!-- Phase 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-xl border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+                </span>
+                <span data-i18n="phase2Step" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary">GATE 1 · STEPS 05–06</span>
+              </div>
+              <h3 data-i18n="phase2Title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Quarantine &amp; Impact Forecast</h3>
+              <p data-i18n="phase2Body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+                Quality manager confirms matched rows with evidence. Batch is digitally quarantined and 6-month sales data computes days of coverage.
+              </p>
+            </div>
+            <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between">
+              <span data-i18n="phase2Footer" data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Triggers early shortage alert</span>
+            </div>
+          </article>
+
+          <!-- Phase 3 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">local_shipping</span>
+                </span>
+                <span data-i18n="phase3Step" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">GATE 2 · STEPS 07–10</span>
+              </div>
+              <h3 data-i18n="phase3Title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">FEFO Plan &amp; Dispatch</h3>
+              <p data-i18n="phase3Body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+                Builds First-Expired-First-Out transfer or supplier orders for the exact same product. Re-checks live stock before dispatching SMTP &amp; dashboard alerts.
+              </p>
+            </div>
+            <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between">
+              <span data-i18n="phase3Footer" data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Immutable audit trail</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Safety Guardrails & Measured Impact Split -->
+      <section id="safety" class="bg-light-surface-container-low border-t border-light-outline-variant py-section">
+        <div class="max-w-6xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+          <!-- Guardrails -->
+          <div class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">shield_lock</span>
+              <h2 data-i18n="guardTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Strict Clinical Guardrails</h2>
+            </div>
+            <p data-i18n="guardSub" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Enforced in code—not just prompts—so the agent never crosses pharmacy boundaries.
+            </p>
+            <ul class="flex flex-col gap-gutter-md">
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-primary mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-i18n="guard1" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Never provides medical, dosage, or therapeutic advice—clinical questions route to a licensed pharmacist.</span>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-primary mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-i18n="guard2" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Only transfers or orders the exact same drug name, concentration, and dosage form from clean batches.</span>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-primary mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-i18n="guard3" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Zero access to patient records or prescriptions; zero stock changes without explicit manager approval.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Impact -->
+          <div class="rounded-xl border border-light-outline-variant bg-light-primary text-light-on-primary p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-i18n="impactTag" data-design-text-token="label-md" class="font-label text-label-md text-light-inverse-primary">Expected Impact</span>
+              <h2 data-i18n="impactTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-primary">Built for zero missed recalls and uninterrupted care.</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="rounded-lg bg-light-primary-container p-gutter-md flex flex-col gap-gutter-xs">
+                <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-primary-container tabular-nums">0</span>
+                <span data-i18n="impact1" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary-container">Recalled units dispensed after Gate 1 confirmation</span>
+              </div>
+              <div class="rounded-lg bg-light-primary-container p-gutter-md flex flex-col gap-gutter-xs">
+                <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-primary-container tabular-nums">100%</span>
+                <span data-i18n="impact2" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary-container">Traceable decisions logged with evidence quotes</span>
+              </div>
+            </div>
+
+            <div class="pt-gutter-sm flex items-center justify-between gap-gutter-md">
+              <span data-i18n="impactNote" data-design-text-token="body-sm" class="font-body text-body-sm text-light-inverse-primary">Ready to see how a recall flows through RecallCraft?</span>
+              <button id="open-demo-footer" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container-lowest text-light-primary px-gutter-lg py-2.5 hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span data-i18n="ctaDemo" data-design-text-token="label-lg" class="font-label text-label-lg">View Sample Recall</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <div class="cols">
-      <div class="side">
-        <div class="counter">
-          <div class="lbl">الوقت للأمان (أقل تغطية بعد الخطة)</div>
-          <div class="value" id="safetyCounter">—</div>
-          <div class="small muted" id="safetyDetail">يُحدّث عند تحميل الحالة</div>
+    <!-- Footer -->
+    <footer class="border-t border-light-outline-variant bg-light-surface py-gutter-xl">
+      <div class="max-w-6xl mx-auto px-page-margin flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">medication</span>
+          <span data-i18n="footerBrand" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">RecallCraft · Team PillDealers · Pharmacy &amp; Medicine Track</span>
         </div>
+        <span data-i18n="footerNote" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Phase 1 Proposal Showcase</span>
       </div>
-    </div>
+    </footer>
   </div>
-</div>
 
-<script>
-const BASE = "";
-let currentCase = null;
-
-async function fetchJSON(path, opts = {}) {
-  const res = await fetch(path, {
-    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
-    ...opts,
-  });
-  let data = null;
-  try { data = await res.json(); } catch (_) { data = {}; }
-  if (!res.ok) {
-    const err = new Error(data.detail || `فشل الطلب ${res.status}`);
-    err.status = res.status;
-    err.data = data;
-    throw err;
-  }
-  return data;
-}
-
-function esc(t) {
-  return String(t == null ? "" : t)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function stateClass(state) {
-  return "badge--" + (state || "").toLowerCase().replace(/_/g, "_");
-}
-
-function show(msg, kind = "info") {
-  let el = document.getElementById("toast");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "toast";
-    document.body.insertBefore(el, document.body.firstChild);
-  }
-  el.className = `msg msg--${kind}`;
-  el.textContent = msg;
-  el.style.display = "block";
-  setTimeout(() => { el.style.display = "none"; }, 4000);
-}
-
-function formatDays(num) {
-  if (num == null || num === null) return "—";
-  const n = Number(num);
-  if (!isFinite(n)) return "—";
-  const days = Math.floor(n);
-  const hours = Math.round((n - days) * 24);
-  return days + " يوم" + (hours > 0 ? ` و ${hours} ساعة` : "");
-}
-
-function render(caseObj) {
-  currentCase = caseObj;
-  const root = document.getElementById("root");
-  const state = caseObj.state || "—";
-  const fields = (caseObj.notice && caseObj.notice.fields) || {};
-  const product = fields.product ? fields.product.value : "—";
-  const lot = (fields.lots && fields.lots.value) ? fields.lots.value.join("، ") : "—";
-  const recallClass = fields.recall_class ? fields.recall_class.value : "—";
-
-  document.getElementById("stateBadge").textContent = state;
-  document.getElementById("stateBadge").className = "badge " + stateClass(state);
-
-  let html = "";
-  html += `<section class="panel">
-    <div class="row-h">
-      <div>
-        <h1>${esc(caseObj.case_id)}</h1>
-        <div class="muted">${esc(product)} · الدفعة: ${esc(lot)} · الفئة: ${esc(recallClass)}</div>
-      </div>
-      <div class="sp"></div>
-    </div>
-  </section>`;
-
-  // KPI cards
-  const lines = caseObj.lines || [];
-  const impact = caseObj.impact || [];
-  const matchedLines = lines.filter(l => l.decision === "matched");
-  const suspendedQty = matchedLines.reduce((s, l) => s + (l.qty || 0), 0);
-  const belowThreshold = impact.filter(i => i.below_threshold).length;
-  const coverageAfter = caseObj.coverage_after || [];
-  const minCover = coverageAfter.length
-    ? Math.min(...coverageAfter.map(c => Number(c.days_cover_after || Infinity)))
-    : null;
-
-  html += `<div class="kpi">
-    <div class="card"><div class="big ${matchedLines.length ? '' : 'big--danger'}">${lines.length}</div><div class="lbl">المواقع المطابقة</div></div>
-    <div class="card"><div class="big big--danger">${suspendedQty}</div><div class="lbl">علب معلّقة (مطابقة)</div></div>
-    <div class="card"><div class="big ${belowThreshold ? 'big--danger' : 'big--ok'}">${belowThreshold}</div><div class="lbl">فروع تحت الحد</div></div>
-    <div class="card"><div class="big ${minCover == null ? '' : (minCover < 5 ? 'big--danger' : 'big--ok')}">${minCover == null ? "—" : minCover.toFixed(1)}</div><div class="lbl">أقل تغطية (يوم)</div></div>
-  </div>`;
-
-  // Safety counter
-  let counterHtml = "";
-  if (minCover != null) {
-    counterHtml = `
-      <div class="counter">
-        <div class="lbl">الوقت للأمان — أقل تغطية بعد الخطة</div>
-        <div class="value">${formatDays(minCover)}</div>
-        <div class="small muted">الحد الآمن: 5 أيام · ${minCover < 5 ? "تحت الحد الآمن" : "فوق الحد الآمن"}</div>
-      </div>`;
-  }
-
-  // Approval 1: confirm lines
-  let ap1 = "";
-  if (state === "awaiting_confirmation" && lines.length) {
-    ap1 = `
-    <section class="panel">
-      <h2>موافقة 1 · تأكيد الأسطر وتعليق الدفعة</h2>
-      <p class="muted small">راجع كل سطر من المخزون. الأسطر المطابقة فقط تُؤكَّد لتعطيل الدفعة ونقل البديل.</p>
-      <table>
-        <thead><tr><th>الموقع</th><th>الدفعة</th><th>الكمية</th><th>الانتهاء</th><th>القرار</th><th>الأدلة</th></tr></thead>
-        <tbody>
-          ${lines.map(l => `
-            <tr>
-              <td>${esc(l.site)}</td>
-              <td class="ltr">${esc(l.lot)}</td>
-              <td class="ltr">${esc(l.qty)}</td>
-              <td class="ltr">${esc(l.expiry)}</td>
-              <td><span class="decision dec--${l.decision}">${esc(l.decision)}</span></td>
-              <td>
-                <ul class="evidence">
-                  ${(l.evidence || []).map(e => `<li><span class="${e.ok ? 'ok' : 'bad'}">${e.ok ? '✓' : '✗'}</span> ${esc(e.detail)}</li>`).join("")}
-                </ul>
-              </td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-      <div class="form-row">
-        <button class="btn pri" onclick="confirmLines()">تأكيد الأسطر وتعليق الدفعة</button>
-        <span class="small muted">يُغلق بدون أثر إن لم يُؤكَّد أي سطر</span>
-      </div>
-    </section>`;
-  }
-
-  // Approval 2: plan lines
-  let ap2 = "";
-  const plan = caseObj.plan || {};
-  const planLines = plan.lines || [];
-  if (state === "awaiting_plan_approval" || state === "planning") {
-    ap2 = `
-    <section class="panel">
-      <h2>موافقة 2 · خطة إعادة التوزيع${state === "planning" ? " (تحت إعادة التخطيط)" : ""}</h2>
-      <p class="muted small">راجع كل سطر من خطة FEFO واعتمد أو refus. السطر المرفوض يعود بالخطة للتخطيط من جديد.</p>
-      <table>
-        <thead><tr><th>السطر</th><th>من ← إلى</th><th>الدفعة</th><th>الكمية</th><th>الانتهاء</th><th>الحال</th><th>الإجراء</th></tr></thead>
-        <tbody>
-          ${planLines.map(l => `
-            <tr>
-              <td class="ltr">${esc(l.line_id)}</td>
-              <td>${esc(l.from)} ← ${esc(l.to)}</td>
-              <td class="ltr">${esc(l.lot)}</td>
-              <td class="ltr">${esc(l.qty)}</td>
-              <td class="ltr">${esc(l.expiry)}</td>
-              <td>
-                <span class="badge ${l.valid ? 'badge--ok' : 'badge--danger'}">${l.valid ? 'صالح' : 'غير صالح'}</span>
-                ${l.invalid_reason ? `<div class="small muted">${esc(l.invalid_reason)}</div>` : ""}
-              </td>
-              <td>
-                ${l.approval === "pending"
-                  ? `<div class="form-row" style="margin:0">
-                       <button class="btn ok sm" onclick="approveLine('${esc(l.line_id)}')">اعتماد</button>
-                       <button class="btn danger sm" onclick="rejectLine('${esc(l.line_id)}')">رفض</button>
-                     </div>`
-                  : l.approval === "approved"
-                  ? `<span class="ok">معتمد</span>`
-                  : `<span class="danger">مرفوض: ${esc(l.reject_reason || "")}</span>`}
-              </td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-      ${state === "awaiting_plan_approval"
-        ? `<div class="form-row"><button class="btn gate" onclick="approvePlan()">اعتماد كل الأسطر والتنفيذ</button></div>`
-        : `<div class="form-row"><button class="btn pri" onclick="confirmLines()">إعادة تأكيد الأسطر والتخطيط من جديد</button></div>`}
-    </section>`;
-  }
-
-  // Impact
-  let impactHtml = "";
-  if (state !== "matching" && state !== "needs_clarification" && state !== "closed") {
-    const rows = impact.length ? impact : [];
-    impactHtml = `
-    <section class="panel">
-      <h2>الأثر · أيام التغطية بعد تعليق الدفعة</h2>
-      <table>
-        <thead><tr><th>الفرع</th><th>الاستهلاك اليومي</th><th>المتاح</th><th>أيام التغطية</th><th>بelow الحد</th><th>انصرف قبل التوقف</th><th>تاريخ النفاد</th></tr></thead>
-        <tbody>
-          ${rows.map(r => `
-            <tr>
-              <td>${esc(r.site)}</td>
-              <td class="ltr">${esc(r.daily_demand)}</td>
-              <td class="ltr">${esc(r.available)}</td>
-              <td class="ltr big ${r.below_threshold ? 'big--danger' : ''}">${esc(r.days_cover)}</td>
-              <td><span class="decision ${r.below_threshold ? 'dec--excluded' : 'dec--matched'}">${r.below_threshold ? 'تحت الحد' : 'آمن'}</span></td>
-              <td class="ltr">${esc(r.dispensed_before_stop != null ? r.dispensed_before_stop : "—")}</td>
-              <td class="ltr">${esc(r.shortage_date || "—")}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-      ${coverageAfter.length ? `
-      <div class="row-h" style="margin-top:10px">
-        <div class="sp"></div>
-        <div class="small muted">بعد الخطة: ${coverageAfter.map(c => `${esc(c.site)}: ${c.days_cover_after.toFixed(1)} يوم`).join(" ، ")}</div>
-      </div>` : ""}
-    </section>`;
-  }
-
-  // Execution / receipt
-  let execHtml = "";
-  const tasks = caseObj.tasks || [];
-  if (state === "executing" || state === "awaiting_receipt") {
-    const pendingTasks = tasks.filter(t => t.status !== "confirmed");
-    execHtml = `
-    <section class="panel">
-      <h2>التنفيذ · مهام الاستلام">${state === "awaiting_receipt" ? " — بانتظار تأكيد الفروع" : ""}</h2>
-      <div class="msg msg--info">جُرِئَت التنبيهات (إيميل ولوحة معلومات) وتُنشأ مهام الاستلام لكل فرع.</div>
-      <table>
-        <thead><tr><th>الفرع</th><th>وصف المهمة</th><th>الحال</th><th>الإجراء</th></tr></thead>
-        <tbody>
-          ${tasks.map(t => `
-            <tr>
-              <td>${esc(t.branch)}</td>
-              <td>${esc(t.description)}</td>
-              <td><span class="${t.status === 'confirmed' ? 'ok' : 'warn'}">${t.status === 'confirmed' ? 'تم الاستلام' : 'بانتظار'}</span></td>
-              <td>${t.status !== "confirmed" ? `<button class="btn sm" onclick="confirmTask('${esc(t.task_id)}')">استلمت</button>` : "—"}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-      ${pendingTasks.length === 0 && state !== "closed"
-        ? `<div class="msg msg--ok">تم تأكيد استلام كل الفروع.</div>`
-        : ""}
-    </section>`;
-  }
-
-  // Alerts
-  let alertsHtml = "";
-  const alerts = caseObj.alerts || [];
-  if (alerts.length) {
-    alertsHtml = `
-    <section class="panel">
-      <h2>التنبيهات المرسلة</h2>
-      <table>
-        <thead><tr><th>إلى</th><th>الموضوع</th><th>القناة</th><th>الحال</th></tr></thead>
-        <tbody>
-          ${alerts.map(a => `
-            <tr>
-              <td class="ltr">${esc(a.to)}</td>
-              <td>${esc(a.subject)}</td>
-              <td>${esc(a.channel)}</td>
-              <td><span class="${a.status === 'sent' ? 'ok' : 'warn'}">${a.status === 'sent' ? 'تم الإرسال' : 'في الانتظار'}</span></td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </section>`;
-  }
-
-  // Audit log
-  const audit = caseObj.audit || [];
-  let auditHtml = `
-  <section class="panel">
-    <h2>سجل القرارات</h2>
-    <div class="audit">
-      ${audit.length ? audit.map(e => `
-        <div class="row">
-          <span class="time">${esc(e.time)}</span>
-          <span class="actor">${esc(e.actor)}</span>
-          <span>${esc(e.action)} — ${esc(e.details)}</span>
+  <!-- Interactive Sample Recall Modal -->
+  <!-- COMPONENT: modal-standard -->
+  <dialog id="sample-recall-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="modal-standard-01-title" aria-describedby="modal-standard-01-desc modal-standard-01-body" class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-0 max-w-2xl w-full shadow-xl backdrop:bg-light-on-surface/40 m-auto">
+    <header class="flex items-start justify-between gap-gutter-md p-gutter-lg border-b border-light-outline-variant">
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center rounded-full bg-light-error-container text-light-on-error-container px-2.5 py-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Class I Urgent</span>
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">JFDA-2026-114</span>
         </div>
-      `).join("") : `<div class="muted">لا أحداث بعد.</div>`}
+        <h2 id="modal-standard-01-title" data-i18n="modalTitle" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Sample Recall: Amoxicillin 500mg Capsules</h2>
+        <p id="modal-standard-01-desc" data-i18n="modalDesc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Lot B-204 · Extracted from JFDA notice &amp; matched across 3 branches</p>
+      </div>
+      <button id="close-demo-x" type="button" aria-label="Close dialog" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div id="modal-standard-01-body" class="p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+        <span data-i18n="modalQuoteLabel" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Verbatim Notice Quote</span>
+        <p data-i18n="modalQuote" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">&#34;Immediate recall of Amoxicillin 500mg Capsules, Batch B-204 (Exp 08/2027) due to packaging seal defect.&#34;</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="rounded-lg border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+          <span data-i18n="modalMatchTitle" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Gate 1 · Matched Inventory</span>
+          <p data-i18n="modalMatchBody" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">142 packs matched across Marj Al-Hamam (b204), Abdoun (B/204), and Khalda (B-204).</p>
+        </div>
+        <div class="rounded-lg border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+          <span data-i18n="modalFefoTitle" data-design-text-token="label-md" class="font-label text-label-md text-light-primary">Gate 2 · FEFO Transfer Plan</span>
+          <p data-i18n="modalFefoBody" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Transfer 60 packs of clean Lot C-118 (Exp 03/2027) from Central Warehouse to prevent shortage.</p>
+        </div>
+      </div>
+
+      <div id="demo-status-banner" class="hidden rounded-lg bg-light-surface-variant p-gutter-md flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">task_alt</span>
+        <span id="demo-status-text" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Quarantine &amp; FEFO transfer approved. Branch alerts queued via SMTP.</span>
+      </div>
     </div>
-  </section>`;
 
-  root.innerHTML = html + counterHtml + ap1 + impactHtml + ap2 + execHtml + alertsHtml + auditHtml;
+    <footer class="flex items-center justify-end gap-gutter-sm p-gutter-lg border-t border-light-outline-variant bg-light-surface-container-low">
+      <button id="close-demo-btn" type="button" class="rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-md py-2 hover:bg-light-surface-container">
+        <span data-i18n="modalClose" data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
+      </button>
+      <button id="approve-demo-btn" type="button" class="rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-2 hover:bg-light-primary-container transition-colors duration-state-change">
+        <span data-i18n="modalApprove" data-design-text-token="label-lg" class="font-label text-label-lg">Simulate Approval</span>
+      </button>
+    </footer>
+  </dialog>
 
-  // Safety counter in side panel
-  const sideCounter = document.getElementById("safetyCounter");
-  const sideDetail = document.getElementById("safetyDetail");
-  if (sideCounter) {
-    if (minCover != null) {
-      sideCounter.textContent = formatDays(minCover);
-      sideCounter.className = "value " + (minCover < 5 ? "big--danger" : "big--ok");
-      sideDetail.textContent = `الحد الآمن: 5 أيام · ${minCover < 5 ? "تحت الحد الآمن — التدخل مطلوب" : "فوق الحد الآمن"}`;
-    } else {
-      sideCounter.textContent = "—";
-      sideDetail.textContent = "لا بيانات تغطية متاحة";
-    }
-  }
-}
+  <script>
+    (function () {
+      const translations = {
+        en: {
+          brandSub: "by PillDealers",
+          navProblem: "The Problem",
+          navWorkflow: "Workflow",
+          navSafety: "Guardrails",
+          navDashboard: "Operations Dashboard",
+          ctaDemo: "View Sample Recall",
+          ctaWorkflow: "Explore 10-Step Workflow",
+          heroBadge: "Pharmacy & Medicine Track · JFDA & openFDA Ready",
+          heroTitle: "Stop recalled batches at the counter. Keep patients on therapy.",
+          heroSubtitle: "RecallCraft turns manual drug recall notices and messy branch spreadsheets into verified digital quarantines and FEFO replacement plans—with human approval at every critical gate.",
+          statFda: "FDA drug recalls logged in 2025",
+          statLot: "Specify lot numbers in free-text fields",
+          statGates: "Mandatory human approval checkpoints",
+          statFefo: "First-Expired-First-Out branch transfers",
+          problemTag: "Field Reality",
+          problemTitle: "Paper recall lists arrive too late—and leave patients without treatment.",
+          problemBody1: "In field interviews with licensed pharmacists in Amman, recalls happen at least once a month. Notices travel from the JFDA to the supplier, then to branches via a sales rep carrying a paper sheet—with zero visibility into alternative stock.",
+          problemBody2: "When a batch is pulled without a replacement plan, the patient arrives at the counter, finds no medication, and is forced back to their physician to change the prescription.",
+          telemetryTitle: "openFDA 2025 Recall Breakdown",
+          telemetrySub: "Why lot-level matching matters",
+          class1Label: "Class I · Urgent",
+          class2Label: "Class II · Moderate",
+          class3Label: "Class III · Label",
+          messyTitle: "Normalizing Messy Branch Lot Formats",
+          workflowTag: "10-Step Agentic Workflow",
+          workflowTitle: "From raw recall notice to verified branch replenishment.",
+          workflowSubtitle: "RecallCraft adapts its path based on the notice—halting on ambiguity, reporting zero-impact matches, or routing through two human approval gates.",
+          phase1Step: "STEPS 01–04",
+          phase1Title: "Ingest, Extract & Match",
+          phase1Body: "Reads JFDA PDFs, emails, and messy CSV/Excel stock sheets. Extracts drug name, concentration, form, and lot ranges with verbatim quotes.",
+          phase1Footer: "Flags missing rows & Class I urgency",
+          phase2Step: "GATE 1 · STEPS 05–06",
+          phase2Title: "Quarantine & Impact Forecast",
+          phase2Body: "Quality manager confirms matched rows with evidence. Batch is digitally quarantined and 6-month sales data computes days of coverage.",
+          phase2Footer: "Triggers early shortage alert",
+          phase3Step: "GATE 2 · STEPS 07–10",
+          phase3Title: "FEFO Plan & Dispatch",
+          phase3Body: "Builds First-Expired-First-Out transfer or supplier orders for the exact same product. Re-checks live stock before dispatching SMTP & dashboard alerts.",
+          phase3Footer: "Immutable audit trail",
+          guardTitle: "Strict Clinical Guardrails",
+          guardSub: "Enforced in code—not just prompts—so the agent never crosses pharmacy boundaries.",
+          guard1: "Never provides medical, dosage, or therapeutic advice—clinical questions route to a licensed pharmacist.",
+          guard2: "Only transfers or orders the exact same drug name, concentration, and dosage form from clean batches.",
+          guard3: "Zero access to patient records or prescriptions; zero stock changes without explicit manager approval.",
+          impactTag: "Expected Impact",
+          impactTitle: "Built for zero missed recalls and uninterrupted care.",
+          impact1: "Recalled units dispensed after Gate 1 confirmation",
+          impact2: "Traceable decisions logged with evidence quotes",
+          impactNote: "Ready to see how a recall flows through RecallCraft?",
+          footerBrand: "RecallCraft · Team PillDealers · Pharmacy & Medicine Track",
+          footerNote: "Phase 1 Proposal Showcase",
+          modalTitle: "Sample Recall: Amoxicillin 500mg Capsules",
+          modalDesc: "Lot B-204 · Extracted from JFDA notice & matched across 3 branches",
+          modalQuoteLabel: "Verbatim Notice Quote",
+          modalQuote: "\"Immediate recall of Amoxicillin 500mg Capsules, Batch B-204 (Exp 08/2027) due to packaging seal defect.\"",
+          modalMatchTitle: "Gate 1 · Matched Inventory",
+          modalMatchBody: "142 packs matched across Marj Al-Hamam (b204), Abdoun (B/204), and Khalda (B-204).",
+          modalFefoTitle: "Gate 2 · FEFO Transfer Plan",
+          modalFefoBody: "Transfer 60 packs of clean Lot C-118 (Exp 03/2027) from Central Warehouse to prevent shortage.",
+          modalClose: "Close",
+          modalApprove: "Simulate Approval",
+          demoApproved: "Quarantine & FEFO transfer approved. Branch alerts queued via SMTP."
+        },
+        ar: {
+          brandSub: "فريق PillDealers",
+          navProblem: "المشكلة",
+          navWorkflow: "سير العمل",
+          navSafety: "الضوابط",
+          navDashboard: "لوحة العمليات",
+          ctaDemo: "معاينة بلاغ تجريبي",
+          ctaWorkflow: "استكشف خطوات العمل العشر",
+          heroBadge: "مسار الصيدلة والدواء · متوافق مع JFDA و openFDA",
+          heroTitle: "أوقف الدفعات المسحوبة عند الصرف، واحمِ استمرارية علاج المريض.",
+          heroSubtitle: "يحوّل RecallCraft بلاغات سحب الأدوية الورقية وملفات المخزون الفوضوية إلى تعليق رقمي موثّق وخطة نقل FEFO للبدائل—بموافقة بشرية في كل بوابة حاسمة.",
+          statFda: "بلاغ سحب دواء في تقارير FDA لعام 2025",
+          statLot: "تُذكر أرقام التشغيلات في حقول نصية حرة",
+          statGates: "بوابات موافقة بشرية إلزامية",
+          statFefo: "تخطيط النقل للأقرب انتهاءً أولاً بين الفروع",
+          problemTag: "الواقع الميداني",
+          problemTitle: "الكشوفات الورقية تصل متأخرة—وتترك المريض بلا دواء.",
+          problemBody1: "في مقابلات ميدانية مع صيادلة مرخصين في عمّان، يحدث سحب دواء مرة واحدة شهرياً على الأقل. ينتقل البلاغ من المؤسسة العامة للغذاء والدواء إلى الشركة ثم إلى الصيدلية عبر مندوب بكشف ورقي—دون ربط بتوفر البديل.",
+          problemBody2: "عند سحب دفعة دون خطة تعويض، يصل المريض إلى الصيدلية فلا يجد دواءه، ويضطر للعودة إلى طبيبه لتغيير الوصفة.",
+          telemetryTitle: "تحليل بلاغات openFDA لعام 2025",
+          telemetrySub: "أهمية المطابقة الدقيقة على مستوى التشغيلة",
+          class1Label: "الفئة الأولى · عاجل",
+          class2Label: "الفئة الثانية · متوسط",
+          class3Label: "الفئة الثالثة · ملصق",
+          messyTitle: "توحيد صيغ أرقام الدفعات في ملفات الفروع",
+          workflowTag: "سير عمل الوكيل الذكي (10 خطوات)",
+          workflowTitle: "من بلاغ السحب الخام إلى تعويض المخزون الموثّق.",
+          workflowSubtitle: "يختار الوكيل المسار حسب الحالة—يتوقف عند الغموض، أو ينهي بلا أثر، أو يمر عبر بوابتي موافقة للمسؤول.",
+          phase1Step: "الخطوات 01–04",
+          phase1Title: "الاستلام والاستخراج والمطابقة",
+          phase1Body: "يقرأ إعلانات المؤسسة وملفات CSV وExcel غير الموحّدة، ويستخرج اسم الصنف والتركيز والتشغيلة مع اقتباس حرفي للدليل.",
+          phase1Footer: "تمييز الصفوف الناقصة وأولوية الفئة الأولى",
+          phase2Step: "بوابة 1 · الخطوات 05–06",
+          phase2Title: "التعليق الرقمي وحساب الأثر",
+          phase2Body: "يؤكد المسؤول الأسطر المطابقة بالأدلة فتُعلَّق الدفعة رقمياً، وتُحسب أيام التغطية من مبيعات 6 أشهر لإصدار تنبيه نقص مبكر.",
+          phase2Footer: "تنبيه مبكر قبل نفاد الدواء",
+          phase3Step: "بوابة 2 · الخطوات 07–10",
+          phase3Title: "خطة FEFO والتنفيذ الفعلي",
+          phase3Body: "يقترح نقلاً أو طلبية لنفس المستحضر فقط وفق الأقرب انتهاءً، ويتحقق من المخزون قبل الإرسال الفعلي عبر SMTP ولوحة الويب.",
+          phase3Footer: "سجل تدقيق غير قابل للتعديل",
+          guardTitle: "ضوابط سريرية صارمة",
+          guardSub: "مفروضة في الكود البرمجي لضمان عدم تجاوز صلاحيات الصيدلي.",
+          guard1: "لا يقدم أي نصيحة علاجية أو جرعات أو بديل دوائي—وتُحال الأسئلة العلاجية لصيدلي مرخص.",
+          guard2: "ينقل أو يطلب نفس المستحضر بالاسم والتركيز والشكل الصيدلاني فقط من تشغيلات سليمة.",
+          guard3: "لا يصل إلى بيانات المرضى أو الوصفات، ولا يغيّر المخزون دون موافقة صريحة من المسؤول.",
+          impactTag: "الأثر المتوقع",
+          impactTitle: "مصمم لصفر عمليات صرف لدفعة موقوفة.",
+          impact1: "عمليات صرف أو نقل من دفعة معلّقة بعد البوابة 1",
+          impact2: "قرارات موثّقة باقتباسات الأدلة في سجل التدقيق",
+          impactNote: "هل تريد تجربة مسار بلاغ سحب داخل RecallCraft؟",
+          footerBrand: "RecallCraft · فريق PillDealers · مسار الصيدلة والدواء",
+          footerNote: "عرض مقترح المرحلة الأولى",
+          modalTitle: "بلاغ تجريبي: كبسولات أموكسيسيلين 500 ملغ",
+          modalDesc: "تشغيلة B-204 · مستخرجة من إعلان رسمي ومطابقة عبر 3 فروع",
+          modalQuoteLabel: "الاقتباس الحرفي من البلاغ",
+          modalQuote: "\"سحب فوري لمستحضر أموكسيسيلين 500 ملغ، تشغيلة B-204 (انتهاء 08/2027) بسبب خلل في إغلاق العبوة.\"",
+          modalMatchTitle: "بوابة 1 · المخزون المطابق",
+          modalMatchBody: "تمت مطابقة 142 عبوة في مرج الحمام (b204) وعبدون (B/204) وخلدا (B-204).",
+          modalFefoTitle: "بوابة 2 · خطة نقل FEFO",
+          modalFefoBody: "نقل 60 عبوة من التشغيلة السليمة C-118 (انتهاء 03/2027) من المستودع المركزي لمنع النقص.",
+          modalClose: "إغلاق",
+          modalApprove: "محاكاة الموافقة",
+          demoApproved: "تمت الموافقة على التعليق وخطة النقل. تم إرسال تنبيهات الفروع عبر البريد."
+        }
+      };
 
-async function loadCase() {
-  try {
-    const c = await fetchJSON("/cases/CASE-001");
-    render(c);
-  } catch (e) {
-    document.getElementById("root").innerHTML = `<div class="msg msg--err">تعذّر تحميل القضية: ${esc(e.message)}</div>`;
-    show("تعذّر تحميل القضية", "err");
-  }
-}
+      let currentLang = "en";
+      const htmlEl = document.documentElement;
+      const langToggleBtn = document.getElementById("lang-toggle");
+      const langLabel = document.getElementById("lang-label");
 
-async function confirmLines() {
-  try {
-    await fetchJSON("/cases/CASE-001/confirm-lines", { method: "POST" });
-    show("تم تأكيد الأسطر وتعليق الدفعة", "ok");
-    await loadCase();
-  } catch (e) {
-    show(e.message, "err");
-  }
-}
+      function applyLanguage(lang) {
+        currentLang = lang;
+        htmlEl.setAttribute("lang", lang);
+        htmlEl.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        langLabel.textContent = lang === "ar" ? "English" : "العربية";
+        const dict = translations[lang];
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.textContent = dict[key];
+        });
+        const statusText = document.getElementById("demo-status-text");
+        if (statusText) statusText.textContent = dict.demoApproved;
+      }
 
-async function approveLine(lineId) {
-  try {
-    await fetchJSON(`/cases/CASE-001/approve-plan?line_id=${encodeURIComponent(lineId)}`, { method: "POST" });
-    show("تم اعتماد السطر", "ok");
-    await loadCase();
-  } catch (e) {
-    show(e.message, "err");
-  }
-}
+      langToggleBtn.addEventListener("click", () => {
+        applyLanguage(currentLang === "en" ? "ar" : "en");
+      });
 
-async function rejectLine(lineId) {
-  const reason = prompt("سبب رفض السطر:");
-  if (!reason) return;
-  try {
-    await fetchJSON(`/cases/CASE-001/reject-line?line_id=${encodeURIComponent(lineId)}&reason=${encodeURIComponent(reason)}`, { method: "POST" });
-    show("تم رفض السطر وأُعيدت الخطة للتخطيط", "ok");
-    await loadCase();
-  } catch (e) {
-    show(e.message, "err");
-  }
-}
+      const modal = document.getElementById("sample-recall-modal");
+      const statusBanner = document.getElementById("demo-status-banner");
 
-async function approvePlan() {
-  if (!confirm("اعتماد كل أسطر الخطة وتنفيذها؟ سيتم إرسال التنبيهات للفروع.")) return;
-  try {
-    await fetchJSON("/cases/CASE-001/approve-plan", { method: "POST" });
-    show("تم اعتماد الخطة والتنفيذ — جارٍ إرسال التنبيهات", "ok");
-    await loadCase();
-  } catch (e) {
-    show(e.message, "err");
-  }
-}
+      function openModal() {
+        statusBanner.classList.add("hidden");
+        modal.showModal();
+      }
 
-async function confirmTask(taskId) {
-  try {
-    await fetchJSON(`/tasks/${encodeURIComponent(taskId)}/confirm`, { method: "POST" });
-    show("تم تأكيد الاستلام", "ok");
-    await loadCase();
-  } catch (e) {
-    show(e.message, "err");
-  }
-}
+      document.getElementById("open-demo-nav").addEventListener("click", openModal);
+      document.getElementById("open-demo-hero").addEventListener("click", openModal);
+      document.getElementById("open-demo-footer").addEventListener("click", openModal);
+      document.getElementById("close-demo-x").addEventListener("click", () => modal.close());
+      document.getElementById("close-demo-btn").addEventListener("click", () => modal.close());
+      document.getElementById("approve-demo-btn").addEventListener("click", () => {
+        statusBanner.classList.remove("hidden");
+      });
+    })();
+  </script>
 
-loadCase();
-</script>
-</body>
-</html>
+
+
+</body></html>
