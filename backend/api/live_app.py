@@ -6,18 +6,23 @@
     .venv/Scripts/python.exe -m uvicorn backend.api.live_app:app
 ثم افتح http://127.0.0.1:8000/live.html
 """
+import copy
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.agent import case_store, human_actions
 from backend.agent.agent_loop import run_until_wait
-from backend.agent.case_lifecycle import new_case, stop_with_error
+from backend.agent.audit_chain import verify_audit_chain
+from backend.agent.case_export import export_case
+from backend.agent.case_lifecycle import log_case_event, new_case, stop_with_error
+from backend.agent.state_rules import WORKING_STATES
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
@@ -130,6 +135,7 @@ class ApproveBody(BaseModel):
 class RejectBody(BaseModel):
     line_id: str
     constraint: dict
+    plan_revision: int
 
 
 class ReceiptBody(BaseModel):
@@ -174,7 +180,12 @@ def approve(case_id: str, body: ApproveBody):
 
 @app.post("/api/cases/{case_id}/reject", status_code=202)
 def reject(case_id: str, body: RejectBody):
-    return _act(case_id, lambda case: human_actions.reject_line(case, body.line_id, body.constraint))
+    def action(case):
+        # رفض مبني على نسخة قديمة (L1 قد يعني سطراً آخر الآن) مرفوض
+        if body.plan_revision != case.get("plan_revision"):
+            raise ValueError("plan changed since you reviewed it, reload and review again")
+        human_actions.reject_line(case, body.line_id, body.constraint)
+    return _act(case_id, action)
 
 
 @app.post("/api/cases/{case_id}/receipt")
@@ -192,6 +203,47 @@ def receipt(case_id: str, body: ReceiptBody):
             raise HTTPException(status_code=409, detail=str(error))
         case_store.save_case(case)
         return _view(case)
+
+
+@app.post("/api/cases/{case_id}/resume", status_code=202)
+def resume(case_id: str):
+    """يستأنف قضية توقفت بخطأ أو بإعادة تشغيل الخادم (حالة عمل بلا وكيل شغّال)."""
+    def action(case):
+        if case["state"] not in WORKING_STATES and not case.get("error"):
+            raise ValueError(f"nothing to resume in state {case['state']}")
+        previous_error = case.get("error")
+        case["error"] = None
+        log_case_event(case, "user", "resume", previous_error or "resume after interruption")
+    return _act(case_id, action)
+
+
+@app.get("/api/cases/{case_id}/audit-check")
+def audit_check(case_id: str):
+    """فحص حي لسلسلة التدقيق: الأصل، ثم نسخة عميقة بعد تغيير قيمة واحدة، ثم الأصل مرة أخرى."""
+    case = _load(case_id)
+    chain = case.get("audit_chain") or []
+    if not chain:
+        return {"available": False, "reason": "case has no audit chain"}
+    original = verify_audit_chain(case)
+    tampered = copy.deepcopy(case)
+    index = len(chain) // 2
+    tampered["audit_chain"][index]["details"] = str(tampered["audit_chain"][index].get("details", "")) + " [edited]"
+    return {"available": True, "tampered_index": index, "original": original,
+            "tampered_copy": verify_audit_chain(tampered), "original_again": verify_audit_chain(case)}
+
+
+@app.get("/api/cases/{case_id}/export/{fmt}")
+def export(case_id: str, fmt: str):
+    """تقرير القضية للتحميل (pdf أو xml)، يُكتب في runtime/exports."""
+    if fmt not in ("pdf", "xml"):
+        raise HTTPException(status_code=404, detail="format must be pdf or xml")
+    case = _load(case_id)
+    try:
+        path = export_case(case, fmt)
+    except RuntimeError as error:  # مثلاً لا يوجد خط عربي لـ PDF
+        raise HTTPException(status_code=503, detail=str(error))
+    media = "application/pdf" if fmt == "pdf" else "application/xml"
+    return FileResponse(path, media_type=media, filename=path.name)
 
 
 # الصفحات (بعد مسارات /api حتى لا تغطيها)

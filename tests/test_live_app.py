@@ -89,12 +89,23 @@ class LiveAppTests(unittest.TestCase):
         live_app.CLIENT = ScriptedClient(PLANNING_SCRIPT)
         response = self.http.post(f"/api/cases/{case_id}/reject", json={
             "line_id": case["plan"][0]["line_id"],
-            "constraint": {"type": "max_qty", "value": 40, "note": "test"}})
+            "constraint": {"type": "max_qty", "value": 40, "note": "test"},
+            "plan_revision": case["plan_revision"]})
         self.assertEqual(response.status_code, 202)
         case_after = self.get(case_id)
         self.assertEqual(case_after["state"], "awaiting_plan_approval")
         self.assertEqual(case_after["plan_revision"], case["plan_revision"] + 1)
         self.assertTrue(all(line["qty"] <= 40 for line in case_after["plan"]))
+
+    def test_stale_reject_is_409_and_adds_nothing(self):
+        case_id, case = self.to_plan_approval()
+        response = self.http.post(f"/api/cases/{case_id}/reject", json={
+            "line_id": case["plan"][0]["line_id"],
+            "constraint": {"type": "max_qty", "value": 10, "note": "late"},
+            "plan_revision": case["plan_revision"] - 1})
+        self.assertEqual(response.status_code, 409)
+        after = self.get(case_id)
+        self.assertEqual((after["constraints"], after["plan_revision"]), ([], case["plan_revision"]))
 
     def test_excluded_row_and_wrong_state_are_409(self):
         case_id = self.create_case()
@@ -105,6 +116,33 @@ class LiveAppTests(unittest.TestCase):
                                         json={"row_refs": excluded[:1]}).status_code, 409)
         self.assertEqual(self.http.post(f"/api/cases/{case_id}/approve",
                                         json={"plan_revision": 0}).status_code, 409)
+
+    def test_resume_after_error_runs_agent_again(self):
+        live_app.CLIENT = ScriptedClient([])  # بلا ردود: الوكيل يتوقف بخطأ
+        case_id = self.http.post("/api/cases", json={"raw_text": RAW, "as_of": AS_OF}).json()["case_id"]
+        self.assertTrue(self.get(case_id)["error"])
+        live_app.CLIENT = ScriptedClient(MATCHING_SCRIPT)
+        self.assertEqual(self.http.post(f"/api/cases/{case_id}/resume").status_code, 202)
+        case = self.get(case_id)
+        self.assertIsNone(case["error"])
+        self.assertEqual(case["state"], "awaiting_confirmation")
+        self.assertEqual(self.http.post(f"/api/cases/{case_id}/resume").status_code, 409)  # لا شيء يُستأنف
+
+    def test_audit_check_detects_tampered_copy(self):
+        case_id, _ = self.to_plan_approval()
+        result = self.http.get(f"/api/cases/{case_id}/audit-check").json()
+        self.assertTrue(result["original"]["valid"])
+        self.assertFalse(result["tampered_copy"]["valid"])
+        self.assertEqual(result["tampered_copy"]["broken_at"], result["tampered_index"])
+        self.assertTrue(result["original_again"]["valid"])
+
+    def test_export_xml_and_bad_format(self):
+        case_id, _ = self.to_plan_approval()
+        with mock.patch("backend.agent.case_export.export_dir", return_value=__import__("pathlib").Path(os.environ["RECALLCRAFT_CASES_DIR"])):
+            response = self.http.get(f"/api/cases/{case_id}/export/xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(case_id, response.text)
+        self.assertEqual(self.http.get(f"/api/cases/{case_id}/export/exe").status_code, 404)
 
     def test_unknown_case_is_404(self):
         self.assertEqual(self.http.get("/api/cases/CASE-nope").status_code, 404)

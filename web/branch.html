@@ -222,6 +222,11 @@ function connectionConflict(e){
 
 
 
+function applyMotion(){
+  try{document.documentElement.classList.toggle('calm',JSON.parse(localStorage.getItem('rc:appearance')||'{}').motion===false)}catch{}
+}
+applyMotion();
+window.addEventListener('storage',e=>{if(e.key==='rc:appearance')applyMotion()});
 const id=query.get('case'), site=query.get('site');
 let current=null, sending=false, timer=0, version='', epoch=0;
 function invalid(msg){
@@ -262,9 +267,11 @@ function render(c){
 }
 function sync(c){
   if(!c || c.case_id!==id)throw Object.assign(Error('تعذّر العثور على القضية في هذا المتصفح.'),{status:404});
-  const next=JSON.stringify([c.state,c.busy,c.error,c.plan_revision,c.plan,c.received_sites,c.alerts,c.notice]);
+  // Another branch's receipt must not clear this branch's pending confirmation.
+  const next=JSON.stringify([c.case_id,c.state,c.busy,c.error,c.plan_revision,
+    arr(c.plan).filter(l=>l.to===site),hasReceipt(c,site),arr(c.alerts).filter(a=>a.site===site),c.notice]);
+  current=c;
   if(version!==next){
-    current=c;
     render(c);
     version=next;
   }

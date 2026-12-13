@@ -194,6 +194,14 @@ textarea:focus,input:focus,select:focus{background:white}
 .diagram .path{stroke-dasharray:6 6;animation:draw 1.55s linear 2}
 @keyframes draw{to{stroke-dashoffset:48}}
 #log summary{font-size:14px}
+.tools{margin:10px 0 14px}
+.tools a[aria-busy=true]{opacity:.6;cursor:progress}
+.auditProof{margin-block:8px 14px;border:1px solid var(--line);padding:14px 17px;border-radius:15px;background:#f6faf8}
+.auditProof ol{padding-inline-start:21px;margin-block:10px}
+.auditProof li+li{margin-top:8px}
+.auditProof li b{display:inline-block;min-width:145px}
+#downloadResult:not(:empty){padding:8px 0}
+@media(max-width:480px){.tools{gap:6px}.tools .mini{flex:1 0 auto}.tools button:first-child{width:100%}.auditProof li b{display:block}}
 #log{margin-top:18px}
 #log pre{font-size:13px;max-height:210px;overflow:auto}
 @media(max-width:1150px){
@@ -336,7 +344,7 @@ async function request(path, body) {
     const data=await res.json().catch(()=>null);
     if(!res.ok || !data) {
       const detail=Array.isArray(data?.detail)?data.detail.map(x=>x.msg).join('، '):data?.detail;
-      const msg=res.status===404?'القضية غير موجودة.':detail || 'استجابة غير متوقعة من الخادم.';
+      const msg=res.status===404?(detail==='Not Found'?'هذا الإجراء غير متاح في إصدار الخادم الحالي.':'القضية غير موجودة.'):detail || 'استجابة غير متوقعة من الخادم.';
       throw Object.assign(Error(msg),{status:res.status});
     }
     return data;
@@ -1028,12 +1036,75 @@ function eventInfo(e){
   const [title,icon]=Object.hasOwn(actions,name)?actions[name]:[esc(name),'file'];
   return `<li class="event"><i>${ic(icon)}</i><div class="item"><strong>${title}</strong><small>${e.actor==='user'?'المستخدم':e.actor==='agent'?'الوكيل':show(e.actor)} · ${show(name)}</small></div>${e.time?'<small>'+show(e.time.split('T').at(-1).slice(0,8))+'</small>':''}</li>`;
 }
+
+// Recovery is explicit. Never retry a decision or an agent call on a timer.
+function resumeControl(c){
+  const stalled=['matching','planning','executing'].includes(c.state);
+  if(mock||c.busy||!(c.error||stalled))return '';
+  return btn('resume','استئناف الوكيل','play','primary');
+}
+function auditActions(c){
+  if(mock)return '<small>التحقّق والتقارير متاحة للقضايا المحفوظة على الخادم.</small>';
+  const link=fmt=>`<a class="btn mini" href="${apiPath(c.case_id)}/export/${fmt}" data-export="${fmt}" download>${ic('file')}تحميل التقرير ${fmt.toUpperCase()}</a>`;
+  return `<div class="row tools">${btn('auditCheck','فحص سلامة السجل','shield','mini')}${link('pdf')}${link('xml')}</div>
+    <div id="auditResult" aria-live="polite"></div>
+    <div id="downloadResult" role="status"></div>`;
+}
+function auditResult(result){
+  if(!result?.available)return notice('لا توجد سلسلة تدقيق قابلة للفحص لهذه القضية.','yellow');
+  const {original,tampered_copy:copy,original_again:again,tampered_index:index}=result;
+  const valid=r=>r?.valid===true;
+  const caught=copy?.valid===false && Number.isInteger(index) && copy.broken_at===index;
+  const item=(label,ok,description)=>`<li><b>${label}</b> ${tag(description,ok?'':'amber',ok?'check':'alert')}</li>`;
+  return `<section class="auditProof">
+    <p>فُحصت نسخة عُدّل فيها عنصر واحد بالذاكرة فقط. لم يتغيّر سجل القضية المحفوظ.</p>
+    <ol>${item('الأصل',valid(original),valid(original)?'سليم · '+show(original.entries)+' عنصرًا':'تعذّر إثبات السلامة')}
+      ${item('النسخة المعدّلة',caught,caught?'انكسرت السلسلة عند الفهرس '+show(copy.broken_at):'لم يتطابق الفحص مع موضع التعديل')}
+      ${item('الأصل بعد الفحص',valid(again),valid(again)?'ما زال سليمًا':'تعذّر إثبات السلامة')}</ol>
+    <small>يبدأ ترقيم الفهارس من الصفر.</small>
+  </section>`;
+}
+async function auditCheck(button){
+  if(mock||button.disabled)return;
+  const box=$('auditResult');
+  button.disabled=true;
+  box.textContent='جارٍ فحص السلسلة…';
+  try{box.innerHTML=auditResult(await request(apiPath(id)+'/audit-check'))}
+  catch(e){box.innerHTML=notice(esc(e.message),'yellow')}
+  finally{button.disabled=false}
+}
+async function downloadReport(link){
+  if(mock||link.ariaBusy==='true')return;
+  const box=$('downloadResult'),fmt=link.dataset.export;
+  link.ariaBusy='true';
+  box.textContent='جارٍ تجهيز التقرير…';
+  const ctrl=new AbortController(),limit=setTimeout(()=>ctrl.abort(),30000);
+  try{
+    const r=await fetch(link.href,{cache:'no-store',signal:ctrl.signal});
+    if(!r.ok){
+      const data=await r.json().catch(()=>null);
+      const msg=r.status===503?'تعذّر إنشاء التقرير. '+(data?.detail||'تحقّق من وجود خط عربي.'):
+        r.status===404?'التقرير غير متاح على الخادم الحالي.':data?.detail||'تعذّر تحميل التقرير.';
+      box.innerHTML=notice(esc(msg),'yellow');
+      return;
+    }
+    const blob=await r.blob();
+    if(!blob.size || !blob.type.toLowerCase().includes(fmt))throw Error();
+    const href=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=href;a.download=id+'.'+fmt;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(href),30000);
+    box.textContent='بدأ تنزيل التقرير '+fmt.toUpperCase();
+  }catch{box.innerHTML=notice('تعذّر تنزيل التقرير. تأكّد من الاتصال وحاول مرة أخرى.','yellow')}
+  finally{clearTimeout(limit);link.ariaBusy='false'}
+}
 function logView(c){
   const audit=arr(c.audit_chain);
   const refused=audit.filter(e=>['tool_rejected','transition_rejected'].includes(e.action));
   return `<div id="log" class="stack">
     ${refused.length?notice(`<b>${ic('shield')} احتوى النظام طلبًا مرفوضًا</b>${refused.map(e=>`<p dir="auto">${show(e.details)}</p>`).join('')}`,'yellow'):''}
     <details class="panel" id="audit"><summary>سجل القضية · ${audit.length}</summary>
+    <div>${auditActions(c)}</div>
     <ol class="events">${audit.map(eventInfo).join('')||NA}</ol></details></div>`;
 }
 function working(c){
@@ -1044,18 +1115,23 @@ function working(c){
     <h2>${c.state==='matching'?'تحليل بيانات السحب':title}</h2>
     <p>${c.state==='matching'?'تظهر نتائج المطابقة هنا قبل أي قرار بالتعليق.':c.state==='planning'?'ستظهر الخطة للمراجعة بعد انتهاء التحقّق.':'تظهر حالة كل وجهة بعد تجهيز المهام.'}</p></div>
     <div class="art">${introArt()}</div>${c.busy?'<div class="rail"></div>':''}</section>
-    ${!c.busy?notice('لا توجد عملية نشطة حاليًا. أعد جلب القضية للتحقق من آخر حالة. '+btn('retry','تحديث','reset','mini'),'yellow'):''}
+    ${!c.busy?notice('الوكيل متوقف. يمكنك استئناف القضية من حالتها المحفوظة.'+'<div class="row">'+resumeControl(c)+btn('retry','تحديث','reset','mini')+'</div>','yellow'):''}
     ${c.notice?facts(c):''}</div>
     ${panel(h2('خطوات الوكيل','flow')+`<ol class="events">${events.slice(-6).map(eventInfo).join('')||'<li class="muted">بانتظار أول استدعاء مسجّل…</li>'}</ol>`)}</div>`;
 }
 function facts(c){
   const n=c.notice||{},d=c.drug_identity,f=c.fda_check;
   const identity=d?.found===true?show(d.official_name)+(d.rxcui?' · '+show(d.rxcui):''):d?.found===false&&!d.error?'لا تطابق':NA;
-  const recall=f?.error?NA:f?.lot_found===true?'وُجد سجل مطابق للدفعة':f?.lot_found===false?'لم تظهر الدفعة في النتائج':NA;
+  const fdaFailed=!f&&arr(c.audit_chain).some(e=>e.action==='tool_error'&&String(e.details).startsWith('search_fda_recalls'));
+  const recall=fdaFailed?'تعذّر الاتصال بالخدمة':f?.error?NA:f?.lot_found===true?'وُجد سجل مطابق للدفعة':f?.lot_found===false?'لم تظهر الدفعة في النتائج':NA;
   return panel(h2('بيانات البلاغ','scan')+kv('المستحضر',show(product(n)))+kv('الدفعة',show(lots(n)))+kv('تاريخ الانتهاء',show(n.expiry))+
     kv('الشركة',show(n.manufacturer))+kv('التصنيف',show(n.recall_class))+
-    `<details class="cardline" id="checks"><summary>نتائج التحقّق والمصادر</summary>${kv('RxNorm',identity)}${kv('openFDA',recall)}
-    ${kv('نتائج البحث',show(f?.total_found))}${kv('روابط مفحوصة',show(c.link_check?.urls_checked))}
+    `${fdaFailed?notice('تعذّر إكمال البحث في openFDA. لا توجد نتيجة مؤكّدة.','yellow'):''}
+    <details class="cardline" id="checks"><summary>نتائج التحقّق والمصادر</summary>${kv('RxNorm',identity)}${kv('openFDA',recall)}
+    ${kv('نتائج البحث',show(f?.total_found))}
+    ${kv('الروابط في البلاغ',show(c.link_check?.urls_checked))}
+    ${c.link_check?.skipped?notice('تخطّى الوكيل فحص سمعة الروابط لعدم توفّر مفتاح الخدمة.','yellow'):
+      c.link_check?.urls_checked>0?kv('مصدر فحص الروابط',show(c.link_check.source)):''}
     ${arr(c.link_check?.unsafe).length?notice('أشار فحص الروابط إلى روابط غير آمنة.','yellow'):''}
     <small>غياب نتيجة بحث لا يثبت سلامة الدفعة.</small>
     ${[...new Set(Object.values(n.quotes||{}).filter(Boolean))].map(q=>`<pre class="cardline" dir="auto">${esc(q)}</pre>`).join('')}</details>`);
@@ -1068,8 +1144,9 @@ function clarification(c){
     ${notice(missing?'المطلوب تحديده · '+missing:'راجع الحقول الناقصة أو الملتبسة في البلاغ.','yellow')}
     ${c.summaries?.matching?'<p>'+esc(c.summaries.matching)+'</p>':''}
     <label>التوضيح<textarea dir="auto" id="clarification" rows="4" placeholder="${mock?'رقم الدفعة B-204':'أدخل التوضيح كما ورد في المصدر'}" required></textarea></label>
-    <button class="primary" type="submit">${ic('scan')}استئناف التحليل</button></form>`)}${facts(c)}</div>`;
+    <button class="primary" type="submit" disabled>${ic('scan')}استئناف التحليل</button></form>`)}${facts(c)}</div>`;
 }
+
 
 
 
@@ -1097,6 +1174,21 @@ function selectionSummary(c){
     <p>${invalid?'تعذّرت قراءة مراجع الصفوف.':pending?'صفوف لم تُحسم بعد · '+pending:selected.length?'يُسجّل التعليق داخل هذه القضية فقط.':'لن تُعلّق أي كميات. ستُغلق القضية دون خطة.'}</p></div>
     ${btn('confirm',selected.length?'تأكيد التعليق':'مراجعة الإغلاق','check','primary',invalid||pending?'disabled':'')}`;
 }
+// Keep server classifications intact. Point out overlapping lot identifiers before an empty decision.
+function overlap(c){
+  const normalized=new Set(arr(c.notice?.lots_normalized).filter(Boolean));
+  return !eligible(c).length&&arr(c.lines).some(l=>l.decision==='excluded'&&normalized.has(l.lot));
+}
+function transferConflict(c){
+  const affectedSites=arr(c.plan).map(l=>l.to);
+  return arr(c.impact).filter(r=>r.below_threshold===false&&affectedSites.includes(r.site)&&
+    arr(c.lines).some(l=>l.site===r.site&&l.decision==='matched'&&!arr(c.confirmed_rows).includes(l.row_ref)));
+}
+function conflictNote(c){
+  const rows=transferConflict(c);
+  return rows.length?notice('تحتاج التغطية لمراجعة في '+rows.map(r=>siteName(r.site)).join('، ')+
+    '. يظهر الموقع فوق حدّ الأمان في بيانات الأثر، ومع ذلك تقترح الخطة نقلًا إليه. تحقّق من الصفوف التي لم تُعلّق قبل الاعتماد.','yellow'):'';
+}
 function gate(c){
   const all=arr(c.lines), key=JSON.stringify([c.case_id,c.raw_text,all]);
   if(key!==selectionKey){
@@ -1108,18 +1200,20 @@ function gate(c){
   rows.sort((a,b)=>Number(b.l.decision==='review')-Number(a.l.decision==='review'));
   return heading(c,'مراجعة الدفعة','طابق رقم الدفعة والتركيز والشكل. افتح دليل أي سطر قبل ما تقرّر.','turn',tag('الموافقة الأولى','amber'))+
     `<div class="grid">${panel(h2('مطابقة المخزون','branch',tag(Array.isArray(c.lines)?packs(total(matching))+' مطابقة':NA))+
-      (rows.map(({l,i})=>inventoryLine(l,i)).join('')||notice(Array.isArray(c.lines)?'لا توجد صفوف مطابقة أو بحاجة للمراجعة.':NA,'yellow'))+
+      (rows.map(({l,i})=>inventoryLine(l,i)).join('')||notice(overlap(c)?
+        'توجد صفوف مستبعدة تحمل رقم الدفعة الموحّد نفسه. راجع المستحضر والتركيز والشكل وأسباب الاستبعاد قبل الإغلاق.':
+        Array.isArray(c.lines)?'لا توجد صفوف مطابقة أو بحاجة للمراجعة.':NA,'yellow'))+
       (excluded.length?`<details id="excluded" class="cardline"><summary>الصفوف المستبعدة وأسبابها (${excluded.length})</summary>
       ${all.map((l,i)=>l.decision==='excluded'?inventoryLine(l,i,true):'').join('')}</details>`:''))}
     <div class="stack side">${facts(c)}
       <section class="decision between" id="selection" aria-live="polite">${selectionSummary(c)}</section>
-      ${c.summaries?.matching?panel(`<details id="summary"><summary>ملخّص الوكيل</summary><p>${esc(c.summaries.matching)}</p></details>`):''}</div></div>`;
+      ${c.summaries?.matching?panel(`<details id="summary" ${overlap(c)?'open':''}><summary>ملخّص الوكيل</summary><p>${esc(c.summaries.matching)}</p></details>`):''}</div></div>`;
 }
 function confirmRows(c){
   const rows=chosen(c);
   if(eligible(c).some(l=>l.decision==='review'&&!decisions.has(l.row_ref)))return;
   popup(rows.length?'تأكيد الصفوف المحددة':'إغلاق دون تعليق',
-    `<div class="stack">${rows.length?rows.map(l=>kv(siteName(l.site)+' · '+show(l.lot),packs(l.qty))).join('')+notice('سيُسجَّل التعليق داخل القضية، ثم يبدأ إعداد خطة النقل.'):notice('لم تحدّد أي صف. هل تؤكد إغلاق القضية دون تسجيل كميات معلّقة؟','yellow')}
+    `<div class="stack">${rows.length?rows.map(l=>kv(siteName(l.site)+' · '+show(l.lot),packs(l.qty))).join('')+notice('سيُسجَّل التعليق داخل القضية، ثم يبدأ إعداد خطة النقل.'):notice((overlap(c)?'هناك صفوف مستبعدة تحمل رقم الدفعة الموحّد. ':'لم تحدّد أي صف. ')+'هل تؤكد إغلاق القضية دون تسجيل كميات معلّقة؟','yellow')}
     <div class="row">${btn('submitConfirm',rows.length?'تأكيد ومتابعة':'تأكيد الإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'clip');
 }
 // One map node per site. Consolidate transfers sharing the same endpoints.
@@ -1206,12 +1300,12 @@ function plan(c){
   return heading(c,'خطة نقل البديل',info,'turn',tag('الموافقة الثانية','amber'))+
     `<div class="grid"><div class="stack">
       ${panel(h2('مسارات النقل','map',tag('النسخة '+show(c.plan_revision),'dim'))+network(c)+
-        (empty?notice('خطة فارغة. يستمر توثيق التعليق داخل القضية.'):transferRows(c,true)||NA)+
+        (empty?notice('خطة فارغة. يستمر توثيق التعليق داخل القضية.'):transferRows(c,Number.isInteger(c.plan_revision))||NA)+
         (constraints?`<details class="cardline" open id="constraints"><summary>القيود المطبّقة</summary>${constraints}</details>`:'')+
         `<details class="cardline" id="hash"><summary>بصمة المخزون</summary>${kv('اللقطة',show(c.snapshot_hash))}${kv('وقت التحقّق',show(c.validated_hash))}</details>`)}
       ${empty?affected(c):''}
     </div><div class="stack side">${coverage(c)}
-    ${gap(c)}
+    ${gap(c)}${conflictNote(c)}
     ${arr(c.plan_review?.confirmed).map(x=>notice(show(x.evidence),'yellow')).join('')}
     <section class="decision between"><div><h2>${ic('clip')}اعتماد الصيدلي</h2>
     <p>${disabled?'تعذّر التحقّق من صلاحية الخطة أو رقم نسختها. لا يمكن اعتمادها.':empty?'ستُغلق القضية من دون نقل.':'المقترح '+packs(total(lines))+' · عدد الوجهات '+destinations(c).length}</p></div>
@@ -1236,7 +1330,7 @@ function approval(c){
   proposal={caseId:c.case_id,revision:c.plan_revision};
   popup('مراجعة النسخة '+show(c.plan_revision),`<div class="stack">
     ${c.plan.length?taskLines(c.plan):notice('اعتماد خطة فارغة يُغلق القضية دون نقل.','yellow')}
-    ${gap(c)}${c.plan.length?notice('بعد موافقتك يبدأ الوكيل تجهيز مهام الفروع والتنبيهات.'):''}
+    ${gap(c)}${conflictNote(c)}${c.plan.length?notice('بعد موافقتك يبدأ الوكيل تجهيز مهام الفروع والتنبيهات.'):''}
     <div class="row">${btn('submitApprove',c.plan.length?'اعتماد وبدء التنفيذ':'اعتماد وإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'check');
 }
 
@@ -1273,12 +1367,12 @@ function stopped(c){
   const msg=/authentica|api.?key|bearer|secret|token|sk-ant/i.test(raw)?'تعذّر الوصول إلى خدمة الوكيل. تحقّق من إعدادات الاتصال.':raw.slice(0,400);
   return heading(c,'توقّفت المعالجة','راجع سبب التوقّف وسجل الخطوات قبل ما تبدأ بلاغ جديد.','ask')+
     panel(h2('لم تكتمل المعالجة','alert')+notice(show(msg||'حالة غير معروفة'),'red')+
-    `<div class="row" style="margin-top:15px">${btn('retry','تحديث القضية','reset','primary')}${btn('new','بلاغ جديد')}</div>`);
+    `<div class="row" style="margin-top:15px">${resumeControl(c)}${btn('retry','تحديث القضية','reset','outline')}${btn('new','بلاغ جديد')}</div>`);
 }
 function render(c){
   nav(c);
   const views={needs_clarification:clarification,awaiting_confirmation:gate,awaiting_plan_approval:plan,awaiting_receipt:receipts,closed:receipts};
-  const view=c.error?stopped:c.busy||['matching','planning','executing'].includes(c.state)?working:
+  const view=c.error&&!c.busy?stopped:c.busy||['matching','planning','executing'].includes(c.state)?working:
     Object.hasOwn(views,c.state)?views[c.state]:stopped;
   const prior=main.querySelector('#audit')?.open;
   main.innerHTML=view(c)+logView(c);
@@ -1302,7 +1396,7 @@ async function refresh(){
     if(tick!==epoch)return;
     if(!c||c.case_id!==id)throw Object.assign(Error('تعذّر العثور على هذه القضية.'),{status:404});
     if($('message').querySelector('[data-act=retry]'))feedback();
-    again=!c.error&&(c.state!=='closed'||c.busy);
+    again=c.busy||(!c.error&&c.state!=='closed');
     const version=JSON.stringify(c);
     const changed=lastView!==version;
     if(changed){
@@ -1316,7 +1410,7 @@ async function refresh(){
       lastView=version;
       if(moved&&!$('message').textContent) window.scrollTo(0,0);
     }
-    if(!modal.open)main.inert=false;
+    main.inert=false;
   }catch(e){
     if(tick!==epoch)return;
     again=e.status!==404;
@@ -1329,7 +1423,7 @@ async function refresh(){
 }
 async function send(action,data){
   if(sending)return;
-  if(action!=='create'&&(!current||current.case_id!==id||current.busy||current.error))return;
+  if(action!=='create'&&(!current||current.case_id!==id||current.busy||(current.error&&action!=='resume')))return;
   if(action==='approve'||action==='reject'){
     if(!proposal||proposal.caseId!==id||proposal.revision!==current.plan_revision){
       modal.close();messageAtTop('تغيّرت نسخة الخطة. راجعها من جديد.');return refresh();
@@ -1347,7 +1441,7 @@ async function send(action,data){
     const result=mock?mockStep(id,action,data):await request(action==='create'?'/api/cases':apiPath(id)+'/'+action,data);
     if(!caseIdOK(result.case_id)||action!=='create'&&result.case_id!==id)throw Error('معرّف القضية في الرد غير مطابق.');
     id=result.case_id;
-    if(action==='create')history.replaceState(null,'',selfURL(id));
+    if(action==='create')history.pushState(null,'',selfURL(id));
     accepted=true;
     lastView='';
     nav({case_id:id,state:action==='create'?'matching':current?.state});
@@ -1373,6 +1467,7 @@ function setSample(i){
   $('raw').focus();
 }
 document.addEventListener('input',e=>{
+  if(e.target.id==='clarification')$('clarify').querySelector('button[type=submit]').disabled=!e.target.value.trim();
   if(e.target.id==='raw'){
     draft=e.target.value;
     $('start').disabled=!draft.trim();
@@ -1406,10 +1501,12 @@ document.addEventListener('submit',e=>{
     const {line}=proposal,type=$('kind').value;
     const value=type==='max_qty'?$('cap').valueAsNumber:type==='exclude_source'?line.from:line.lot;
     if(type==='max_qty'&&(!Number.isSafeInteger(value)||value<1))return;
-    send('reject',{line_id:line.line_id,constraint:{type,value,note:$('note').value.trim()}});
+    send('reject',{line_id:line.line_id,plan_revision:proposal.revision,constraint:{type,value,note:$('note').value.trim()}});
   }
 });
 document.addEventListener('click',e=>{
+  const link=e.target.closest('a[data-export]');
+  if(link){e.preventDefault();downloadReport(link);return}
   const b=e.target.closest('button[data-act]');
   if(!b||b.disabled||sending)return;
   switch(b.dataset.act){
@@ -1427,10 +1524,20 @@ document.addEventListener('click',e=>{
     case 'submitApprove':send('approve',{plan_revision:proposal.revision});break;
     case 'history':historyList();break;
     case 'retry':refresh();break;
+    case 'resume':if(resumeControl(current))send('resume',{});break;
+    case 'auditCheck':auditCheck(b);break;
   }
 });
 channel?.addEventListener('message',e=>{
   if(e.data?.id===id&&e.data.type==='changed')refresh();
+});
+window.addEventListener('popstate',()=>{
+  clearTimeout(timer);++epoch;
+  modal.close();feedback();main.inert=false;
+  const previous=new URLSearchParams(location.search).get('case');
+  if(sending||previous){location.reload();return}
+  id=null;current=null;proposal=null;lastView='';selectionKey='';
+  home();
 });
 applyAppearance();
 if(id){

@@ -46,7 +46,12 @@ def search_fda_recalls(case_id: str, notice: dict = None, drug_identity: dict = 
     """يبحث في سجلات سحب FDA بنداء حقيقي ويفحص ظهور دفعات البلاغ. notice وdrug_identity يفرضهما الكود."""
     if notice is None:
         raise ValueError("search_fda_recalls needs the parsed notice (run parse_notice first)")
-    params = {"search": build_fda_query(choose_search_name(notice, drug_identity)), "limit": 5, "sort": "report_date:desc"}
+    search_name = choose_search_name(notice, drug_identity)
+    if not re.search(r"[A-Za-z]", search_name or ""):
+        # openFDA بالإنجليزية فقط: نرفض بوضوح بدل خطأ 400 غامض
+        raise ValueError("search name has no Latin letters; run lookup_drug_identity first "
+                         "so the search uses the official English name")
+    params = {"search": build_fda_query(search_name), "limit": 5, "sort": "report_date:desc"}
     data, source = fetch_json(TOOL_NAME, FDA_URL, params, not_found_ok=True)
     records = (data or {}).get("results") or []
     matching = []

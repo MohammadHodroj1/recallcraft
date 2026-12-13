@@ -183,5 +183,16 @@ class WiringTests(unittest.TestCase):
         self.assertIn("timed out", text)
 
 
+
+class FdaArabicNameTests(unittest.TestCase):
+    def test_arabic_only_name_is_refused_before_any_http_call(self):
+        from unittest import mock
+        from backend.agent import openfda_recalls
+        with mock.patch.object(openfda_recalls, "fetch_json") as fetch:
+            with self.assertRaises(ValueError):
+                openfda_recalls.search_fda_recalls("CASE-1", notice={"product": "أموكسيسيلين", "lots": ["B-204"]})
+            fetch.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
