@@ -38,9 +38,59 @@
 _(يُكتب)_
 
 ## 3. نقاط API وحالات الحالة (العضو 3)
-### حالات القضية (متفق عليها بين العضو 1 والعضو 3، 30 نوفمبر)
+
+### حالات القضية
 `matching` · `needs_clarification` · `awaiting_confirmation` · `planning` · `awaiting_plan_approval` · `executing` · `awaiting_receipt` · `closed` (السبب: `done` أو `no_impact`).
 الأسماء ثابتة بالإنجليزي. التفاصيل والانتقالات والمؤجّل في [README.md](README.md).
 
 ### نقاط API
-_(يكتبها العضو 3)_
+
+كل الاستجابات تُعيد `application/json`. 경우 الخطأ تُعيد رمز HTTP مناسب مع `{detail: ...}`.
+
+#### `GET /cases`
+القائمة المختصرة للقضايا المرتبة (القضايا بانتظار قرار أولاً).
+**الاستجابة:** `[{case_id, product, lot, recall_class, state}]`
+
+#### `GET /cases/{case_id}`
+تفاصيل القضية كاملة بالشكل المتفق عليه في `sample_case.json` (المفاتيح العليا: `case_id`, `state`, `close_reason`, `notice`, `lines`, `impact`, `plan`, `coverage_after`, `alerts`, `tasks`, `audit`).
+
+#### `POST /cases`
+ينشئ قضية جديدة من نص البلاغ.
+**جسد الطلب:** `{raw_text: string}`
+**الاستجابة:** كائن الحالة (201) تبدأ حالتها `matching`.
+
+#### `POST /cases/{case_id}/confirm-lines`
+موافقة 1: تأكيد الأسطر المطابقة وتعليق الدفعة.
+**جسد الطلب (اختياري):** `{confirmed_line_ids: string[]}` — إن أُهمِل تُؤكَّد كل الأسطر المطابقة.
+**الانتقال:** `awaiting_confirmation → awaiting_plan_approval` (تُحسب الأثر وتُقترح الخطة وتُؤخذ بصمة المخزون خلال الاستدعاء).
+إن لم يُؤكَّد أي سطر مطابق → `closed` مع `close_reason=no_impact`.
+
+#### `POST /cases/{case_id}/approve-plan`
+موافقة 2.
+- مع `?line_id=L1`: يعتمد سطر واحد ويبقى في `awaiting_plan_approval`.
+- بدون `line_id`: يعتمد كل الأسطر وينفّذ → `executing` ثم `awaiting_receipt` (تُرسل التنبيهات وتُنشأ مهام الاستلام).
+- من حالة `planning` (بعد رفض): يعيد الاقتراح مراعياً القيود وينفّذ.
+
+#### `POST /cases/{case_id}/reject-line`
+رفض سطر من الخطة مع السبب.
+**جسد الطلب (باراميترات स्ट्रमين):** `line_id` و`reason`.
+**الانتقال:** `awaiting_plan_approval → planning` (يُضاف السبب إلى `constraints` ويُعاد الاقتراح).
+
+#### `POST /tasks/{task_id}/confirm`
+تأكيد استلام مهمة من شاشة الفرع.
+**الانتقال:** `awaiting_receipt → closed` مع `close_reason=done` عند تأكيد كل المهام.
+
+#### `GET /alerts`
+إرجاع كل التنبيهات المسجلة (`{alert_id, to, subject, channel, status, case_id}`) للواجهة والتدقيق.
+
+### أشكال البيانات (العضو 3)
+- `alerts[]`: `{to, subject, channel, status}` حيث `status ∈ {sent, queued}`.
+- `tasks[]`: `{task_id, branch, description, status}` حيث `status ∈ {pending, confirmed}`.
+- `plan.lines[]`: `{line_id, from, to, lot, qty, expiry, reason, valid, invalid_reason, approval, reject_reason}` حيث `approval ∈ {pending, approved, rejected}`.
+- `impact[]`: `{site, daily_demand, available, days_cover, dispensed_before_stop, below_threshold, shortage_date}`.
+- `coverage_after[]`: `{site, available_after, days_cover_after, below_threshold}`.
+
+### القواعد
+- نقاط الموافقة لا تُستدعى بقرار النموذج؛ فقط بعد زر المسؤول.
+- البريد يُرسل عبر SMTP (Gmail App Password من `.env` فقط) عند `channel=email`؛ `channel=dashboard` يُسجل للعرض بالواجهة.
+- قبل التنفيذ تُقارن `inventory_snapshot_hash`؛ إن تغيّرت تُبطل الموافقة وتُعاد القضية إلى `planning`.
