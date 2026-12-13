@@ -20,7 +20,9 @@ class ComputeImpactTests(unittest.TestCase):
         self.assertIsNone(rows["Warehouse"]["days_cover"])
         self.assertIsNone(rows["Warehouse"]["below_threshold"])
         partial = {row["site"]: row for row in compute_impact("case", notice, refs[1:])}
-        self.assertGreater(partial["Branch A"]["available"], rows["Branch A"]["available"])
+        # الدفعة المسحوبة غير المؤكدة لا تُحسب متاحة: نفس سياسة المخطط (لا 6.9 هنا و1.9 هناك)
+        self.assertEqual(partial["Branch A"]["available"], rows["Branch A"]["available"])
+        self.assertEqual(partial["Branch A"]["dispensed_before_stop"], 0)
 
     def test_other_notice_dispensing_and_review(self):
         notice = {"product": "Paracetamol", "strength": "500 mg", "form": "Tablets", "lots": ["P100"]}

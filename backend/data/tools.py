@@ -5,14 +5,23 @@ import csv
 import re
 import math
 import sqlite3
+import unicodedata
 from contextlib import closing
 from datetime import date, datetime, timedelta
+from difflib import SequenceMatcher
 from pathlib import Path
 
+from backend.agent.notice_parser import normalize_lot as shared_normalize_lot
 from backend.shared_sample import load_sample_case
 
 INVENTORY_DIR = Path(__file__).resolve().parent / "inventory"
 AUDIT_DB = Path(__file__).resolve().parent / "audit.sqlite3"
+
+# كلمات عربية شائعة في البلاغات تقابل صيغة المخزون الإنجليزية
+ARABIC_TERMS = {"ملغ": "mg", "مغ": "mg", "ملجم": "mg", "مل": "ml",
+                "كبسولات": "capsules", "كبسولة": "capsule", "أقراص": "tablets",
+                "قرص": "tablet", "شراب": "syrup", "معلق": "suspension"}
+NEAR_SPELLING_RATIO = 0.85
 
 
 def _normalize_text(value: str) -> str:
@@ -20,7 +29,23 @@ def _normalize_text(value: str) -> str:
 
 
 def _normalize_lot(value: str) -> str:
-    return re.sub(r"[\s-]+", "", value).upper()
+    # نفس دالة المحلل: b/204 و B–204 و B 204 كلها B204
+    return shared_normalize_lot(value)
+
+
+def _canonical(value: str) -> str:
+    """للمقارنة فقط: NFKC، أرقام ASCII، كلمات عربية شائعة بالإنجليزية، بلا مسافات أو نقاط، بلا s أخيرة."""
+    text = unicodedata.normalize("NFKC", value or "").casefold()
+    text = "".join(str(unicodedata.digit(ch)) if ch.isdigit() else ch for ch in text)
+    for arabic, english in ARABIC_TERMS.items():
+        text = text.replace(arabic, english)
+    text = re.sub(r"\bcaps?\b", "capsule", text)  # اختصارات شائعة: caps و tabs
+    text = re.sub(r"\btabs?\b", "tablet", text)
+    return re.sub(r"[\s.]+", "", text).removesuffix("s")
+
+
+def _has_arabic(value: str) -> bool:
+    return any("؀" <= ch <= "ۿ" for ch in value or "")
 
 
 def find_matches(case_id: str, notice: dict) -> list:
@@ -59,10 +84,23 @@ def find_matches(case_id: str, notice: dict) -> list:
                     if name == "product":
                         alternatives.append(_normalize_text(
                             f"{row['product']} {row['strength']} {row['form']}"))
+                    canonical = [_canonical(item) for item in alternatives]
                     if not expected or not actual:
                         ok, detail = None, f"بيانات {name} ناقصة وتحتاج مراجعة"
-                    elif expected in alternatives:
+                    elif expected in alternatives or _canonical(expected) in canonical:
                         ok, detail = True, f"{name}: {row[name]} مطابق للبلاغ"
+                    elif name != "strength" and any(
+                            item and item in _canonical(expected) for item in canonical):
+                        # بلاغ يكتب الاسمين معاً (أموكسيسيلين Amoxicillin): المخزون موجود فيه. التركيز مستثنى (500 داخل 1500)
+                        ok, detail = True, f"{name}: {row[name]} موجود في نص البلاغ ({notice[name]})"
+                    elif _has_arabic(_canonical(expected)) and not _has_arabic(row[name]):
+                        # عربي لم يُترجم آلياً مقابل إنجليزي: لا نحكم، الإنسان يقرر
+                        ok, detail = None, f"{name}: البلاغ بالعربية ({notice[name]}) والمخزون {row[name]}، يحتاج مراجعة"
+                    elif name == "product" and max(
+                            SequenceMatcher(None, _canonical(expected), item).ratio()
+                            for item in canonical) >= NEAR_SPELLING_RATIO:
+                        # الاسم فقط: التركيز القريب كتابةً (100 و1000) جرعة مختلفة
+                        ok, detail = None, f"{name}: {row[name]} قريب من {notice[name]} (اختلاف كتابة)، يحتاج مراجعة"
                     else:
                         ok, detail = False, f"{name}: {row[name]} مختلف عن {notice[name]}"
                     evidence.append({"check": name, "ok": ok, "detail": detail})
@@ -156,6 +194,9 @@ def compute_impact(case_id: str, notice: dict = None, confirmed_rows: list = Non
                     site["dispensed_before_stop"] += dispensed
                 elif matched_row["decision"] == "review" and ref not in rejected_rows:
                     raise ValueError(f"Unresolved inventory row requires review: {ref}")
+                elif matched_row["decision"] == "matched":
+                    # الدفعة المسحوبة لا تُحسب متاحة حتى لو لم تُؤكَّد (نفس سياسة المخطط)
+                    continue
                 else:
                     site["available"] += qty
 
