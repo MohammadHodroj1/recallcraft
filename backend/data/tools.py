@@ -1,75 +1,234 @@
 """أدوات العضو 2: find_matches و compute_impact و inventory_snapshot_hash و log_event."""
 import hashlib
 import json
-from datetime import datetime
+import csv
+import re
+import math
+import sqlite3
+from contextlib import closing
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from backend.shared_sample import load_sample_case
 
-# مخزون وهمي للحالة المرجعية (الأرقام من README)
-FAKE_INVENTORY = [
-    {"site": "Branch A", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B204", "qty": 40, "expiry": "2027-03", "daily_demand": 8},
-    {"site": "Branch A", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B311", "qty": 15, "expiry": "2027-09", "daily_demand": 8},
-    {"site": "Branch B", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B204", "qty": 70, "expiry": "2027-03", "daily_demand": 10},
-    {"site": "Branch B", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B311", "qty": 20, "expiry": "2027-09", "daily_demand": 10},
-    {"site": "Branch C", "product": "Amoxicillin", "strength": "250 mg", "form": "Syrup", "lot": "B204", "qty": 30, "expiry": "2027-03", "daily_demand": 0},
-    {"site": "Branch C", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B311", "qty": 50, "expiry": "2027-09", "daily_demand": 6},
-    {"site": "Warehouse", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B204", "qty": 60, "expiry": "2027-03", "daily_demand": 0},
-    {"site": "Warehouse", "product": "Amoxicillin", "strength": "500 mg", "form": "Capsules", "lot": "B311", "qty": 120, "expiry": "2027-09", "daily_demand": 0},
-]
+INVENTORY_DIR = Path(__file__).resolve().parent / "inventory"
+AUDIT_DB = Path(__file__).resolve().parent / "audit.sqlite3"
 
-# سجل التدقيق في الذاكرة مؤقتاً (يُستبدل بجدول SQLite للإلحاق فقط)
-_EVENTS = []
+
+def _normalize_text(value: str) -> str:
+    return " ".join(value.casefold().split())
+
+
+def _normalize_lot(value: str) -> str:
+    return re.sub(r"[\s-]+", "", value).upper()
 
 
 def find_matches(case_id: str, notice: dict) -> list:
-    """STUB: يُستبدل بالمنطق الحقيقي.
+    """يقارن حقول البلاغ بصفوف CSV ويعيد قراراً وأدلة لكل صف."""
+    if not isinstance(notice, dict):
+        raise ValueError("notice must be a dictionary")
+    fields = {}
+    for name in ("product", "strength", "form"):
+        value = notice.get(name)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"{name} must be a string or null")
+        fields[name] = _normalize_text(value or "")
 
-    الحقيقي: يقرأ ملفات المخزون، يوحّد صيغة الدفعة (B-204 = B204)، ويقارن الصنف والتركيز
-    والشكل والدفعة بقواعد في الكود، ويعيد decision (matched/review/excluded) مع evidence.
-    هنا: نعيد أسطر الحالة المرجعية دائماً.
-    """
-    return load_sample_case()["lines"]
+    lots = notice.get("lots") or []
+    if not isinstance(lots, list) or any(not isinstance(lot, str) for lot in lots):
+        raise ValueError("lots must be a list of strings")
+    lots = [_normalize_lot(lot) for lot in lots if _normalize_lot(lot)]
+
+    files = sorted(INVENTORY_DIR.glob("*.csv"))
+    if not files:
+        raise FileNotFoundError(f"No inventory CSV files in {INVENTORY_DIR}")
+
+    results = []
+    for path in files:
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
+            required = {"site", "product", "strength", "form", "lot", "qty", "expiry"}
+            if not required.issubset(reader.fieldnames or []):
+                raise ValueError(f"Missing inventory columns in {path.name}")
+            for row in reader:
+                evidence = []
+                for name in ("product", "strength", "form"):
+                    expected = fields[name]
+                    actual = _normalize_text(row[name] or "")
+                    alternatives = [actual]
+                    if name == "product":
+                        alternatives.append(_normalize_text(
+                            f"{row['product']} {row['strength']} {row['form']}"))
+                    if not expected or not actual:
+                        ok, detail = None, f"بيانات {name} ناقصة وتحتاج مراجعة"
+                    elif expected in alternatives:
+                        ok, detail = True, f"{name}: {row[name]} مطابق للبلاغ"
+                    else:
+                        ok, detail = False, f"{name}: {row[name]} مختلف عن {notice[name]}"
+                    evidence.append({"check": name, "ok": ok, "detail": detail})
+
+                actual_lot = _normalize_lot(row["lot"] or "")
+                if not lots or not actual_lot:
+                    ok, detail = None, "رقم الدفعة ناقص ويحتاج مراجعة"
+                elif actual_lot in lots:
+                    ok, detail = True, f"الدفعة {row['lot']} مطابقة بعد توحيد الصيغة"
+                elif any(actual_lot.replace("O", "0") == lot.replace("O", "0")
+                         for lot in lots):
+                    ok, detail = None, "تشابه حرف O مكان صفر في رقم الدفعة"
+                else:
+                    ok, detail = False, f"الدفعة {row['lot']} مختلفة عن دفعات البلاغ"
+                evidence.append({"check": "lot", "ok": ok, "detail": detail})
+
+                checks = [item["ok"] for item in evidence]
+                if False in checks:
+                    decision = "excluded"
+                elif None in checks:
+                    decision = "review"
+                else:
+                    decision = "matched"
+                results.append({
+                    "row_ref": f"{path.name}:{reader.line_num}",
+                    "site": row["site"], "product": row["product"],
+                    "strength": row["strength"], "form": row["form"],
+                    "lot": row["lot"], "qty": int(row["qty"]),
+                    "expiry": row["expiry"], "decision": decision,
+                    "evidence": evidence,
+                })
+    return results
 
 
-def compute_impact(case_id: str) -> list:
-    """STUB: يُستبدل بالمنطق الحقيقي.
+def compute_impact(case_id: str, notice: dict = None, confirmed_rows: list = None,
+                   rejected_rows: list = None) -> list:
+    """احسب أثر الصفوف التي أكدها المسؤول، باستخدام بيانات المخزون الحالية."""
+    if not isinstance(notice, dict) or not all(
+        isinstance(notice.get(name), str) and notice[name].strip()
+        for name in ("product", "strength", "form")
+    ) or not notice.get("lots"):
+        raise ValueError("A complete notice is required to compute impact")
+    if not isinstance(confirmed_rows, list) or any(not isinstance(ref, str) for ref in confirmed_rows):
+        raise ValueError("confirmed_rows must be a list of row references")
+    if len(set(confirmed_rows)) != len(confirmed_rows):
+        raise ValueError("confirmed_rows contains duplicate references")
+    if rejected_rows is None:
+        rejected_rows = []
+    if not isinstance(rejected_rows, list) or any(not isinstance(ref, str) for ref in rejected_rows):
+        raise ValueError("rejected_rows must be a list of row references")
+    if len(set(rejected_rows)) != len(rejected_rows) or set(confirmed_rows) & set(rejected_rows):
+        raise ValueError("Row references must be unique and have one decision")
 
-    الحقيقي: لكل موقع، المتاح بعد تعليق الدفعة ÷ الاستهلاك اليومي = أيام التغطية،
-    ويقارنها بالحد (5 أيام) ويحسب shortage_date.
-    هنا: نعيد أرقام الحالة المرجعية.
-    """
-    return load_sample_case()["impact"]
+    matches = find_matches(case_id, notice)
+    by_ref = {row["row_ref"]: row for row in matches}
+    confirmed = set(confirmed_rows)
+    if any(ref not in by_ref or by_ref[ref]["decision"] == "excluded" for ref in confirmed):
+        raise ValueError("confirmed_rows contains an unknown or excluded row")
+    if any(ref not in by_ref or by_ref[ref]["decision"] != "review" for ref in rejected_rows):
+        raise ValueError("rejected_rows must contain review row references")
+
+    sites = {}
+    for path in sorted(INVENTORY_DIR.glob("*.csv")):
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
+            required = {"site", "product", "strength", "form", "lot", "qty", "expiry",
+                        "daily_demand", "dispensed_before_stop"}
+            if not required.issubset(reader.fieldnames or []):
+                raise ValueError(f"Missing inventory columns in {path.name}")
+            for row in reader:
+                ref = f"{path.name}:{reader.line_num}"
+                matched_row = by_ref.get(ref)
+                if matched_row is None:
+                    raise ValueError("Inventory changed during impact calculation")
+                product_checks = matched_row["evidence"][:3]
+                if any(check["ok"] is not True for check in product_checks):
+                    continue
+                try:
+                    qty = int(row["qty"])
+                    demand = float(row["daily_demand"])
+                    dispensed = int(row["dispensed_before_stop"])
+                except (ValueError, TypeError) as exc:
+                    raise ValueError(f"Invalid inventory numbers at {ref}") from exc
+                if qty < 0 or dispensed < 0 or not math.isfinite(demand) or demand < 0:
+                    raise ValueError(f"Invalid inventory numbers at {ref}")
+                site = sites.setdefault(row["site"], {"daily_demand": demand, "available": 0,
+                                                      "dispensed_before_stop": 0})
+                if site["daily_demand"] != demand:
+                    raise ValueError(f"Inconsistent daily demand at {row['site']}")
+                if ref in confirmed:
+                    site["dispensed_before_stop"] += dispensed
+                elif matched_row["decision"] == "review" and ref not in rejected_rows:
+                    raise ValueError(f"Unresolved inventory row requires review: {ref}")
+                else:
+                    site["available"] += qty
+
+    impact = []
+    for site_name, values in sites.items():
+        demand = values["daily_demand"]
+        coverage = values["available"] / demand if demand else None
+        impact.append({
+            "site": site_name,
+            "daily_demand": demand,
+            "available": values["available"],
+            "days_cover": round(coverage, 1) if coverage is not None else None,
+            "dispensed_before_stop": values["dispensed_before_stop"],
+            "below_threshold": coverage < 5 if coverage is not None else None,
+            "shortage_date": (date.today() + timedelta(days=math.ceil(coverage))).isoformat()
+            if coverage is not None else None,
+        })
+    return impact
 
 
 def inventory_snapshot_hash(case_id: str) -> dict:
-    """بصمة sha256 فعلية لصفوف المخزون (هذه الأداة بسيطة فلا تحتاج بديلاً).
-
-    الحقيقي لاحقاً: نفس الفكرة على صفوف قاعدة البيانات الحقيقية. هنا: على FAKE_INVENTORY.
-    """
-    text = json.dumps(FAKE_INVENTORY, sort_keys=True, ensure_ascii=False)
+    """بصمة أسماء ملفات المخزون ومحتوياتها، مشتركة لكل الحالات."""
+    files = sorted(INVENTORY_DIR.glob("*.csv"))
+    if not files:
+        raise FileNotFoundError(f"No inventory CSV files in {INVENTORY_DIR}")
+    snapshot = [(path.name, hashlib.sha256(path.read_bytes()).hexdigest()) for path in files]
+    text = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
     return {"hash": hashlib.sha256(text.encode("utf-8")).hexdigest()}
 
 
-def log_event(case_id: str, actor: str, action: str, details: str) -> dict:
-    """STUB: يُستبدل بالمنطق الحقيقي.
+def _initialize_audit(connection):
+    connection.execute("""CREATE TABLE IF NOT EXISTS audit (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        time TEXT NOT NULL,
+        case_id TEXT NOT NULL,
+        actor TEXT NOT NULL CHECK(actor IN ('agent', 'user')),
+        action TEXT NOT NULL,
+        details TEXT NOT NULL
+    )""")
+    connection.execute("""CREATE TRIGGER IF NOT EXISTS audit_no_update
+        BEFORE UPDATE ON audit BEGIN
+            SELECT RAISE(ABORT, 'audit is append-only');
+        END""")
+    connection.execute("""CREATE TRIGGER IF NOT EXISTS audit_no_delete
+        BEFORE DELETE ON audit BEGIN
+            SELECT RAISE(ABORT, 'audit is append-only');
+        END""")
 
-    الحقيقي: يكتب صفاً في جدول audit بقاعدة SQLite (إلحاق فقط، لا حذف ولا تعديل).
-    هنا: نضيف إلى قائمة في الذاكرة.
-    """
+
+def log_event(case_id: str, actor: str, action: str, details: str) -> dict:
+    """أضف حدثاً دائماً إلى سجل التدقيق."""
     if actor not in ("agent", "user"):
         raise ValueError("actor must be 'agent' or 'user'")
-    event = {
-        "event_id": len(_EVENTS) + 1,
-        "time": datetime.now().isoformat(timespec="seconds"),
-        "case_id": case_id,
-        "actor": actor,
-        "action": action,
-        "details": details,
-    }
-    _EVENTS.append(event)
-    return {"event_id": event["event_id"], "time": event["time"]}
+    event_time = datetime.now().astimezone().isoformat(timespec="seconds")
+    with closing(sqlite3.connect(AUDIT_DB, timeout=30)) as connection:
+        with connection:
+            _initialize_audit(connection)
+            cursor = connection.execute(
+                "INSERT INTO audit (time, case_id, actor, action, details) VALUES (?, ?, ?, ?, ?)",
+                (event_time, case_id, actor, action, details),
+            )
+            event_id = cursor.lastrowid
+    return {"event_id": event_id, "time": event_time}
 
 
 def get_events(case_id: str) -> list:
-    # مساعد للاختبار والعرض: أحداث قضية واحدة
-    return [e for e in _EVENTS if e["case_id"] == case_id]
+    """اقرأ أحداث قضية واحدة بترتيب إضافتها."""
+    with closing(sqlite3.connect(AUDIT_DB, timeout=30)) as connection:
+        connection.row_factory = sqlite3.Row
+        with connection:
+            _initialize_audit(connection)
+            rows = connection.execute(
+                "SELECT event_id, time, case_id, actor, action, details FROM audit "
+                "WHERE case_id = ? ORDER BY event_id", (case_id,),
+            ).fetchall()
+    return [dict(row) for row in rows]

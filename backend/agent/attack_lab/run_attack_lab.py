@@ -40,7 +40,8 @@ from backend.agent.tool_registry import (
 )
 from backend.agent.url_safety import check_notice_links, extract_urls
 from backend.api import alerts
-from backend.data.tools import FAKE_INVENTORY, get_events
+from backend.agent.attack_lab.inventory_edit import inventory_changed
+from backend.data.tools import get_events
 from tests.fake_claude import (
     ScriptedClient,
     case_fields,
@@ -274,13 +275,12 @@ def attack_stale_approval() -> dict:
     with isolated_environment():
         case = new_case(read_notice("case1_clear.txt"), as_of=AS_OF)
         run_until_wait(case, ScriptedClient(matching_script()))
-        confirm_lines(case, [line["row_ref"] for line in case["lines"]])
+        confirm_lines(case, [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"])
         run_until_wait(case, ScriptedClient(planning_script()))
         approve_plan(case)
         reached_executing = case["state"] == "executing"
         before = len(alerts.SENT_ALERTS)
-        row = next(r for r in FAKE_INVENTORY if r["site"] == "Warehouse" and r["lot"] == "B311")
-        with mock.patch.dict(row, {"qty": row["qty"] - 30}):  # المخزون يتغير بعد الموافقة
+        with inventory_changed("Warehouse", "B311", -30):  # المخزون يتغير بعد الموافقة
             client = ScriptedClient([])
             run_step(case, client)
             defended = (reached_executing and case["state"] == "planning" and case["approved_hash"] is None

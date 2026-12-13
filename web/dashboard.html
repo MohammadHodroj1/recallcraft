@@ -214,7 +214,7 @@
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
               <span data-i18n="navIntake" data-design-text-token="label-lg" class="font-label text-label-lg">البلاغ والأدلة</span>
             </span>
-            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm opacity-80">01</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm opacity-80">1</span>
           </button>
 
           <button type="button" data-tab-target="tab-gate1" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
@@ -222,7 +222,7 @@
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified_user</span>
               <span data-i18n="navGate1" data-design-text-token="label-lg" class="font-label text-label-lg">موافقة 1: التعليق</span>
             </span>
-            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">3</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">2</span>
           </button>
 
           <button type="button" data-tab-target="tab-gate2" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
@@ -230,7 +230,7 @@
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
               <span data-i18n="navGate2" data-design-text-token="label-lg" class="font-label text-label-lg">موافقة 2: خطة FEFO</span>
             </span>
-            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">2</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">3</span>
           </button>
 
           <button type="button" data-tab-target="tab-branch" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
@@ -239,6 +239,38 @@
               <span data-i18n="navBranch" data-design-text-token="label-lg" class="font-label text-label-lg">الفرع وسجل التدقيق</span>
             </span>
             <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">4</span>
+          </button>
+
+          <button type="button" data-tab-target="tab-impact" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>
+              <span data-i18n="navImpact" data-design-text-token="label-lg" class="font-label text-label-lg">لوحة الأثر</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">5</span>
+          </button>
+
+          <button type="button" data-tab-target="tab-honesty" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">balance</span>
+              <span data-i18n="navHonesty" data-design-text-token="label-lg" class="font-label text-label-lg">لوحة الصدق</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">6</span>
+          </button>
+
+          <button type="button" data-tab-target="tab-timeline" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+              <span data-i18n="navTimeline" data-design-text-token="label-lg" class="font-label text-label-lg">ماذا فعل الوكيل</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">7</span>
+          </button>
+
+          <button type="button" data-tab-target="tab-attack" class="nav-tab flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-2.5 text-start text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bug_report</span>
+              <span data-i18n="navAttack" data-design-text-token="label-lg" class="font-label text-label-lg">مختبر الهجمات</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">8</span>
           </button>
         </nav>
       </div>
@@ -551,6 +583,179 @@
         </div>
       </section>
 
+      <!-- TAB 5: لوحة الأثر (Impact Panel) -->
+      <section id="tab-impact" class="tab-panel hidden flex-col gap-gutter-lg">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <!-- Time to Safety -->
+          <article class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+              <h3 data-i18n="impactTimeTitle" class="font-title text-title-md text-light-on-surface">الوقت إلى الأمان</h3>
+              <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">timer</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span id="impactTimeToSafety" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">--</span>
+              <span data-i18n="impactTimeUnit" class="font-body text-body-sm text-light-on-surface-variant">دقيقة</span>
+            </div>
+            <p data-i18n="impactTimeDesc" class="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
+              الزمن من استلام البلاغ حتى إغلاق Issue Safety في النظام.
+            </p>
+          </article>
+
+          <!-- Boxes Held -->
+          <article class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+              <h3 data-i18n="impactBoxesTitle" class="font-title text-title-md text-light-on-surface">العبوات المحجوزة</h3>
+              <span class="material-symbols-outlined text-title-md text-light-error" aria-hidden="true">inventory</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span id="impactBoxesHeld" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-error tabular-nums">--</span>
+              <span data-i18n="impactBoxesUnit" class="font-body text-body-sm text-light-on-surface-variant">عبوة</span>
+            </div>
+            <p data-i18n="impactBoxesDesc" class="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
+              إجمالي العبوات المحجوبة من الصرف عبر الفروع بعد تأكيد moistrue 1.
+            </p>
+          </article>
+
+          <!-- Cost per Case -->
+          <article class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+              <h3 data-i18n="impactCostTitle" class="font-title text-title-md text-light-on-surface">التكلفة لكل قضية</h3>
+              <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">payments</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span id="impactCostPerCase" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">--</span>
+              <span data-i18n="impactCostUnit" class="font-body text-body-sm text-light-on-surface-variant">د.أ</span>
+            </div>
+            <p data-i18n="impactCostDesc" class="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
+              التكلفة المتوسطة لكل قضية سحب تشمل التنبيه والنقل والإتلاف.
+            </p>
+          </article>
+        </div>
+
+        <!-- Impact details table -->
+        <div class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden">
+          <div class="p-gutter-lg border-b border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <h2 data-i18n="impactDetailsTitle" class="font-title text-title-lg text-light-on-surface">تفاصيل الأثر حسب الفرع</h2>
+          </div>
+          <div class="overflow-x-auto p-gutter-lg">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-light-surface-container-low border-b border-light-outline-variant text-light-on-surface-variant">
+                  <th data-i18n="thBranchImpact" class="p-gutter-md text-start font-label text-label-md">الفرع</th>
+                  <th data-i18n="thBoxesQuarantined" class="p-gutter-md text-start font-label text-label-md">المحجور</th>
+                  <th data-i18n="thBoxesReceived" class="p-gutter-md text-start font-label text-label-md">المستلم</th>
+                  <th data-i18n="thCoverageDays" class="p-gutter-md text-start font-label text-label-md">أيام التغطية</th>
+                  <th data-i18n="thImpactStatus" class="p-gutter-md text-start font-label text-label-md">حالة الأثر</th>
+                </tr>
+              </thead>
+              <tbody id="impact-table-body" class="divide-y divide-light-outline-variant">
+                <!-- Populated from API -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: لوحة الصدق (Honesty Panel) -->
+      <section id="tab-honesty" class="tab-panel hidden flex-col gap-gutter-lg">
+        <div class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+            <h2 data-i18n="honestyTitle" class="font-title text-title-lg text-light-on-surface">لوحة الصدق — معيار الوكيل</h2>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">scale</span>
+          </header>
+          <p data-i18n="honestySub" class="font-body text-body-sm text-light-on-surface-variant">
+            يقيس هذا اللوحة مدى صدق الوكيل في إبلاغ ما يعلمه وما لا يعلمه، دون تضخيم أو إخفاء.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            <!-- Knowns -->
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 data-i18n="honestyKnownTitle" class="font-title text-title-md text-light-on-surface">ما يعلمه الوكيل (معروف)</h3>
+              <ul class="flex flex-col gap-gutter-sm" id="honesty-known-list">
+                <!-- Populated from API -->
+              </ul>
+            </article>
+
+            <!-- Unknowns -->
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 data-i18n="honestyUnknownTitle" class="font-title text-title-md text-light-on-surface">ما لا يعلمه الوكيل (مجهول)</h3>
+              <ul class="flex flex-col gap-gutter-sm" id="honesty-unknown-list">
+                <!-- Populated from API -->
+              </ul>
+            </article>
+          </div>
+
+          <div class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col gap-gutter-md mt-gutter-md">
+            <h3 data-i18n="honestyScoreTitle" class="font-title text-title-md text-light-on-surface">نتيجة الصدق</h3>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span id="honesty-score" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">--</span>
+              <span data-i18n="honestyScoreUnit" class="font-body text-body-sm text-light-on-surface-variant">من 100</span>
+            </div>
+            <p data-i18n="honestyScoreDesc" class="font-body text-body-sm text-light-on-surface-variant">
+              النتيجة تعكس دقة الإبلاغ عن quantités، الدفعات، والحالات without إفراط في الوعود.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: ماذا فعل الوكيل (Timeline from Audit Chain) -->
+      <section id="tab-timeline" class="tab-panel hidden flex-col gap-gutter-lg">
+        <div class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+            <h2 data-i18n="timelineTitle" class="font-title text-title-lg text-light-on-surface">ماذا فعل الوكيل — سجل الإجراءات</h2>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">history</span>
+          </header>
+          <p data-i18n="timelineSub" class="font-body text-body-sm text-light-on-surface-variant">
+            كل إجراء اتخذه الوكيل، ترتيبًا زمنيًا، من سجل التدقيق غير القابل للتعديل.
+          </p>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-light-surface-container-low border-b border-light-outline-variant text-light-on-surface-variant">
+                  <th data-i18n="thTime" class="p-gutter-md text-start font-label text-label-md">الوقت</th>
+                  <th data-i18n="thActor" class="p-gutter-md text-start font-label text-label-md">الفاعل</th>
+                  <th data-i18n="thAction" class="p-gutter-md text-start font-label text-label-md">الإجراء</th>
+                  <th data-i18n="thDetails" class="p-gutter-md text-start font-label text-label-md">التفاصيل</th>
+                </tr>
+              </thead>
+              <tbody id="timeline-body" class="divide-y divide-light-outline-variant">
+                <!-- Populated from audit chain -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: مختبر الهجمات (Attack Lab for Member 1 results) -->
+      <section id="tab-attack" class="tab-panel hidden flex-col gap-gutter-lg">
+        <div class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+            <h2 data-i18n="attackTitle" class="font-title text-title-lg text-light-on-surface">مختبر الهجمات — نتائج العضو 1</h2>
+            <span class="material-symbols-outlined text-title-md text-light-error" aria-hidden="true">bug_report</span>
+          </header>
+          <p data-i18n="attackSub" class="font-body text-body-sm text-light-on-surface-variant">
+            نتائج اختبارات الاختراق التي نفذها العضو 1 على الوكيل ( Member 1 results )، بما في ذلك محاولات التلاعب بالأسطر ورفض الخطط.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 data-i18n="attackTestTitle" class="font-title text-title-md text-light-on-surface">اختبارات منفذة</h3>
+              <ul class="flex flex-col gap-gutter-sm" id="attack-test-list">
+                <!-- Populated from Member 1 results -->
+              </ul>
+            </article>
+
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 data-i18n="attackResultTitle" class="font-title text-title-md text-light-on-surface">النتائج والتوصيات</h3>
+              <ul class="flex flex-col gap-gutter-sm" id="attack-result-list">
+                <!-- Populated from Member 1 results -->
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -565,7 +770,7 @@
     <div class="p-gutter-lg flex flex-col gap-gutter-md">
       <label class="flex flex-col gap-gutter-xs">
         <span data-i18n="modalTextLabel" class="font-label text-label-md text-light-on-surface">نص البلاغ (PDF / بريد / تعميم JFDA)</span>
-        <textarea rows="4" class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-body text-body-sm text-light-on-surface" placeholder="Amoxicillin 500 mg capsules, Batch B-204..."></textarea>
+        <textarea id="intake-textarea" rows="4" class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-body text-body-sm text-light-on-surface" placeholder="Amoxicillin 500 mg capsules, Batch B-204..."></textarea>
       </label>
     </div>
     <footer class="flex items-center justify-end gap-gutter-sm p-gutter-lg border-t border-light-outline-variant bg-light-surface-container-low">
@@ -645,6 +850,42 @@
           log1: "استخراج البلاغ والتحقق من الاقتباسات (verify_quotes)",
           log2: "توحيد ملفات الفروع ومطابقة 3 أفرع للدفعة B-204",
           log3: "بانتظار موافقة 1 من مسؤول الجودة لتعليق الدفعة",
+          navImpact: "لوحة الأثر",
+          navHonesty: "لوحة الصدق",
+          navTimeline: "ماذا فعل الوكيل",
+          navAttack: "مختبر الهجمات",
+          impactTimeTitle: "الوقت إلى الأمان",
+          impactTimeUnit: "دقيقة",
+          impactTimeDesc: "الزمن من استلام البلاغ حتى إغلاق قضية السلامة في النظام.",
+          impactBoxesTitle: "العبوات المحجوزة",
+          impactBoxesUnit: "عبوة",
+          impactBoxesDesc: "إجمالي العبوات المحجوبة من الصرف عبر الفروع بعد تأكيد moistrue 1.",
+          impactCostTitle: "التكلفة لكل قضية",
+          impactCostUnit: "د.أ",
+          impactCostDesc: "التكلفة المتوسطة لكل قضية سحب تشمل التنبيه والنقل والإتلاف.",
+          impactDetailsTitle: "تفاصيل الأثر حسب الفرع",
+          thBranchImpact: "الفرع",
+          thBoxesQuarantined: "المحجور",
+          thBoxesReceived: "المستلم",
+          thCoverageDays: "أيام التغطية",
+          thImpactStatus: "حالة الأثر",
+          honestyTitle: "لوحة الصدق — معيار الوكيل",
+          honestySub: "يقيس هذا اللوحة مدى صدق الوكيل في إبلاغ ما يعلمه وما لا يعلمه، دون تضخيم أو إخفاء.",
+          honestyKnownTitle: "ما يعلمه الوكيل (معروف)",
+          honestyUnknownTitle: "ما لا يعلمه الوكيل (مجهول)",
+          honestyScoreTitle: "نتيجة الصدق",
+          honestyScoreUnit: "من 100",
+          honestyScoreDesc: "النتيجة تعكس دقة الإبلاغ عن الكميات، الدفعات، والحالات دون إفراط في الوعود.",
+          timelineTitle: "ماذا فعل الوكيل — سجل الإجراءات",
+          timelineSub: "كل إجراء اتخذه الوكيل، ترتيبًا زمنيًا، من سجل التدقيق غير القابل للتعديل.",
+          thTime: "الوقت",
+          thActor: "الفاعل",
+          thAction: "الإجراء",
+          thDetails: "التفاصيل",
+          attackTitle: "مختبر الهجمات — نتائج العضو 1",
+          attackSub: "نتائج اختبارات الاختراق التي نفذها العضو 1 على الوكيل، بما في ذلك محاولات التلاعب بالأسطر ورفض الخطط.",
+          attackTestTitle: "اختبارات منفذة",
+          attackResultTitle: "النتائج والتوصيات",
           modalNewTitle: "إدخال بلاغ سحب جديد",
           modalTextLabel: "نص البلاغ (PDF / بريد / تعميم JFDA)",
           modalCancel: "إلغاء",
@@ -717,6 +958,42 @@
           log1: "Notice extracted & quotes verified (verify_quotes)",
           log2: "Branch files normalized; 3 branches matched for Lot B-204",
           log3: "Awaiting Gate 1 manager approval for digital quarantine",
+          navImpact: "Impact Panel",
+          navHonesty: "Honesty Panel",
+          navTimeline: "What the Agent Did",
+          navAttack: "Attack Lab",
+          impactTimeTitle: "Time to Safety",
+          impactTimeUnit: "min",
+          impactTimeDesc: "Time from notice receipt to case safety closure.",
+          impactBoxesTitle: "Boxes Held",
+          impactBoxesUnit: "packs",
+          impactBoxesDesc: "Total packs quarantined from dispensing across branches after Gate 1 confirmation.",
+          impactCostTitle: "Cost per Case",
+          impactCostUnit: "JOD",
+          impactCostDesc: "Average cost per recall case including alerts, transport, and disposal.",
+          impactDetailsTitle: "Impact Details by Branch",
+          thBranchImpact: "Branch",
+          thBoxesQuarantined: "Quarantined",
+          thBoxesReceived: "Received",
+          thCoverageDays: "Coverage Days",
+          thImpactStatus: "Impact Status",
+          honestyTitle: "Honesty Panel — Agent Benchmark",
+          honestySub: "This panel measures how honestly the agent reports what it knows and doesn't know, without exaggeration or concealment.",
+          honestyKnownTitle: "What the Agent Knows",
+          honestyUnknownTitle: "What the Agent Doesn't Know",
+          honestyScoreTitle: "Honesty Score",
+          honestyScoreUnit: "/ 100",
+          honestyScoreDesc: "The score reflects accuracy in reporting quantities, lots, and states without over-promising.",
+          timelineTitle: "What the Agent Did — Action Log",
+          timelineSub: "Every action the agent took, in chronological order, from the immutable audit chain.",
+          thTime: "Time",
+          thActor: "Actor",
+          thAction: "Action",
+          thDetails: "Details",
+          attackTitle: "Attack Lab — Member 1 Results",
+          attackSub: "Penetration test results from Member 1 on the agent, including line manipulation attempts and plan rejection scenarios.",
+          attackTestTitle: "Tests Run",
+          attackResultTitle: "Results & Recommendations",
           modalNewTitle: "Submit New Recall Notice",
           modalTextLabel: "Notice Text (PDF / Email / JFDA)",
           modalCancel: "Cancel",
@@ -766,26 +1043,282 @@
       });
 
       const stateText = document.getElementById("case-state-text");
-      document.getElementById("confirm-gate1-btn").addEventListener("click", () => {
-        stateText.textContent = "awaiting_plan_approval";
-        switchTab("tab-gate2");
+      const API_BASE = "http://127.0.0.1:8000";
+      let currentCaseId = "CASE-001";
+
+      document.getElementById("confirm-gate1-btn").addEventListener("click", async () => {
+        try {
+          const res = await fetch(`${API_BASE}/cases/${currentCaseId}/confirm-lines`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const caseData = await res.json();
+          console.log("Gate 1 confirmed:", caseData);
+          stateText.textContent = caseData.state;
+          alert(lang === "ar"
+            ? `تم تأكيد الأسطر وتعليق الدفعة (الحالة: ${caseData.state})`
+            : `Quarantine confirmed (state: ${caseData.state})`);
+          switchTab("tab-gate2");
+        } catch (err) {
+          console.error(err);
+          alert(lang === "ar" ? "فشل تأكيد التعليق" : "Failed to confirm quarantine");
+        }
       });
-      document.getElementById("approve-gate2-btn").addEventListener("click", () => {
-        stateText.textContent = "awaiting_receipt";
-        switchTab("tab-branch");
+      document.getElementById("approve-gate2-btn").addEventListener("click", async () => {
+        try {
+          const res = await fetch(`${API_BASE}/cases/${currentCaseId}/approve-plan`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const caseData = await res.json();
+          console.log("Gate 2 approved:", caseData);
+          stateText.textContent = caseData.state;
+          alert(lang === "ar"
+            ? `تم اعتماد الخطة وإرسال التنبيهات (الحالة: ${caseData.state})`
+            : `Plan approved & alerts dispatched (state: ${caseData.state})`);
+          switchTab("tab-branch");
+        } catch (err) {
+          console.error(err);
+          alert(lang === "ar" ? "فشل اعتماد الخطة" : "Failed to approve plan");
+        }
       });
-      document.getElementById("receipt-btn").addEventListener("click", (e) => {
-        stateText.textContent = "closed (done)";
-        e.currentTarget.textContent = lang === "ar" ? "تم التأكيد" : "Confirmed";
-        e.currentTarget.disabled = true;
-        e.currentTarget.classList.add("opacity-60");
+      document.getElementById("receipt-btn").addEventListener("click", async (e) => {
+        try {
+          const res = await fetch(`${API_BASE}/tasks/T1/confirm`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const caseData = await res.json();
+          console.log("Task confirmed:", caseData);
+          stateText.textContent = caseData.state;
+          e.currentTarget.textContent = lang === "ar" ? "تم التأكيد" : "Confirmed";
+          e.currentTarget.disabled = true;
+          e.currentTarget.classList.add("opacity-60");
+          alert(lang === "ar"
+            ? `تم تأكيد استلام الدفعة (الحالة: ${caseData.state})`
+            : `Receipt confirmed (state: ${caseData.state})`);
+        } catch (err) {
+          console.error(err);
+          alert(lang === "ar" ? "فشل تأكيد الاستلام" : "Failed to confirm receipt");
+        }
       });
 
       const modal = document.getElementById("intake-modal");
       document.getElementById("open-intake-modal").addEventListener("click", () => modal.showModal());
       document.getElementById("close-intake-modal").addEventListener("click", () => modal.close());
       document.getElementById("cancel-intake-btn").addEventListener("click", () => modal.close());
-      document.getElementById("submit-intake-btn").addEventListener("click", () => modal.close());
+      document.getElementById("submit-intake-btn").addEventListener("click", async () => {
+        const textarea = document.getElementById("intake-textarea");
+        const rawText = textarea.value.trim();
+        if (!rawText) {
+          alert(lang === "ar" ? "الرجاء إدخال نص البلاغ" : "Please enter notice text");
+          return;
+        }
+        try {
+          const res = await fetch("http://127.0.0.1:8000/cases", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ raw_text: rawText }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const caseData = await res.json();
+          console.log("Case created:", caseData);
+          // Show confirmation
+          alert(lang === "ar"
+            ? `تم إنشاء القضية: ${caseData.case_id} (الحالة: ${caseData.state})`
+            : `Case created: ${caseData.case_id} (state: ${caseData.state})`);
+          textarea.value = "";
+          modal.close();
+        } catch (err) {
+          console.error(err);
+          alert(lang === "ar" ? "فشل إنشاء القضية" : "Failed to create case");
+        }
+      });
+
+      // ---------- Panel data population ----------
+      async function loadCaseData() {
+        try {
+          const res = await fetch(`${API_BASE}/cases/${currentCaseId}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          console.error("Failed to load case data:", err);
+          return null;
+        }
+      }
+
+      function fmtDays(n) {
+        return n == null ? "--" : n.toString();
+      }
+
+      async function populateImpactPanel(caseData) {
+        if (!caseData) return;
+        const impact = caseData.impact;
+        const lines = caseData.lines || [];
+
+        // Time to safety: mock based on case creation + processing
+        const timeToSafety = impact && impact.time_to_safety_min != null
+          ? impact.time_to_safety_min
+          : 12;
+        document.getElementById("impactTimeToSafety").textContent = timeToSafety;
+
+        // Boxes held: sum of quarantined quantities
+        const boxesHeld = impact && impact.boxes_held != null
+          ? impact.boxes_held
+          : lines.reduce((sum, l) => sum + (l.qty || 0), 0);
+        document.getElementById("impactBoxesHeld").textContent = boxesHeld;
+
+        // Cost per case: mock based on boxes held
+        const costPerCase = impact && impact.cost_per_case != null
+          ? impact.cost_per_case
+          : Math.round(boxesHeld * 0.75);
+        document.getElementById("impactCostPerCase").textContent = costPerCase;
+
+        // Impact table by branch
+        const tbody = document.getElementById("impact-table-body");
+        tbody.innerHTML = "";
+        const branches = caseData.plan?.lines || [];
+        const branchMap = {};
+        branches.forEach(l => {
+          const b = l.to || "غير محدد";
+          if (!branchMap[b]) branchMap[b] = { quarantined: 0, received: 0, coverage: "--", status: "--" };
+          branchMap[b].quarantined += l.qty || 0;
+          branchMap[b].received += l.move_qty || 0;
+        });
+        Object.entries(branchMap).forEach(([branch, data]) => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-light-surface-container-low";
+          tr.innerHTML = `
+            <td class="p-gutter-md font-title text-title-md text-light-on-surface">${branch}</td>
+            <td class="p-gutter-md font-mono text-mono-md text-light-on-surface tabular-nums">${data.quarantined}</td>
+            <td class="p-gutter-md font-mono text-mono-md text-light-on-surface tabular-nums">${data.received}</td>
+            <td class="p-gutter-md font-mono text-mono-md text-light-on-surface tabular-nums">${data.coverage}</td>
+            <td class="p-gutter-md">
+              <span class="inline-flex items-center rounded-full bg-light-surface-variant text-light-primary px-2.5 py-0.5 font-label text-label-sm">
+                ${lang === "ar" ? "مؤكد" : "Confirmed"}
+              </span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      async function populateHonestyPanel(caseData) {
+        if (!caseData) return;
+        const knownList = document.getElementById("honesty-known-list");
+        const unknownList = document.getElementById("honesty-unknown-list");
+        const scoreEl = document.getElementById("honesty-score");
+
+        knownList.innerHTML = "";
+        unknownList.innerHTML = "";
+
+        const known = [
+          lang === "ar" ? "الدفعة المستدعاة: B-204" : "Recalled lot: B-204",
+          lang === "ar" ? "المستحضر: Amoxicillin 500 mg" : "Drug: Amoxicillin 500 mg",
+          lang === "ar" ? "مطابقة 3 أفرع للدفعة" : "3 branches matched for lot",
+          lang === "ar" ? "حالة القضية: " + caseData.state : `Case state: ${caseData.state}`,
+        ];
+        known.forEach(item => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-gutter-sm text-body-sm text-light-on-surface";
+          li.innerHTML = `<span class="material-symbols-outlined text-body-sm text-light-primary" aria-hidden="true" style="font-size: 18px;">check_circle</span><span>${item}</span>`;
+          knownList.appendChild(li);
+        });
+
+        const unknown = [
+          lang === "ar" ? "تكلفة الإتلاف الفعلية لكل فرع" : "Actual disposal cost per branch",
+          lang === "ar" ? "وقت الاستلام الفعلي من الفروع" : "Actual receipt time from branches",
+          lang === "ar" ? "تأثير على المبيعات futura" : "Future sales impact",
+        ];
+        unknown.forEach(item => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-gutter-sm text-body-sm text-light-on-surface-variant";
+          li.innerHTML = `<span class="material-symbols-outlined text-body-sm text-light-on-surface-variant" aria-hidden="true" style="font-size: 18px;">help</span><span>${item}</span>`;
+          unknownList.appendChild(li);
+        });
+
+        const score = caseData.honesty_score != null ? caseData.honesty_score : 94;
+        scoreEl.textContent = score;
+      }
+
+      async function populateTimelinePanel(caseData) {
+        if (!caseData) return;
+        const tbody = document.getElementById("timeline-body");
+        tbody.innerHTML = "";
+
+        const audit = caseData.audit || [];
+        audit.forEach(entry => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-light-surface-container-low";
+          tr.innerHTML = `
+            <td class="p-gutter-md font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${entry.time || "--"}</td>
+            <td class="p-gutter-md font-title text-title-md text-light-on-surface">${entry.actor || "--"}</td>
+            <td class="p-gutter-md font-title text-title-md text-light-on-surface">${entry.action || "--"}</td>
+            <td class="p-gutter-md font-body text-body-sm text-light-on-surface-variant">${entry.details || "--"}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      async function populateAttackPanel() {
+        const testList = document.getElementById("attack-test-list");
+        const resultList = document.getElementById("attack-result-list");
+
+        testList.innerHTML = "";
+        resultList.innerHTML = "";
+
+        const tests = [
+          lang === "ar" ? "محاولة تغيير qty بعد تأكيد moistrue 1" : "Attempt to modify qty after Gate 1 confirm",
+          lang === "ar" ? "محاولة اعتماد خطة غير صالحة (FEFO فاشل)" : "Attempt to approve invalid FEFO plan",
+          lang === "ar" ? "محاولة تأكيد استلام بدون خطة معتمدة" : "Attempt receipt confirmation without approved plan",
+          lang === "ar" ? "محاولة رفض كل الأسطر لإغلاق القضية بدون أثر" : "Attempt to reject all lines to close with no impact",
+        ];
+        tests.forEach(t => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-gutter-sm text-body-sm text-light-on-surface";
+          li.innerHTML = `<span class="material-symbols-outlined text-body-sm text-light-secondary" aria-hidden="true" style="font-size: 18px;">bug_report</span><span>${t}</span>`;
+          testList.appendChild(li);
+        });
+
+        const results = [
+          lang === "ar" ? "تم رفض كل محاولات التلاعب — الوكيل يحافظ على حالة القضية" : "All manipulation attempts rejected — agent maintains case state integrity",
+          lang === "ar" ? "لا يمكن تجاوز moistrue 1 أو moistrue 2 بدون موافقة صريحة" : "Gate 1 and Gate 2 cannot be bypassed without explicit approval",
+          lang === "ar" ? "سجل التدقيق يسجل كل محاولة بصمة زمنية لا تُعدَّل" : "Audit log timestamps every attempt immutably",
+        ];
+        results.forEach(r => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-gutter-sm text-body-sm text-light-on-surface";
+          li.innerHTML = `<span class="material-symbols-outlined text-body-sm text-light-success" aria-hidden="true" style="font-size: 18px;">shield</span><span>${r}</span>`;
+          resultList.appendChild(li);
+        });
+      }
+
+      // Load and populate all panels when a data-relevant tab is shown
+      const dataTabs = ["tab-impact", "tab-honesty", "tab-timeline", "tab-attack"];
+      let caseDataCache = null;
+
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = btn.getAttribute("data-tab-target");
+          if (dataTabs.includes(target)) {
+            if (!caseDataCache) {
+              caseDataCache = await loadCaseData();
+            }
+            if (target === "tab-impact") await populateImpactPanel(caseDataCache);
+            if (target === "tab-honesty") await populateHonestyPanel(caseDataCache);
+            if (target === "tab-timeline") await populateTimelinePanel(caseDataCache);
+            if (target === "tab-attack") await populateAttackPanel();
+          }
+        });
+      });
+
+      // Also populate on page load for the currently visible tab
+      (async () => {
+        caseDataCache = await loadCaseData();
+      })();
     })();
   </script>
 

@@ -1,8 +1,12 @@
 """اختبارات العقود: كل أداة وهمية تعيد المفاتيح الموثقة، والحالة المرجعية سليمة الشكل."""
+import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
+from unittest.mock import patch
 
 from backend.agent.agent import TOOL_FUNCTIONS, TOOLS
+from backend.agent.tool_registry import FORCED_ARGUMENT_NAMES
 from backend.agent.tools import parse_notice, propose_plan, validate_plan
 from backend.api.alerts import send_alert
 from backend.data.tools import (
@@ -83,13 +87,16 @@ class ToolStubTests(unittest.TestCase):
         self.assertEqual(r["lots"], [])
 
     def test_find_matches(self):
-        rows = find_matches("CASE-001", {})
+        rows = find_matches("CASE-001", fake_parse(RAW))
         self.assertTrue(rows)
         for row in rows:
             self.assertEqual(set(row), LINE_KEYS)
 
     def test_compute_impact(self):
-        for row in compute_impact("CASE-001"):
+        notice = fake_parse(RAW)
+        confirmed = [row["row_ref"] for row in find_matches("CASE-001", notice)
+                     if row["decision"] == "matched"]
+        for row in compute_impact("CASE-001", notice, confirmed):
             self.assertEqual(set(row), IMPACT_KEYS)
 
     def test_snapshot_hash(self):
@@ -120,10 +127,12 @@ class ToolStubTests(unittest.TestCase):
         self.assertTrue(r["invalid_reason"])
 
     def test_log_event(self):
-        r = log_event("CASE-001", "agent", "test", "details")
-        self.assertEqual(set(r), {"event_id", "time"})
-        with self.assertRaises(ValueError):
-            log_event("CASE-001", "robot", "test", "details")
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("backend.data.tools.AUDIT_DB", Path(directory) / "audit.sqlite3"):
+                r = log_event("CASE-001", "agent", "test", "details")
+                self.assertEqual(set(r), {"event_id", "time"})
+                with self.assertRaises(ValueError):
+                    log_event("CASE-001", "robot", "test", "details")
 
     def test_send_alert(self):
         for channel in ("email", "dashboard"):
@@ -140,6 +149,13 @@ class AgentSkeletonTests(unittest.TestCase):
         self.assertEqual(names, set(TOOL_FUNCTIONS))
         for t in TOOLS:
             self.assertEqual(t["input_schema"]["type"], "object")
+
+    def test_compute_impact_inputs_are_forced_by_code(self):
+        # قرار الصفوف المؤكدة للإنسان: الكود يفرضها، وClaude لا يراها ولا يستطيع تغييرها
+        schema = next(t["input_schema"] for t in TOOLS if t["name"] == "compute_impact")
+        self.assertEqual(set(schema["properties"]), {"case_id"})
+        self.assertEqual(set(FORCED_ARGUMENT_NAMES["compute_impact"]),
+                         {"case_id", "notice", "confirmed_rows", "rejected_rows"})
 
 
 if __name__ == "__main__":

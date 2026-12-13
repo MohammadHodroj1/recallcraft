@@ -203,7 +203,7 @@ class HumanFlowTests(AgentTestCase):
         run_until_wait(case, client)
         self.assertEqual(case["state"], "awaiting_confirmation")
 
-        row_refs = [line["row_ref"] for line in case["lines"]]
+        row_refs = [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"]
         confirm_lines(case, row_refs)
         self.assertEqual(case["state"], "planning")
 

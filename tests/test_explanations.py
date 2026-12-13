@@ -69,7 +69,7 @@ class PlanExplanationTests(AgentTestCase):
     def case_with_plan(self):
         case = new_case(RAW, as_of=AS_OF)
         run_until_wait(case, ScriptedClient(MATCHING_SCRIPT))
-        confirm_lines(case, [line["row_ref"] for line in case["lines"]])
+        confirm_lines(case, [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"])
         run_until_wait(case, ScriptedClient(PLANNING_SCRIPT))
         return case
 
@@ -136,7 +136,7 @@ class SummaryGuardTests(AgentTestCase):
     def test_summaries_stored_per_state(self):
         case = new_case(RAW, as_of=AS_OF)
         run_until_wait(case, ScriptedClient(MATCHING_SCRIPT))
-        confirm_lines(case, [line["row_ref"] for line in case["lines"]])
+        confirm_lines(case, [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"])
         run_until_wait(case, ScriptedClient(PLANNING_SCRIPT))
         self.assertEqual(case["summaries"], {"matching": SUMMARY, "planning": SUMMARY})
 

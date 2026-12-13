@@ -16,7 +16,8 @@ from backend.agent.agent import (
 from backend.agent.notice_parser import parse_notice
 from backend.agent.state_rules import WAITING_STATES
 from backend.api import alerts
-from backend.data.tools import FAKE_INVENTORY, get_events
+from backend.agent.attack_lab.inventory_edit import inventory_changed
+from backend.data.tools import get_events
 from tests.fake_claude import (
     FakeClient,
     ScriptedClient,
@@ -64,7 +65,7 @@ class ScenarioTestCase(AgentTestCase):
         case = new_case(RAW, as_of=AS_OF)
         run_until_wait(case, ScriptedClient(MATCHING_SCRIPT))
         self.assertEqual(case["state"], "awaiting_confirmation")
-        confirm_lines(case, [line["row_ref"] for line in case["lines"]])
+        confirm_lines(case, [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"])
         run_until_wait(case, ScriptedClient(planning_script()))
         self.assertEqual(case["state"], "awaiting_plan_approval")
         return case
@@ -113,9 +114,7 @@ class BackTransitionTests(ScenarioTestCase):
         self.assertEqual(case["state"], "executing")
         self.assertTrue(case["approved_hash"])
 
-        warehouse_b311 = next(row for row in FAKE_INVENTORY
-                              if row["site"] == "Warehouse" and row["lot"] == "B311")
-        with patch.dict(warehouse_b311, {"qty": warehouse_b311["qty"] - 30}):
+        with inventory_changed("Warehouse", "B311", -30):
             client = ScriptedClient([])
             run_step(case, client)
             self.assertEqual(client.calls, [])  # لا Claude في executing عند تغير المخزون

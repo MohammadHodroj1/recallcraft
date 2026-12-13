@@ -1,0 +1,6 @@
+site,product,strength,form,lot,qty,expiry,daily_demand,dispensed_before_stop
+Branch B,Amoxicillin,500 mg,Capsules,B204,70,2027-03,10,0
+Branch B,Amoxicillin,500 mg,Capsules,B311,20,2027-09,10,0
+Branch B,Paracetamol,500 mg,Tablets,P100,50,2028-06,9,5
+Branch B,Paracetamol,500 mg,Tablets,P200,30,2028-11,9,0
+Branch B,Ibuprofen,400 mg,Tablets,I102,40,2028-01,4,1

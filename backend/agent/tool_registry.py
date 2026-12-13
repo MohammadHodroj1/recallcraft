@@ -105,7 +105,7 @@ FORCED_ARGUMENT_NAMES = {
     "lookup_drug_identity": ["case_id", "notice"],
     "search_fda_recalls": ["case_id", "notice", "drug_identity"],
     "check_notice_links": ["case_id", "raw_text"],
-    "compute_impact": ["case_id"],
+    "compute_impact": ["case_id", "notice", "confirmed_rows", "rejected_rows"],
     "inventory_snapshot_hash": ["case_id"],
     "propose_plan": ["case_id", "constraints", "notice", "suspended", "today"],
     "validate_plan": ["plan", "notice", "constraints", "suspended", "today"],
@@ -159,6 +159,13 @@ def list_suspended_rows(case: dict) -> list:
             if line.get("row_ref") in confirmed]
 
 
+def list_rejected_rows(case: dict) -> list:
+    """صفوف review التي لم يؤكدها المسؤول بالموافقة 1: قراره أنها غير متأثرة (يشترطها compute_impact)."""
+    confirmed = set(case.get("confirmed_rows", []))
+    return [line["row_ref"] for line in case.get("lines", [])
+            if line.get("decision") == "review" and line.get("row_ref") not in confirmed]
+
+
 def read_case_date(case: dict) -> date:
     """تاريخ الحساب: as_of إن وُجد (ISO) وإلا اليوم."""
     return date.fromisoformat(case["as_of"]) if case.get("as_of") else date.today()
@@ -169,7 +176,9 @@ def build_forced_arguments(case: dict, tool_name: str, client) -> dict:
     values = {"case_id": case["case_id"], "raw_text": case["raw_text"], "notice": case["notice"],
               "constraints": case["constraints"], "plan": case["plan"], "client": client,
               "drug_identity": case.get("drug_identity"),
-              "impact": case.get("impact", []), "uncovered": case.get("uncovered", [])}
+              "impact": case.get("impact", []), "uncovered": case.get("uncovered", []),
+              "confirmed_rows": list(case.get("confirmed_rows", [])),
+              "rejected_rows": list_rejected_rows(case)}
     names = FORCED_ARGUMENT_NAMES.get(tool_name, [])
     forced = {name: values[name] for name in names if name in values}
     if "suspended" in names:
