@@ -3,6 +3,7 @@
 .venv/
 __pycache__/
 *.pyc
+backend/data/audit.sqlite3*
 # ملفات المقترح وبناؤه، ليست جزءاً من الكود
 output/
 tmp/

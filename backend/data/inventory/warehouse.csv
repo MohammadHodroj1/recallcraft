@@ -1,0 +1,6 @@
+site,product,strength,form,lot,qty,expiry,daily_demand,dispensed_before_stop
+Warehouse,Amoxicillin,500 mg,Capsules,B204,60,2027-03,0,0
+Warehouse,Amoxicillin,500 mg,Capsules,B311,120,2027-09,0,0
+Warehouse,Paracetamol,500 mg,Tablets,P100,100,2028-06,0,0
+Warehouse,Paracetamol,500 mg,Tablets,P200,200,2028-11,0,0
+Warehouse,Ibuprofen,200 mg,Tablets,I101,100,2027-12,0,0

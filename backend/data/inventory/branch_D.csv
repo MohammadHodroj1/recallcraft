@@ -1,0 +1,4 @@
+site,product,strength,form,lot,qty,expiry,daily_demand,dispensed_before_stop
+Branch D,Paracetamol,500 mg,Tablets,P1O0,18,2028-06,6,2
+Branch D,Paracetamol,500 mg,Tablets,P200,42,2028-11,6,0
+Branch D,Ibuprofen,200 mg,Tablets,I101,20,2027-12,2,1

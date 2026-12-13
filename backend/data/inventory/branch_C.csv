@@ -1,0 +1,5 @@
+site,product,strength,form,lot,qty,expiry,daily_demand,dispensed_before_stop
+Branch C,Amoxicillin,250 mg,Syrup,B204,30,2027-03,0,0
+Branch C,Amoxicillin,500 mg,Capsules,B311,50,2027-09,6,0
+Branch C,Paracetamol,500 mg,Tablets,P200,75,2028-11,7,0
+Branch C,Ibuprofen,200 mg,Tablets,I101,24,2027-12,3,4
