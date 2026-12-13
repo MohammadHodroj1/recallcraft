@@ -12,7 +12,7 @@ from backend.agent.plan_builder import (
     collect_daily_demand,
     mark_suspended_rows,
 )
-from backend.agent.tool_registry import list_suspended_rows
+from backend.agent.tool_registry import list_suspended_rows, planning_notice
 
 
 def is_check_ok(line: dict, check_name: str) -> bool:
@@ -109,7 +109,8 @@ def build_matching_explanations(case: dict) -> dict:
 def build_plan_explanations(case: dict, rows: list, today: date) -> dict:
     """شرح الخطة: جملة لكل سطر مفتاحها line_id، وجمل المواقع غير المغطاة."""
     suspended = list_suspended_rows(case)
-    explanations = {"lines": {line["line_id"]: explain_plan_line(line, rows, case["notice"], today,
+    notice = planning_notice(case)
+    explanations = {"lines": {line["line_id"]: explain_plan_line(line, rows, notice, today,
                                                                  suspended, case["plan"])
                               for line in case["plan"]},
                     "uncovered": explain_uncovered(case.get("uncovered", []))}

@@ -75,12 +75,12 @@ def check_known_sites(line: dict, context: dict) -> str | None:
 
 
 def check_source_holds_lot(line: dict, context: dict) -> str | None:
-    """المصدر يحمل الدفعة فعلاً بكمية لا تقل عن كمية السطر."""
+    """يجب أن تغطّي الدفعة مجموع التحويلات منها في الموقع نفسه."""
     lot_rows = find_lot_rows(context["rows"], line["from"], line.get("lot"), context["notice"])
     if not lot_rows:
         return f"الدفعة {line.get('lot')} للمستحضر نفسه غير موجودة في {line['from']}"
     held = sum(row["qty"] for row in lot_rows)
-    if held < line["qty"]:
+    if held < sum_planned_quantity(context["plan"], line["from"], line["lot"]):
         return f"{line['from']} يحمل {held} فقط من الدفعة {line['lot']}"
     return None
 

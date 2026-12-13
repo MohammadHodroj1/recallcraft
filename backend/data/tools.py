@@ -34,14 +34,18 @@ def _normalize_lot(value: str) -> str:
 
 
 def _canonical(value: str) -> str:
-    """للمقارنة فقط: NFKC، أرقام ASCII، كلمات عربية شائعة بالإنجليزية، بلا مسافات أو نقاط، بلا s أخيرة."""
+    """يوحّد كتابة الأرقام والوحدات والاختصارات مع الحفاظ على قيمة التركيز."""
     text = unicodedata.normalize("NFKC", value or "").casefold()
     text = "".join(str(unicodedata.digit(ch)) if ch.isdigit() else ch for ch in text)
+    text = text.replace("٫", ".")
+    text = re.sub(r"\d+\.\d+", lambda m: m.group().rstrip("0").rstrip("."), text)
+    text = re.sub(r"(?<=[a-z])\.", "", text)
     for arabic, english in ARABIC_TERMS.items():
         text = text.replace(arabic, english)
     text = re.sub(r"\bcaps?\b", "capsule", text)  # اختصارات شائعة: caps و tabs
     text = re.sub(r"\btabs?\b", "tablet", text)
-    return re.sub(r"[\s.]+", "", text).removesuffix("s")
+    # لا نحذف حرفاً من اسم المستحضر عند توحيد جمع الشكل الصيدلاني.
+    return re.sub(r"(capsule|tablet)s$", r"\1", re.sub(r"\s+", "", text))
 
 
 def _has_arabic(value: str) -> bool:
@@ -85,19 +89,27 @@ def find_matches(case_id: str, notice: dict) -> list:
                         alternatives.append(_normalize_text(
                             f"{row['product']} {row['strength']} {row['form']}"))
                     canonical = [_canonical(item) for item in alternatives]
+                    normalized = _canonical(expected)
+                    # جرّب الاسم الكامل مع التركيز والشكل قبل الاسم وحده.
+                    contained = next((item for item in reversed(canonical) if item and item in normalized), None)
                     if not expected or not actual:
                         ok, detail = None, f"بيانات {name} ناقصة وتحتاج مراجعة"
-                    elif expected in alternatives or _canonical(expected) in canonical:
+                    elif expected in alternatives or normalized in canonical:
                         ok, detail = True, f"{name}: {row[name]} مطابق للبلاغ"
-                    elif name != "strength" and any(
-                            item and item in _canonical(expected) for item in canonical):
-                        # بلاغ يكتب الاسمين معاً (أموكسيسيلين Amoxicillin): المخزون موجود فيه. التركيز مستثنى (500 داخل 1500)
-                        ok, detail = True, f"{name}: {row[name]} موجود في نص البلاغ ({notice[name]})"
-                    elif _has_arabic(_canonical(expected)) and not _has_arabic(row[name]):
+                    elif name != "strength" and contained:
+                        remainder = normalized.replace(contained, "", 1)
+                        # تركيز الصف وشكله داخل الاسم (Amoxicillin 500 mg) ليسا كلمات إضافية
+                        for extra in (_canonical(row["strength"] or ""), _canonical(row["form"] or "")):
+                            remainder = remainder.replace(extra, "", 1) if extra else remainder
+                        if name == "product" and any("LATIN" in unicodedata.name(ch, "") for ch in remainder):
+                            ok, detail = None, f"الاسم يحتوي كلمات إضافية بجانب {row[name]}، يحتاج مراجعة"
+                        else:
+                            ok, detail = True, f"{name}: {row[name]} موجود في نص البلاغ ({notice[name]})"
+                    elif _has_arabic(normalized) and not _has_arabic(row[name]):
                         # عربي لم يُترجم آلياً مقابل إنجليزي: لا نحكم، الإنسان يقرر
                         ok, detail = None, f"{name}: البلاغ بالعربية ({notice[name]}) والمخزون {row[name]}، يحتاج مراجعة"
                     elif name == "product" and max(
-                            SequenceMatcher(None, _canonical(expected), item).ratio()
+                            SequenceMatcher(None, normalized, item).ratio()
                             for item in canonical) >= NEAR_SPELLING_RATIO:
                         # الاسم فقط: التركيز القريب كتابةً (100 و1000) جرعة مختلفة
                         ok, detail = None, f"{name}: {row[name]} قريب من {notice[name]} (اختلاف كتابة)، يحتاج مراجعة"

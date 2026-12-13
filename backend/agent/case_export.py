@@ -231,7 +231,8 @@ def build_external_checks_section(case: dict) -> dict:
 
 def build_approval_1_section(case: dict) -> dict:
     """الموافقة 1: من أكد أي أسطر ومتى (من سلسلة التدقيق)، والأسطر المستبعدة."""
-    entries = chain_entries(case, "transition", "awaiting_confirmation -> ")
+    entries = [entry for entry in chain_entries(case, "transition", "awaiting_confirmation -> ")
+               if "-> needs_clarification" not in entry["details"]]
     confirmed = case.get("confirmed_rows") or []
     fields = []
     for entry in entries:

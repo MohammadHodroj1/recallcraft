@@ -5,10 +5,10 @@ from backend.agent.notice_parser import normalize_lot
 TRANSITIONS = {
     "matching": ["awaiting_confirmation", "needs_clarification"],
     "needs_clarification": ["matching"],
-    "awaiting_confirmation": ["planning", "closed"],  # closed هنا = no_impact
+    "awaiting_confirmation": ["planning", "needs_clarification", "closed"],  # closed هنا = no_impact
     "planning": ["awaiting_plan_approval"],
     # planning عند رفض سطر، closed عند خطة فارغة (no_transfer)
-    "awaiting_plan_approval": ["executing", "planning", "closed"],
+    "awaiting_plan_approval": ["executing", "planning", "needs_clarification", "closed"],
     "executing": ["awaiting_receipt", "planning"],  # planning إن تغيرت بصمة المخزون
     "awaiting_receipt": ["closed"],  # closed هنا = done
     "closed": [],

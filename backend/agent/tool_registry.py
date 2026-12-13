@@ -152,6 +152,13 @@ def filter_agent_arguments(case: dict, tool_name: str, tool_input: dict) -> dict
     return {name: value for name, value in tool_input.items() if name in properties}
 
 
+def planning_notice(case: dict) -> dict:
+    """نستخدم هوية المخزون المؤكدة مع دفعات البلاغ، ونترك الأصل واقتباساته دون تغيير."""
+    notice = case["notice"]
+    identity = case.get("confirmed_identity")
+    return {**notice, **identity} if notice and identity else notice
+
+
 def list_suspended_rows(case: dict) -> list:
     """أسطر الموافقة 1 المؤكدة كـ [{site, lot}] ليعدها الكود معلقة."""
     confirmed = set(case["confirmed_rows"])
@@ -181,6 +188,13 @@ def build_forced_arguments(case: dict, tool_name: str, client) -> dict:
               "rejected_rows": list_rejected_rows(case)}
     names = FORCED_ARGUMENT_NAMES.get(tool_name, [])
     forced = {name: values[name] for name in names if name in values}
+    if "notice" in names and tool_name in ALLOWED_TOOLS_BY_STATE["planning"]:
+        forced["notice"] = planning_notice(case)
+        if forced.get("rejected_rows") and forced["notice"] != case["notice"]:
+            # قد تصبح صفوف مراجعة الاسم مطابقة بعد تحديد الهوية. نبقي فقط ما لا يزال ملتبساً.
+            rows = data_tools.find_matches(case["case_id"], forced["notice"])
+            pending = {row["row_ref"] for row in rows if row["decision"] == "review"}
+            forced["rejected_rows"] = [ref for ref in forced["rejected_rows"] if ref in pending]
     if "suspended" in names:
         forced["suspended"] = list_suspended_rows(case)
     if "today" in names:

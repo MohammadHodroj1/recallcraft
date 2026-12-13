@@ -8,6 +8,8 @@ from backend.agent.case_lifecycle import (
 )
 from backend.agent.plan_builder import CONSTRAINT_TYPES, MAX_QTY
 
+IDENTITY_FIELDS = ("product", "strength", "form")
+
 
 def require_state(case: dict, expected_state: str) -> None:
     """يمنع الإجراء إن لم تكن القضية في الحالة المتوقعة."""
@@ -22,21 +24,43 @@ def clarify(case: dict, extra_text: str) -> dict:
         raise ValueError("extra_text must be a non-empty string")
     case["raw_text"] += "\n\n" + extra_text
     case["notice"] = None
+    case["lines"] = []
+    case.pop("confirmed_identity", None)
     apply_transition(case, "matching", "user", "clarification added to the notice")
+    return case
+
+
+def _request_identity(case: dict) -> dict:
+    case["confirmed_rows"] = []
+    case.pop("confirmed_identity", None)
+    message = "لم تتحدد هوية واحدة من الصفوف المختارة. وضّح اسم المستحضر وتركيزه وشكله الصيدلاني."
+    case.setdefault("summaries", {})["matching"] = message
+    apply_transition(case, "needs_clarification", "user", message)
     return case
 
 
 def confirm_lines(case: dict, row_refs: list) -> dict:
     """الموافقة 1: أسطر مؤكدة تفتح التخطيط، وبلا أسطر تُغلق القضية no_impact."""
     require_state(case, "awaiting_confirmation")
-    known_refs = {line.get("row_ref") for line in case["lines"]}
-    unknown_refs = [ref for ref in row_refs if ref not in known_refs]
+    by_ref = {line["row_ref"]: line for line in case["lines"] if line.get("row_ref")}
+    unknown_refs = [ref for ref in row_refs if ref not in by_ref]
     if unknown_refs:
         raise ValueError(f"unknown row_ref: {unknown_refs}")
     if not row_refs:
         case["close_reason"] = "no_impact"
         apply_transition(case, "closed", "user", "no affected rows confirmed")
         return case
+    selected = [by_ref[ref] for ref in row_refs]
+    if any(row.get("decision") == "excluded" for row in selected):
+        raise ValueError("excluded rows cannot be confirmed")
+    identities = {tuple((row.get(key) or "").strip() for key in IDENTITY_FIELDS) for row in selected}
+    if len(identities) != 1:
+        return _request_identity(case)
+    identity = identities.pop()
+    if all(identity):
+        case["confirmed_identity"] = dict(zip(IDENTITY_FIELDS, identity))
+    elif case.get("notice") is not None:
+        return _request_identity(case)
     case["confirmed_rows"] = list(row_refs)
     apply_transition(case, "planning", "user", f"confirmed rows: {row_refs}")
     return case
@@ -46,6 +70,9 @@ def approve_plan(case: dict) -> dict:
     """الموافقة 2: خطة فارغة تُغلق no_transfer، وإلا نربط الموافقة ببصمة المخزون المفحوصة."""
     require_state(case, "awaiting_plan_approval")
     if not case["plan"]:
+        identity = case.get("confirmed_identity") if case.get("confirmed_rows") else case.get("notice")
+        if not identity or not all(identity.get(key) for key in IDENTITY_FIELDS):
+            return _request_identity(case)
         case["close_reason"] = "no_transfer"
         apply_transition(case, "closed", "user", "empty plan approved, nothing to transfer")
         return case
