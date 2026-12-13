@@ -548,5 +548,14 @@ class CaseStoreTests(AgentTestCase):
                          {first["case_id"], second["case_id"]})
 
 
+
+class ToolCallLogTests(unittest.TestCase):
+    def test_forced_arguments_are_not_logged_as_claude_values(self):
+        from types import SimpleNamespace
+        from backend.agent.agent_loop import describe_tool_request
+        request = SimpleNamespace(name="compute_impact", input={"case_id": "CASE-001"})
+        self.assertEqual(describe_tool_request(request), 'compute_impact {"case_id": "[set by code]"}')
+
+
 if __name__ == "__main__":
     unittest.main()

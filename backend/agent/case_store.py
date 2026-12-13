@@ -1,6 +1,7 @@
 """حفظ القضايا: ملف JSON واحد لكل قضية في مجلد (RECALLCRAFT_CASES_DIR أو runtime/cases)."""
 import json
 import os
+import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -22,8 +23,19 @@ def _path(case_id: str) -> Path:
 
 
 def save_case(case: dict) -> None:
-    with open(_path(case["case_id"]), "w", encoding="utf-8") as f:
+    # كتابة ذرية: ملف مؤقت ثم استبدال، فالقارئ لا يرى ملفاً نصف مكتوب
+    path = _path(case["case_id"])
+    temp_path = path.with_suffix(".json.tmp")
+    with open(temp_path, "w", encoding="utf-8") as f:
         json.dump(case, f, ensure_ascii=False, indent=2)
+    for attempt in range(10):
+        try:
+            os.replace(temp_path, path)
+            return
+        except PermissionError:  # ويندوز: قارئ يفتح الملف لحظتها، ننتظر قليلاً
+            if attempt == 9:
+                raise
+            time.sleep(0.05)
 
 
 def load_case(case_id: str) -> dict:

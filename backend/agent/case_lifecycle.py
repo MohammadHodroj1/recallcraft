@@ -17,7 +17,7 @@ def new_case(raw_text: str, case_id: str = None, as_of: str = None) -> dict:
     case = {
         "case_id": case_id or f"CASE-{uuid.uuid4().hex[:6]}",
         "state": "matching", "raw_text": raw_text, "notice": None, "drug_identity": None, "fda_check": None, "link_check": None, "audit_chain": [], "lines": [], "impact": [],
-        "plan": [], "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
+        "plan": [], "plan_revision": 0, "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
         "validated_hash": None, "approved_hash": None, "confirmed_rows": [], "received_sites": [],
         "alerts": [], "alerts_history": [], "as_of": as_of, "explanations": {}, "summaries": {}, "phone_approval": None,
         "close_reason": None, "error": None, "usage": build_empty_usage(),

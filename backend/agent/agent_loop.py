@@ -21,6 +21,7 @@ from backend.agent.state_rules import (
     check_transition_allowed,
 )
 from backend.agent.tool_registry import (
+    FORCED_ARGUMENT_NAMES,
     build_forced_arguments,
     call_tool,
     filter_agent_arguments,
@@ -87,6 +88,7 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
         case["impact"] = result
     elif tool_name == "propose_plan":
         case["plan"], case["uncovered"], case["validation"] = result["lines"], result["uncovered"], []
+        case["plan_revision"] = case.get("plan_revision", 0) + 1  # الموافقة تربط برقم النسخة
         case["validated_hash"] = None  # خطة جديدة تحتاج فحصاً جديداً
         case["plan_review"] = None  # ومراجعة جديدة
         if result["uncovered"]:
@@ -176,9 +178,16 @@ def finish_state_step(case: dict, request, tools_called: set) -> tuple:
     return "ok", False
 
 
+def describe_tool_request(request) -> str:
+    """نص سجل طلب الأداة: ما طلبه Claude، والوسائط التي يفرضها الكود تظهر [set by code] لا قيمة Claude."""
+    forced = set(FORCED_ARGUMENT_NAMES.get(request.name, []))
+    shown = {name: "[set by code]" if name in forced else value for name, value in request.input.items()}
+    return f"{request.name} {json.dumps(shown, ensure_ascii=False, default=str)}"
+
+
 def handle_tool_request(case: dict, request, client, tools_called: set) -> tuple:
     """يوجه طلب أداة واحد: finish_step أو أداة مرفوضة أو أداة منفذة. يعيد (نص, is_error)."""
-    log_case_event(case, "agent", "tool_call", f"{request.name} {json.dumps(request.input, ensure_ascii=False, default=str)}")
+    log_case_event(case, "agent", "tool_call", describe_tool_request(request))
     if request.name == "finish_step":
         return finish_state_step(case, request, tools_called)
     allowed, reason = check_tool_allowed(case["state"], request.name)
