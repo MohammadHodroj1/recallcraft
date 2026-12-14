@@ -192,6 +192,24 @@ def find_eligible_sources(rows: list, notice: dict, constraints: list, today: da
     return sources
 
 
+def describe_sources(rows: list, notice: dict, today: date) -> list:
+    """ما يملكه كل موقع غير محتاج من المستحضر الصالح، وما يجب أن يبقى عنده، وما يمكن نقله.
+
+    للشاشة فقط: يشرح للصيدلي لماذا كمية السطر بهذا الحجم. لا يغير التوزيع.
+    """
+    totals = calculate_usable_quantities(rows, notice, today)
+    demand = collect_daily_demand(rows, notice)
+    sites_in_need = {need["site"] for need in find_sites_in_need(rows, notice, today)}
+    sources = []
+    for site, total in sorted(totals.items()):
+        if site in sites_in_need:
+            continue
+        keep = total - calculate_site_surplus(site, total, demand.get(site, 0))
+        sources.append({"site": site, "stock": total, "keep": round(keep, 1),
+                        "movable": max(0, int(total - keep) // PACK_SIZE * PACK_SIZE)})
+    return sources
+
+
 def sort_sources_fefo(sources: list) -> list:
     """الأقدم صلاحية أولاً، وعند التعادل المستودع ثم الفائض الأكبر."""
     return sorted(sources, key=lambda source: (parse_expiry(source["expiry"]),
@@ -235,7 +253,9 @@ def allocate_transfers(needs: list, sources: list, quantity_cap: float = float("
 
 def build_plan(rows: list, notice: dict, constraints: list, today: date,
                suspended: list = None) -> dict:
-    """الخطة الكاملة: {"lines": [...], "uncovered": [{site, missing_qty}]}.
+    """الخطة الكاملة: {"lines": [...], "uncovered": [{site, missing_qty}], "sources": [...]}.
+
+    sources: مخزون كل مصدر وحدّه الأدنى وما يمكن نقله (لشرح الكميات للصيدلي).
 
     suspended: [{site, lot}] أسطر أكدها الإنسان فتعد معلقة كالدفعات المسحوبة.
     """
@@ -244,4 +264,5 @@ def build_plan(rows: list, notice: dict, constraints: list, today: date,
     sources = sort_sources_fefo(find_eligible_sources(rows, notice, constraints, today))
     lines, uncovered = allocate_transfers(needs, sources, find_quantity_cap(constraints))
     numbered = [{"line_id": f"L{number}", **line} for number, line in enumerate(lines, start=1)]
-    return {"lines": numbered, "uncovered": uncovered}
+    return {"lines": numbered, "uncovered": uncovered,
+            "sources": describe_sources(rows, notice, today)}

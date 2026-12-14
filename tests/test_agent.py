@@ -241,6 +241,24 @@ class HumanFlowTests(AgentTestCase):
         self.assertEqual(case["constraints"], [constraint])
         self.assertIsNone(case["snapshot_hash"])
 
+    def test_remove_constraint_replans_without_it(self):
+        # سقف 20 ثم سقف 50: الأصغر يحكم. إزالة سقف 20 هي طريق رفع الكمية.
+        from backend.agent.human_actions import remove_constraint
+        small = {"type": "max_qty", "value": 20, "note": ""}
+        big = {"type": "max_qty", "value": 50, "note": ""}
+        case = self.case_in_state("awaiting_plan_approval", plan=[{"line_id": "L1", "to": "Branch B"}],
+                                  constraints=[small, big])
+        remove_constraint(case, 0)
+        self.assertEqual(case["state"], "planning")
+        self.assertEqual(case["constraints"], [big])
+        for bad in (5, -1, True, "0"):
+            with self.subTest(bad=bad):
+                other = self.case_in_state("awaiting_plan_approval", constraints=[big])
+                with self.assertRaises(ValueError):
+                    remove_constraint(other, bad)
+        with self.assertRaises(ValueError):
+            remove_constraint(self.case_in_state("planning", constraints=[big]), 0)
+
     def test_uncovered_stored_and_logged_after_propose_plan(self):
         constraint = {"type": "exclude_source", "value": "Warehouse"}
         case = self.case_in_state("planning", notice=PLAN_NOTICE, constraints=[constraint])

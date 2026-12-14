@@ -139,6 +139,11 @@ class RejectBody(BaseModel):
     plan_revision: int
 
 
+class RemoveConstraintBody(BaseModel):
+    index: int
+    plan_revision: int
+
+
 class ReceiptBody(BaseModel):
     site: str
 
@@ -189,6 +194,16 @@ def reject(case_id: str, body: RejectBody):
         if body.plan_revision != case.get("plan_revision"):
             raise ValueError("plan changed since you reviewed it, reload and review again")
         human_actions.reject_line(case, body.line_id, body.constraint)
+    return _act(case_id, action)
+
+
+@app.post("/api/cases/{case_id}/constraints/remove", status_code=202)
+def remove_constraint(case_id: str, body: RemoveConstraintBody):
+    def action(case):
+        # الحذف مبني على ما رآه الصيدلي في نسخة الخطة هذه
+        if body.plan_revision != case.get("plan_revision"):
+            raise ValueError("plan changed since you reviewed it, reload and review again")
+        human_actions.remove_constraint(case, body.index)
     return _act(case_id, action)
 
 

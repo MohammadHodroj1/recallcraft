@@ -109,7 +109,9 @@ class ToolStubTests(unittest.TestCase):
         notice = {"product": "Amoxicillin", "strength": "500 mg", "form": "Capsules",
                   "lots_normalized": ["B204"]}
         result = propose_plan("CASE-001", [], notice=notice, today=date(2026, 12, 5))
-        self.assertEqual(set(result), {"lines", "uncovered"})
+        self.assertEqual(set(result), {"lines", "uncovered", "sources"})
+        for source in result["sources"]:
+            self.assertEqual(set(source), {"site", "stock", "keep", "movable"})
         plan = result["lines"]
         self.assertTrue(plan)
         for line in plan:

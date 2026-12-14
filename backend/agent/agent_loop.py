@@ -91,6 +91,7 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
         case["impact"] = result
     elif tool_name == "propose_plan":
         case["plan"], case["uncovered"], case["validation"] = result["lines"], result["uncovered"], []
+        case["plan_sources"] = result.get("sources", [])  # للشاشة: لماذا الكمية بهذا الحجم
         case["plan_revision"] = case.get("plan_revision", 0) + 1  # الموافقة تربط برقم النسخة
         case["validated_hash"] = None  # خطة جديدة تحتاج فحصاً جديداً
         case["plan_review"] = None  # ومراجعة جديدة

@@ -36,6 +36,15 @@ class ReferenceCaseTests(unittest.TestCase):
         self.assertEqual(plan["uncovered"], [])
         self.assertIn("Branch A", plan["lines"][0]["reason"])
 
+    def test_sources_explain_the_reference_quantities(self):
+        # المستودع: 120 صالحة، يبقى 20 احتياطاً، فأقصى نقل 100. الخطة تأخذ 90 فقط.
+        plan = build_plan(get_inventory_rows(), NOTICE, [], TODAY)
+        by_site = {source["site"]: source for source in plan["sources"]}
+        self.assertEqual(by_site["Warehouse"], {"site": "Warehouse", "stock": 120, "keep": 20, "movable": 100})
+        self.assertNotIn("Branch A", by_site)  # الفرع المحتاج لا يكون مصدراً
+        self.assertLessEqual(sum(l["qty"] for l in plan["lines"] if l["from"] == "Warehouse"),
+                             by_site["Warehouse"]["movable"])
+
     def test_needs_sorted_most_urgent_first(self):
         needs = find_sites_in_need(get_inventory_rows(), NOTICE, TODAY)
         self.assertEqual([need["site"] for need in needs], ["Branch A", "Branch B"])
@@ -136,7 +145,7 @@ class CoverageTests(unittest.TestCase):
     def test_no_needs_gives_empty_plan(self):
         rows = [make_row("Branch A", "X1", 100, demand=8), make_row("Warehouse", "W1", 100)]
         plan = build_plan(rows, NOTICE, [], TODAY)
-        self.assertEqual(plan, {"lines": [], "uncovered": []})
+        self.assertEqual((plan["lines"], plan["uncovered"]), ([], []))
 
 
 class ProductMatchingTests(unittest.TestCase):

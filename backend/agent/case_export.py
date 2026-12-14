@@ -23,7 +23,7 @@ NOTICE_FIELDS = ["product", "strength", "form", "manufacturer", "lots", "expiry"
                  "reason"]
 MATCHING_COLUMNS = ["site", "lot", "qty", "decision"]
 PLAN_COLUMNS = ["line_id", "from", "to", "lot", "expiry", "qty"]
-ALERT_COLUMNS = ["site", "channel", "subject"]  # بلا "to": لا نكشف عناوين البريد
+ALERT_COLUMNS = ["site", "channel", "status", "subject"]  # بلا "to": لا نكشف عناوين البريد
 EVENT_COLUMNS = ["time", "actor", "action", "details"]
 PDF_TITLE = "RecallCraft \u2014 Case closure report"
 QUOTE_COLUMNS = ["field", "value", "quote"]
@@ -118,8 +118,11 @@ def build_approval_section(case: dict) -> dict:
 
 def build_summaries_section(case: dict) -> dict:
     summaries = case.get("summaries", {})
-    return make_section("summaries", "Summaries",
-                        paragraphs=[f"{name}: {to_text(text)}" for name, text in summaries.items()])
+    notes = [f"{name}: {to_text(text)}" for name, text in summaries.items()]
+    if notes:  # الملخص نص كتبه النموذج وقتها؛ الحالة الفعلية في الجداول
+        notes.append("Note: these summaries are the model's own words at the time. "
+                     "The actual delivery state of each alert is the Status column in Alerts.")
+    return make_section("summaries", "Summaries", paragraphs=notes)
 
 
 def build_events_section(case: dict) -> dict:
@@ -373,102 +376,389 @@ def find_arabic_font() -> str:
     raise RuntimeError(f"No Arabic-capable font found; set {FONT_ENV_NAME} to a .ttf file path")
 
 
+def find_bold_font(regular: str) -> str | None:
+    """النسخة العريضة من نفس الخط إن وُجدت بجانبه (arial -> arialbd ...)، وإلا None."""
+    path = Path(regular)
+    stem = path.stem
+    for name in (stem + "bd", stem + "b", stem + "-Bold", stem.replace("-Regular", "-Bold"), stem + " Bold"):
+        candidate = path.with_name(name + path.suffix)
+        if name != stem and candidate.is_file():
+            return str(candidate)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# تصميم PDF: نفس بيانات build_export_sections، بعرض مرتب (ألوان الموقع نفسها)
+# ---------------------------------------------------------------------------
+GREEN = (0, 69, 53)
+GREEN_SOFT = (232, 244, 238)
+ZEBRA = (246, 250, 248)
+RULE = (212, 228, 221)
+MUTED = (96, 112, 106)
+INK = (24, 38, 33)
+AMBER_SOFT = (253, 242, 222)
+AMBER_INK = (138, 75, 6)
+
+SECTION_AR = {
+    "case": "القضية", "time_to_safety": "زمن الوصول للأمان", "cost": "تكلفة النموذج",
+    "notice": "البلاغ", "notice_quotes": "حقول البلاغ مع الاقتباس الحرفي",
+    "notice_rejected": "حقول مرفوضة من البلاغ", "external_checks": "التحقق الخارجي",
+    "drug_identity": "هوية الدواء (RxNorm)", "fda_check": "سجلات openFDA", "link_check": "فحص الروابط",
+    "matching": "مطابقة المخزون", "approval_1": "الموافقة الأولى: تعليق الأسطر",
+    "confirmed_rows": "الأسطر المؤكدة", "plan": "خطة النقل", "uncovered": "العجز المتبقي",
+    "plan_review": "مراجعة الصيدلي المتشكك", "constraints": "قيود الصيدلي",
+    "approval": "الموافقة والبصمات", "approval_2": "الموافقة الثانية: اعتماد الخطة",
+    "alerts": "التنبيهات", "receipts": "استلام الفروع", "summaries": "ملخصات الوكيل",
+    "events": "سجل الأحداث", "audit_chain": "التحقق من سلسلة التدقيق",
+}
+CLOSE_AR = {"done": "أُغلقت: استلمت كل الفروع", "no_impact": "أُغلقت: لا أسطر مؤكدة",
+            "no_transfer": "أُغلقت: لا تحويلات"}
+
+
 def has_arabic(text: str) -> bool:
     return bool(ARABIC_PATTERN.search(text))
 
 
-def write_pdf_text(pdf, text: str, height: float = 6) -> None:
-    """فقرة بسطر جديد: عربية من اليمين لليسار، وغيرها من اليسار لليمين."""
+def pretty_label(name: str) -> str:
+    """case_id -> Case id: أسماء الحقول تُقرأ كعناوين لا كمفاتيح برمجية."""
+    text = str(name).replace("_", " ").strip()
+    return text[:1].upper() + text[1:]
+
+
+def shape(pdf, text: str) -> str:
+    """يضبط اتجاه التشكيل حسب النص ويعيد المحاذاة المناسبة."""
     arabic = has_arabic(text)
     pdf.set_text_shaping(use_shaping_engine=True, direction="rtl" if arabic else "ltr",
                          script="arab" if arabic else None, language="ara" if arabic else None)
-    pdf.multi_cell(0, height, text, align="R" if arabic else "L", new_x="LMARGIN", new_y="NEXT")
+    return "R" if arabic else "L"
 
 
-def compute_column_widths(table: dict, total: float) -> list:
-    """عرض كل عمود بنسبة أطول نص فيه (بحد أدنى وأقصى) ليتسع النص الطويل."""
+def bold(pdf, on: bool = True) -> None:
+    pdf.set_font("CaseFont", style="B" if on and pdf.has_bold else "")
+
+
+def arabic_sites(text: str) -> str:
+    """في الجمل العربية فقط: أسماء المواقع بالعربي حتى لا يتقطع اتجاه السطر."""
+    if not has_arabic(text):
+        return text
+    text = re.sub(r"\bWarehouse\b", "المستودع", text)
+    return re.sub(r"\bBranch ([A-Z])\b", r"الفرع \1", text)
+
+
+def write_pdf_text(pdf, text: str, height: float = 6) -> None:
+    """فقرة بسطر جديد: عربية من اليمين لليسار، وغيرها من اليسار لليمين."""
+    text = arabic_sites(text)
+    align = shape(pdf, text)
+    pdf.multi_cell(0, height, text, align=align, new_x="LMARGIN", new_y="NEXT")
+
+
+def compute_column_widths(table: dict, total: float, pdf=None) -> list:
+    """عرض كل عمود بنسبة أطول نص فيه (بحد أدنى وأقصى) ليتسع النص الطويل.
+
+    مع pdf: العمود القصير (قيم حتى 24 حرفاً مثل البصمة والوقت) يأخذ عرض أطول قيمة
+    فيه كاملاً فلا ينكسر، والباقي يتوزع على الأعمدة الطويلة."""
+    if pdf is not None:
+        fixed, flexible = {}, []
+        for index, column in enumerate(table["columns"]):
+            values = [pretty_label(column)] + [row[index] for row in table["rows"]]
+            if max(len(v) for v in values) <= 24:
+                # حشوة الخلية 1.6 من كل جهة + هامش fpdf الداخلي، و10% احتياط لعنوان عريض
+                widest = max(pdf.get_string_width(v) for v in values) * 1.1
+                fixed[index] = widest + 2 * 1.6 + 2 * pdf.c_margin + 1
+            else:
+                flexible.append(index)
+        rest = total - sum(fixed.values())
+        if flexible and rest >= 30 * len(flexible):
+            base = compute_column_widths({"columns": [table["columns"][i] for i in flexible],
+                                          "rows": [[r[i] for i in flexible] for r in table["rows"]]},
+                                         rest)
+            widths = list(fixed.get(i, 0) for i in range(len(table["columns"])))
+            for i, width in zip(flexible, base):
+                widths[i] = width
+            return widths
     weights = []
     for index, column in enumerate(table["columns"]):
         longest = max([len(column)] + [len(row[index]) for row in table["rows"]])
-        weights.append(min(max(longest, 6), 40))
+        # عرض لا يقل عن العنوان نفسه، حتى لا تنقسم كلمة مثل Actor أو Index
+        weights.append(min(max(longest, len(pretty_label(column)) + 3, 7), 40))
     return [total * weight / sum(weights) for weight in weights]
 
 
 def set_cell_shaping(pdf, text: str) -> None:
-    arabic = has_arabic(text)
-    pdf.set_text_shaping(use_shaping_engine=True, direction="rtl" if arabic else "ltr",
-                         script="arab" if arabic else None, language="ara" if arabic else None)
+    shape(pdf, text)
+
+
+def measure_lines(pdf, width: float, height: float, text: str) -> int:
+    shape(pdf, text)
+    return max(1, len(pdf.multi_cell(width, height, text, dry_run=True, output="LINES")))
+
+
+def draw_row(pdf, widths: list, values: list, line_height: float, fill=None, color=INK,
+             padding: float = 1.6, on_break=None) -> None:
+    """صف بخلايا ملتفة وارتفاع موحد وحشوة داخلية، مع خلفية اختيارية وخط فاصل سفلي."""
+    values = [arabic_sites(value) for value in values]
+    inner = [max(width - 2 * padding, 4) for width in widths]
+    rows_needed = max(measure_lines(pdf, w, line_height, v) for w, v in zip(inner, values))
+    height = rows_needed * line_height + 2 * padding
+    if pdf.get_y() + height > pdf.page_break_trigger:
+        pdf.add_page()
+        if on_break:  # جدول يكمل في صفحة جديدة: نعيد رأس الأعمدة
+            on_break()
+    left, top = pdf.l_margin, pdf.get_y()
+    if fill:
+        pdf.set_fill_color(*fill)
+        pdf.rect(left, top, sum(widths), height, style="F")
+    pdf.set_text_color(*color)
+    x = left
+    for width, value in zip(widths, values):
+        align = shape(pdf, value)
+        pdf.set_xy(x + padding, top + padding)
+        pdf.multi_cell(width - 2 * padding, line_height, value, align=align,
+                       new_x="RIGHT", new_y="TOP", max_line_height=line_height)
+        x += width
+    pdf.set_draw_color(*RULE)
+    pdf.line(left, top + height, left + sum(widths), top + height)
+    pdf.set_xy(left, top + height)
+    pdf.set_text_color(*INK)
 
 
 def write_pdf_table(pdf, table: dict) -> None:
-    """جدول بخلايا تلتف على أسطر متعددة وارتفاع صف موحد، وينتقل لصفحة جديدة عند الحاجة."""
+    """جدول: رأس أخضر بنص أبيض، وصفوف متناوبة الخلفية، وخطوط فاصلة خفيفة."""
     if not table["columns"]:
         return
-    widths = compute_column_widths(table, pdf.epw)
-    line_height = 4.5
     pdf.set_font_size(7.5)
-    for row in [table["columns"]] + table["rows"]:
-        line_counts = []
-        for width, value in zip(widths, row):
-            set_cell_shaping(pdf, value)
-            line_counts.append(max(1, len(pdf.multi_cell(width, line_height, value,
-                                                         dry_run=True, output="LINES"))))
-        row_height = max(line_counts) * line_height
-        if pdf.get_y() + row_height > pdf.page_break_trigger:
-            pdf.add_page()
-        left, top = pdf.get_x(), pdf.get_y()
-        for width, value in zip(widths, row):
-            set_cell_shaping(pdf, value)
-            pdf.rect(left, top, width, row_height)
-            pdf.set_xy(left, top)
-            pdf.multi_cell(width, line_height, value, align="R" if has_arabic(value) else "L",
-                           new_x="RIGHT", new_y="TOP", max_line_height=line_height)
-            left += width
-        pdf.set_xy(pdf.l_margin, top + row_height)
+    widths = compute_column_widths(table, pdf.epw, pdf)
+    if pdf.get_y() + 20 > pdf.page_break_trigger:  # لا رأس جدول وحيد في أسفل الصفحة
+        pdf.add_page()
+
+    def header():
+        bold(pdf)
+        draw_row(pdf, widths, [pretty_label(c) for c in table["columns"]], 4.2, fill=GREEN,
+                 color=(255, 255, 255))
+        bold(pdf, False)
+
+    header()
+    for index, row in enumerate(table["rows"]):
+        draw_row(pdf, widths, row, 4.2, fill=ZEBRA if index % 2 else None, on_break=header)
     pdf.set_font_size(10)
+    pdf.ln(2)
+
+
+def write_pdf_fields(pdf, fields: list) -> None:
+    """الحقول كجدول من عمودين: الاسم باهت والقيمة واضحة."""
+    label_width = 46
+    widths = [label_width, pdf.epw - label_width]
+    pdf.set_font_size(9)
+    for index, (name, value) in enumerate(fields):
+        pdf.set_text_color(*MUTED)
+        draw_row(pdf, widths, [pretty_label(name), str(value).strip() or "—"], 4.6,
+                 fill=ZEBRA if index % 2 else None)
+    pdf.set_font_size(10)
+    pdf.ln(1.5)
+
+
+def write_section_title(pdf, section: dict) -> None:
+    """شريط عنوان: إنجليزي يساراً وعربي يميناً، بخلفية خضراء فاتحة وحد أخضر."""
+    if pdf.get_y() > pdf.page_break_trigger - 38:  # لا عنوان يتيم في أسفل الصفحة
+        pdf.add_page()
+    top, left = pdf.get_y(), pdf.l_margin
+    pdf.set_fill_color(*GREEN_SOFT)
+    pdf.rect(left, top, pdf.epw, 9, style="F")
+    pdf.set_fill_color(*GREEN)
+    pdf.rect(left, top, 1.4, 9, style="F")
+    pdf.set_text_color(*GREEN)
+    pdf.set_font_size(11.5)
+    bold(pdf)
+    pdf.set_xy(left + 4, top + 1.6)
+    shape(pdf, section["title"])
+    pdf.cell(pdf.epw / 2, 6, section["title"], align="L")
+    arabic = SECTION_AR.get(section["name"])
+    if arabic:
+        pdf.set_xy(left + pdf.epw / 2, top + 1.6)
+        shape(pdf, arabic)
+        pdf.cell(pdf.epw / 2 - 3, 6, arabic, align="R")
+    bold(pdf, False)
+    pdf.set_text_color(*INK)
+    pdf.set_font_size(10)
+    pdf.set_xy(left, top + 11)
 
 
 def write_pdf_section(pdf, section: dict) -> None:
-    if pdf.get_y() > pdf.page_break_trigger - 35:  # لا عنوان يتيم في أسفل الصفحة
-        pdf.add_page()
-    pdf.set_font_size(13)
-    write_pdf_text(pdf, section["title"], 8)
-    pdf.set_font_size(10)
-    for name, value in section["fields"]:
-        write_pdf_text(pdf, f"{name}: {value}")
+    write_section_title(pdf, section)
+    if section["fields"]:
+        write_pdf_fields(pdf, section["fields"])
     if section["table"] and section["table"]["rows"]:
         write_pdf_table(pdf, section["table"])
+    elif section["table"] and not section["fields"] and not section["paragraphs"]:
+        pdf.set_text_color(*MUTED)
+        write_pdf_text(pdf, "—  No entries", 5)
+        pdf.set_text_color(*INK)
+    has_table = bool(section["table"] and section["table"]["rows"])
+    if not section["fields"] and not has_table and not section["paragraphs"] and not section["table"]:
+        pdf.set_text_color(*MUTED)  # قسم فارغ: نقولها صراحة بدل عنوان وحيد
+        write_pdf_text(pdf, "None", 5)
+        pdf.set_text_color(*INK)
+    pdf.set_font_size(9.5)
     for paragraph in section["paragraphs"]:
-        write_pdf_text(pdf, paragraph)
-    pdf.ln(3)
+        write_pdf_text(pdf, paragraph, 5.2)
+    pdf.set_font_size(10)
+    pdf.ln(4)
 
 
-def create_pdf_document(fingerprint: str, font_path: str):
-    """مستند fpdf2 مع تذييل (البصمة ورقم الصفحة) في كل صفحة."""
+def summary_tiles(case: dict) -> list:
+    """أرقام الصفحة الأولى، من بيانات القضية فقط: (عنوان عربي، قيمة، عنوان إنجليزي)."""
+    notice = case.get("notice") or {}
+    lines = {line.get("row_ref"): line for line in case.get("lines") or []}
+    suspended = sum(int(lines[ref].get("qty") or 0) for ref in case.get("confirmed_rows") or []
+                    if ref in lines and isinstance(lines[ref].get("qty"), (int, float)))
+    plan = case.get("plan") or []
+    moved = sum(int(line.get("qty") or 0) for line in plan if isinstance(line.get("qty"), (int, float)))
+    destinations = sorted({line.get("to") for line in plan if line.get("to")})
+    received = [site for site in case.get("received_sites") or [] if site in destinations]
+    lots = ", ".join(to_text(lot) for lot in notice.get("lots") or []) or NOT_REACHED
+    return [
+        ("الدواء", to_text(notice.get("product")) or NOT_REACHED, "Product"),
+        ("الدفعة المسحوبة", lots, "Recalled lot"),
+        ("علب معلّقة", str(suspended), "Packs suspended"),
+        ("علب في الخطة", str(moved), "Packs in plan"),
+        ("استلام الفروع", f"{len(received)} / {len(destinations)}", "Receipts"),
+    ]
+
+
+def write_cover(pdf, case: dict) -> None:
+    """رأس الصفحة الأولى: شريط بالعلامة، ثم بطاقات الأرقام الأساسية وحالة الإغلاق."""
+    pdf.set_fill_color(*GREEN)
+    pdf.rect(0, 0, pdf.w, 36, style="F")
+    pdf.set_text_color(255, 255, 255)
+    bold(pdf)
+    pdf.set_font_size(22)
+    pdf.set_xy(pdf.l_margin, 9)
+    shape(pdf, "RecallCraft")
+    pdf.cell(90, 10, "RecallCraft", align="L")
+    pdf.set_font_size(10)
+    bold(pdf, False)
+    pdf.set_xy(pdf.l_margin, 20)
+    shape(pdf, "Case closure report")
+    pdf.cell(90, 6, "Case closure report  ·  PillDealers", align="L")
+    title = "تقرير إغلاق قضية سحب دواء"
+    pdf.set_xy(pdf.w - pdf.r_margin - 100, 10)
+    shape(pdf, title)
+    bold(pdf)
+    pdf.set_font_size(13)
+    pdf.cell(100, 8, title, align="R")
+    bold(pdf, False)
+    pdf.set_font_size(10)
+    pdf.set_xy(pdf.w - pdf.r_margin - 100, 20)
+    case_id = to_text(case.get("case_id"))
+    shape(pdf, case_id)
+    pdf.cell(100, 6, case_id, align="R")
+
+    # حالة الإغلاق
+    pdf.set_xy(pdf.l_margin, 44)
+    reason = case.get("close_reason")
+    status = CLOSE_AR.get(reason) or f"الحالة: {to_text(case.get('state'))}"
+    done = reason == "done"
+    pdf.set_fill_color(*(GREEN_SOFT if done else AMBER_SOFT))
+    pdf.set_text_color(*(GREEN if done else AMBER_INK))
+    bold(pdf)
+    pdf.set_font_size(11)
+    shape(pdf, status)
+    pdf.cell(pdf.epw, 9, status, align="C", fill=True, new_x="LMARGIN", new_y="NEXT")
+    bold(pdf, False)
+    if case.get("demo_mode") == "recorded":
+        pdf.set_text_color(*AMBER_INK)
+        pdf.set_font_size(8.5)
+        write_pdf_text(pdf, RECORDED_NOTE, 5)
+
+    # بطاقات الأرقام
+    tiles = summary_tiles(case)
+    gap = 3
+    width = (pdf.epw - gap * (len(tiles) - 1)) / len(tiles)
+    top = pdf.get_y() + 4
+    for index, (arabic, value, english) in enumerate(reversed(tiles)):  # من اليمين لليسار
+        left = pdf.l_margin + index * (width + gap)
+        pdf.set_draw_color(*RULE)
+        pdf.set_fill_color(255, 255, 255)
+        pdf.rect(left, top, width, 24, style="DF")
+        pdf.set_text_color(*MUTED)
+        pdf.set_font_size(8)
+        pdf.set_xy(left, top + 2.5)
+        shape(pdf, arabic)
+        pdf.cell(width, 5, arabic, align="C")
+        pdf.set_text_color(*GREEN)
+        bold(pdf)
+        if len(value) < 14:
+            pdf.set_font_size(12)
+            pdf.set_xy(left + 1, top + 8.5)
+            shape(pdf, value)
+            pdf.cell(width - 2, 7, value, align="C")
+        else:  # اسم طويل: سطران بخط أصغر داخل البطاقة
+            pdf.set_font_size(8)
+            pdf.set_xy(left + 1.5, top + 7.5)
+            shape(pdf, value)
+            pdf.multi_cell(width - 3, 3.8, value, align="C", max_line_height=3.8)
+        bold(pdf, False)
+        pdf.set_text_color(*MUTED)
+        pdf.set_font_size(7)
+        pdf.set_xy(left, top + 17)
+        shape(pdf, english)
+        pdf.cell(width, 4, english, align="C")
+    pdf.set_text_color(*INK)
+    pdf.set_font_size(10)
+    pdf.set_xy(pdf.l_margin, top + 31)
+
+
+def create_pdf_document(fingerprint: str, font_path: str, case_id: str = ""):
+    """مستند fpdf2 برأس صغير في الصفحات التالية وتذييل (البصمة ورقم الصفحة) في كل صفحة."""
     from fpdf import FPDF
 
     class CasePdf(FPDF):
-        def footer(self):
-            self.set_y(-15)
-            self.set_font_size(7)
+        def header(self):
+            if self.page_no() == 1:
+                return
+            self.set_font_size(8)
+            self.set_text_color(*MUTED)
             self.set_text_shaping(use_shaping_engine=True, direction="ltr")
-            self.cell(0, 8, f"sha256: {fingerprint}   Page {self.page_no()}/{{nb}}", align="C")
+            self.set_xy(self.l_margin, 7)
+            self.cell(0, 5, f"RecallCraft  ·  {case_id}", align="L")
+            self.set_draw_color(*RULE)
+            self.line(self.l_margin, 14, self.w - self.r_margin, 14)
+            self.set_xy(self.l_margin, 20)
+            self.set_text_color(*INK)
+            self.set_font_size(10)
+
+        def footer(self):
+            self.set_y(-14)
+            self.set_draw_color(*RULE)
+            self.line(self.l_margin, self.get_y(), self.w - self.r_margin, self.get_y())
+            self.set_font_size(6.5)
+            self.set_text_color(*MUTED)
+            self.set_text_shaping(use_shaping_engine=True, direction="ltr")
+            self.cell(0, 7, f"sha256: {fingerprint}", align="L")
+            self.set_x(self.l_margin)
+            self.cell(0, 7, f"Page {self.page_no()}/{{nb}}", align="R")
 
     pdf = CasePdf()
     pdf.add_font("CaseFont", fname=font_path)
+    bold_path = find_bold_font(font_path)
+    pdf.has_bold = bool(bold_path)
+    if bold_path:
+        pdf.add_font("CaseFont", style="B", fname=bold_path)
     pdf.set_font("CaseFont", size=10)
+    pdf.set_margins(14, 14, 14)
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=18)
+    pdf.set_title(f"{PDF_TITLE} {case_id}".strip())
+    pdf.set_author("RecallCraft")
     return pdf
 
 
 def export_case_pdf(case: dict, path) -> None:
     """يكتب تقرير PDF؛ العربية تُشكَّل وتُكتب من اليمين لليسار بمحرك HarfBuzz."""
-    pdf = create_pdf_document(compute_export_fingerprint(case), find_arabic_font())
+    pdf = create_pdf_document(compute_export_fingerprint(case), find_arabic_font(),
+                              to_text(case.get("case_id")))
     pdf.add_page()
-    pdf.set_font_size(18)
-    write_pdf_text(pdf, PDF_TITLE, 10)
-    pdf.set_font_size(10)
+    write_cover(pdf, case)
     for section in build_export_sections(case):
         write_pdf_section(pdf, section)
     pdf.output(str(path))

@@ -6,7 +6,7 @@
 
 **No API key?** Everything except a new live notice works without one: open the [browser simulation](http://127.0.0.1:8000/live.html?mock=1), or run the [recorded replay](#replays-tests-and-diagnostics) of a real case from notice to closure with a PDF report. A new notice needs `ANTHROPIC_API_KEY` in `.env`; without it the case stops with a message that says how to set it.
 
-[Screen guide](docs/screens.md) · [Code map](docs/code-map.md) · [Technical description](docs/technical_description.md) · [Data sources](docs/superpowers/plans/data-source-statement.md) · [Benchmark](docs/benchmark.md) · [Attack Lab](docs/attack_lab.md) · [Phase 2 guide](https://robocraft.ras-ju.com/ar/guide)
+[Screen guide](docs/screens.md) · [Code map](docs/code-map.md) · [Technical description](docs/technical_description.md) ([2-page PDF](docs/technical_description.pdf)) · [Data sources](docs/superpowers/plans/data-source-statement.md) · [Benchmark](docs/benchmark.md) · [Attack Lab](docs/attack_lab.md) · [Phase 2 guide](https://robocraft.ras-ju.com/ar/guide)
 
 ## Run the live application
 
@@ -141,7 +141,7 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run · 400 of 400 passed**, also from a fresh clone with only `requirements.txt` installed and no keys set. The suite makes no paid model calls.
+**Team test run · 403 of 403 passed**, also from a clean copy with only `requirements.txt` installed, no `.env` and no keys set. The suite makes no paid model calls.
 
 | Symptom | Check |
 |---|---|

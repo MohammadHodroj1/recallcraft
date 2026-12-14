@@ -132,7 +132,7 @@ def verify_site_still_short(concern: dict, case: dict) -> tuple:
     site = concern.get("site") or (line or {}).get("to")
     for item in case.get("uncovered") or []:
         if item.get("site") == site:
-            return True, f"{site} يبقى ناقصاً {item['missing_qty']} علبة في uncovered"
+            return True, f"{site} يبقى ناقصاً {item['missing_qty']} علبة بعد الخطة (عجز معلن)"
     return False, f"الموقع {site} ليس ضمن المواقع غير المغطاة"
 
 

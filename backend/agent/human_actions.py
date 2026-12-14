@@ -129,6 +129,17 @@ def reject_line(case: dict, line_id: str, constraint: dict) -> dict:
     return case
 
 
+def remove_constraint(case: dict, index: int) -> dict:
+    """الصيدلي يتراجع عن قيد سابق (مثلاً سقف صغير): يُحذف ونعيد التخطيط بالقيود الباقية."""
+    require_state(case, "awaiting_plan_approval")
+    constraints = case.get("constraints") or []
+    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(constraints):
+        raise ValueError(f"unknown constraint index: {index}")
+    removed = constraints.pop(index)
+    apply_transition(case, "planning", "user", f"constraint removed: {removed}")
+    return case
+
+
 def confirm_receipt(case: dict, site: str) -> dict:
     """تأكيد استلام فرع. عند استلام كل الوجهات تُغلق القضية done."""
     require_state(case, "awaiting_receipt")

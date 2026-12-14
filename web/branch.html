@@ -102,6 +102,7 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 <main class="wrap" id="main"></main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <div class="sr" id="live" role="status"></div>
+<script src="brand.js?v=4"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),main=$('main'),modal=$('modal');
@@ -125,7 +126,7 @@ scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18',
 eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0'
 };
 const ic=n=>`<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
-const logo=`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#00533d"/><g transform="rotate(42 20 20)"><rect x="13" y="5" width="14" height="30" rx="7" fill="#fbfff8"/><path d="M13 21H27V28A7 7 0 0 1 13 28Z" fill="#6fe6b1"/><path d="M13 20H27" stroke="#00533d" stroke-width="2"/></g><path d="M28 27h9m-4.5-4.5v9" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+const logo=RC.logo;
 const btn=(act,label,icon='',cl='outline',more='')=>`<button class="${cl}" data-act="${act}" ${more}>${icon?ic(icon):''}${label}</button>`;
 const tool=(act,label,icon)=>btn(act,'',icon,'icon',`title="${label}" aria-label="${label}"`);
 const tag=(t,c='',i='')=>`<span class="tag ${c}">${i?ic(i):''}${t}</span>`;
@@ -217,7 +218,7 @@ function taskLines(rows){
   </div>`).join('');
 }
 function connectionConflict(e){
-  return e.status===409 ? 'تعارض في حالة القضية. راجع آخر نسخة قبل اتخاذ القرار. '+e.message : e.message;
+  return RC.explainError(e);
 }
 
 
@@ -301,7 +302,7 @@ async function refresh(){
     if(tick!==epoch)return;
     if(e.status===404){version='';invalid(e.message);return}
     main.inert=true;
-    feedback(e.message,true);
+    feedback(RC.explainError(e),true);
     again=true;
   }finally{
     if(again&&epoch===tick)timer=setTimeout(refresh,1000);
@@ -347,7 +348,7 @@ document.addEventListener('submit',async e=>{
   }finally{sending=false}
 });
 channel?.addEventListener('message',e=>{if(e.data?.id===id)refresh()});
-$('nav').innerHTML=`<div class="brand">${logo}<bdi>RecallCraft</bdi></div><div class="utility" id="mode">${modeBadge(null)}</div>`;
+$('nav').innerHTML=`<a class="brand" href="index.html" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}<bdi>RecallCraft</bdi></a><div class="utility" id="mode">${modeBadge(null)}</div>`;
 main.innerHTML=panel(h2('جارٍ جلب مهمة الفرع','clock'));
 refresh();
 

@@ -97,6 +97,28 @@ class LiveAppTests(unittest.TestCase):
         self.assertEqual(case_after["plan_revision"], case["plan_revision"] + 1)
         self.assertTrue(all(line["qty"] <= 40 for line in case_after["plan"]))
 
+    def test_removing_a_small_cap_raises_quantities_again(self):
+        # الحالة التي علق فيها المستخدم: سقف 20 يحبس كل الأسطر، وإزالته تعيد الكميات الكاملة.
+        case_id, case = self.to_plan_approval()
+        full = sorted(line["qty"] for line in case["plan"])
+        live_app.CLIENT = ScriptedClient(PLANNING_SCRIPT)
+        self.http.post(f"/api/cases/{case_id}/reject", json={
+            "line_id": case["plan"][0]["line_id"],
+            "constraint": {"type": "max_qty", "value": 20, "note": ""},
+            "plan_revision": case["plan_revision"]})
+        capped = self.get(case_id)
+        self.assertTrue(all(line["qty"] <= 20 for line in capped["plan"]))
+        stale = self.http.post(f"/api/cases/{case_id}/constraints/remove",
+                               json={"index": 0, "plan_revision": case["plan_revision"]})
+        self.assertEqual(stale.status_code, 409)
+        live_app.CLIENT = ScriptedClient(PLANNING_SCRIPT)
+        response = self.http.post(f"/api/cases/{case_id}/constraints/remove",
+                                  json={"index": 0, "plan_revision": capped["plan_revision"]})
+        self.assertEqual(response.status_code, 202)
+        after = self.get(case_id)
+        self.assertEqual(after["constraints"], [])
+        self.assertEqual(sorted(line["qty"] for line in after["plan"]), full)
+
     def test_stale_reject_is_409_and_adds_nothing(self):
         case_id, case = self.to_plan_approval()
         response = self.http.post(f"/api/cases/{case_id}/reject", json={

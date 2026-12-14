@@ -20,6 +20,13 @@ The [agent loop](../backend/agent/agent_loop.py) runs until a human decision, cl
 
 ## Approval and evidence
 
+Nothing is suspended, moved or sent until the pharmacist approves it in `web/live.html`. Each approval screen shows the evidence behind the decision:
+
+| Approval | What the pharmacist sees before deciding |
+|---|---|
+| Suspension (inventory) | Each notice field with its verbatim quote from the notice. The RxNorm identity, the openFDA lot result and the link check result. Every stock row with its per-check evidence (product, strength, form, lot) and its decision: matched, needs review or excluded. |
+| Transfer plan | Each line with source, destination, lot, expiry and quantity. The code validation result per line, with the reason when invalid. Days of cover after the suspension and after the plan, the unmet quantity, the second-reviewer findings and the inventory fingerprint. |
+
 1. **Inventory.** The pharmacist confirms row references from the CSV matches and resolves uncertain rows. Excluded rows are rejected. An empty selection closes as `no_impact`. Row references are `file:line`, so an inserted CSV row could make an approved reference point at another medicine. Code stores a fingerprint of what each non-excluded row means when matches are shown, and checks it at both approvals and before planning. A changed meaning returns the case to `matching` and clears the confirmation. Quantity-only changes keep it and replan. The planner prioritizes sites below five days of cover, targets seven days and uses first-expiring eligible stock while protecting source reserves. It reports unmet quantities in `uncovered`.
 2. **Transfers.** Rejecting a line adds a per-line quantity cap or excludes a source or lot. Each proposal increments `plan_revision`. Approval of a stale revision returns HTTP 409. Code compares the SHA-256 fingerprint of CSV names and contents at validation, approval of a nonempty plan and entry into execution. Changed stock sends the case back for planning. Approving an empty plan closes as `no_transfer`.
 3. **Receipt.** Each destination acknowledges its replacement once. All destinations must confirm before `done`. The case retains alert statuses separately. SQLite records audit events with update and delete guards. A [SHA-256 chain](../backend/agent/audit_chain.py) links events inside the case and detects inconsistent entries. There is no independent signed checkpoint.
@@ -30,4 +37,6 @@ Live case `CASE-3865c4` included a replan and 17 model calls. [cost_tracker.py](
 
 ## Scope and remaining work
 
-In live case `CASE-3865c4`, the web workflow recorded 170 packs for suspension and two receipts after replanning. Both emails stayed `queued`. PDF and XML exports are available from code. Suspension and receipt are case records. Production needs authenticated users, a dispensing-system integration and durable delivery retries. SMTP is optional and test addresses are configured. Setting `RECALLCRAFT_DEMO_INBOX` with SMTP delivers each branch alert to one team inbox with a site tag. The web app does not poll ntfy decisions. See [run evidence and test limitations](../README.md) and [data sources](superpowers/plans/data-source-statement.md).
+**Working now.** In live case `CASE-3865c4`, the web workflow recorded 170 packs for suspension and two receipts after replanning. PDF and XML exports are available from code. Setting `RECALLCRAFT_DEMO_INBOX` with SMTP delivers each branch alert to one team inbox with a site tag. The [attack lab](attack_lab.md) records 9 of 9 attacks held. Eight run free on every lab run; the ninth is a saved earlier result of live Claude reading a poisoned notice, rerun only with `--live`.
+
+**Not done yet.** Both emails in that case stayed `queued` because SMTP was not configured. Suspension and receipt are case records, not changes in a real dispensing system. All inventory is synthetic. Production needs authenticated users, a dispensing-system integration and durable delivery retries. The web app does not poll ntfy decisions. See [run evidence and test limitations](../README.md) and [data sources](superpowers/plans/data-source-statement.md).
