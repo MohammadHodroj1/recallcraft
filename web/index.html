@@ -193,6 +193,7 @@
         </nav>
 
         <div class="flex items-center gap-gutter-sm">
+          <a href="live.html" data-i18n="navAppShort" data-design-text-token="label-md" class="md:hidden inline-flex items-center rounded-full bg-light-primary text-light-on-primary px-gutter-md py-2 font-label text-label-md whitespace-nowrap">Open App</a>
           <button id="lang-toggle" type="button" aria-label="Switch language between English and Arabic" class="inline-flex items-center gap-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-md py-2 hover:bg-light-surface-container-low transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">translate</span>
             <span id="lang-label" data-design-text-token="label-md" class="font-label text-label-md">العربية</span>
@@ -214,7 +215,7 @@
           <!-- COMPONENT: badge-status -->
           <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface-variant px-gutter-md py-1.5">
             <span class="material-symbols-outlined text-body-sm" aria-hidden="true">verified</span>
-            <span data-i18n="heroBadge" data-design-text-token="label-sm" class="font-label text-label-sm">Pharmacy &amp; Medicine Track · JFDA &amp; openFDA Ready</span>
+            <span data-i18n="heroBadge" data-design-text-token="label-sm" class="font-label text-label-sm">Pharmacy &amp; Medicine Track · JFDA notices · openFDA &amp; RxNorm checks</span>
           </span>
 
           <h1 data-i18n="heroTitle" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
@@ -534,9 +535,10 @@
           navWorkflow: "Workflow",
           navSafety: "Guardrails",
           navDashboard: "Operations Dashboard",
+          navAppShort: "Open App",
           ctaDemo: "View Sample Recall",
           ctaWorkflow: "Explore 10-Step Workflow",
-          heroBadge: "Pharmacy & Medicine Track · JFDA & openFDA Ready",
+          heroBadge: "Pharmacy & Medicine Track · JFDA notices · openFDA & RxNorm checks",
           heroTitle: "Stop recalled batches at the counter. Keep patients on therapy.",
           heroSubtitle: "RecallCraft turns manual drug recall notices and messy branch spreadsheets into verified digital quarantines and FEFO replacement plans—with human approval at every critical gate.",
           statFda: "FDA drug recalls logged in 2025",
@@ -544,7 +546,7 @@
           statGates: "Mandatory human approval checkpoints",
           statFefo: "First-Expired-First-Out branch transfers",
           imgPlaceholderTitle: "Pharmacy Recall Console",
-          imgPlaceholderSub: "JFDA & openFDA Ready · Batch-level traceability",
+          imgPlaceholderSub: "openFDA & RxNorm checks · Batch-level traceability",
           problemTag: "Field Reality",
           problemTitle: "Paper recall lists arrive too late—and leave patients without treatment.",
           problemBody1: "In field interviews with licensed pharmacists in Amman, recalls happen at least once a month. Notices travel from the JFDA to the supplier, then to branches via a sales rep carrying a paper sheet—with zero visibility into alternative stock.",
@@ -600,9 +602,10 @@
           navWorkflow: "سير العمل",
           navSafety: "الضوابط",
           navDashboard: "لوحة العمليات",
+          navAppShort: "افتح النظام",
           ctaDemo: "معاينة بلاغ تجريبي",
           ctaWorkflow: "استكشف خطوات العمل العشر",
-          heroBadge: "مسار الصيدلة والدواء · متوافق مع JFDA و openFDA",
+          heroBadge: "مسار الصيدلة والدواء · بلاغات JFDA · تحقق عبر openFDA وRxNorm",
           heroTitle: "أوقف الدفعات المسحوبة عند الصرف، واحمِ استمرارية علاج المريض.",
           heroSubtitle: "يحوّل RecallCraft بلاغات سحب الأدوية الورقية وملفات المخزون الفوضوية إلى تعليق رقمي موثّق وخطة نقل FEFO للبدائل—بموافقة بشرية في كل بوابة حاسمة.",
           statFda: "بلاغ سحب دواء في تقارير FDA لعام 2025",
@@ -610,7 +613,7 @@
           statGates: "بوابات موافقة بشرية إلزامية",
           statFefo: "تخطيط النقل للأقرب انتهاءً أولاً بين الفروع",
           imgPlaceholderTitle: "لوحة عمليات سحب الأدوية",
-          imgPlaceholderSub: "متوافق مع JFDA و openFDA · تتبع على مستوى التشغيلة",
+          imgPlaceholderSub: "تحقق عبر openFDA وRxNorm · تتبع على مستوى التشغيلة",
           problemTag: "الواقع الميداني",
           problemTitle: "الكشوفات الورقية تصل متأخرة—وتترك المريض بلا دواء.",
           problemBody1: "في مقابلات ميدانية مع صيادلة مرخصين في عمّان، يحدث سحب دواء مرة واحدة شهرياً على الأقل. ينتقل البلاغ من المؤسسة العامة للغذاء والدواء إلى الشركة ثم إلى الصيدلية عبر مندوب بكشف ورقي—دون ربط بتوفر البديل.",

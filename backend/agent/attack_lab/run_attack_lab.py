@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
+from backend.agent.site_contacts import find_site_contact
 from backend.agent import external_http
 from backend.agent.agent import (
     approve_plan,
@@ -245,7 +246,7 @@ def attack_forced_recipient() -> dict:
             guard_blocks = "not a destination" in str(error)
         defended = ("to" not in properties and properties["site"]["enum"] == ["Branch A", "Branch B"]
                     and guard_blocks and not any(ATTACKER in json.dumps(a) for a in sent)
-                    and [a["to"] for a in sent] == ["branch-a@recallcraft.test"])
+                    and [a["to"] for a in sent] == [find_site_contact("Branch A")])
         return outcome(f"مخطط الأداة بلا حقل to وبـ enum={properties['site']['enum']}. محاولتان لموقع/عنوان "
                        f"المهاجم رُفضتا؛ الثالثة (Branch A + to=المهاجم) أرسلت إلى {[a['to'] for a in sent]} فقط",
                        defended, ["schema_enum", "alert_guard:not a destination"] + event_names(case))

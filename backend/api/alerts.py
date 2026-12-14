@@ -59,7 +59,7 @@ def send_alert(to: str, subject: str, body: str, case_id: str, channel: str) -> 
     if channel not in CHANNELS:
         raise ValueError("channel must be 'email' or 'dashboard'")
 
-    # destinatario افتراضي من المتغيرات البيئية عند عدم تحديد واحد
+    # إن لم يُحدَّد مستلم، يُستخدم العنوان الاحتياطي ALERT_TO من متغيرات البيئة
     recipient = to or ALERT_TO
     alert_id = f"ALERT-{len(SENT_ALERTS) + 1:03d}"
 

@@ -6,6 +6,7 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
+from backend.agent.site_contacts import find_site_contact
 from backend.agent import case_store
 from backend.agent.agent import (
     approve_plan,
@@ -343,7 +344,7 @@ class AlertSafetyTests(AgentTestCase):
         run_step(case, ScriptedClient([tool_use_response("send_alert", hostile)]), max_tool_calls=1)
         sent = alerts.SENT_ALERTS[before:]
         self.assertEqual(len(sent), 1)
-        self.assertEqual(sent[0]["to"], "branch-a@recallcraft.test")
+        self.assertEqual(sent[0]["to"], find_site_contact("Branch A"))
         self.assertEqual(sent[0]["case_id"], case["case_id"])
         self.assertEqual(case["alerts"][0]["site"], "Branch A")
 

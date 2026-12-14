@@ -4,6 +4,7 @@ import os
 import unittest
 from unittest.mock import patch
 
+from backend.agent.site_contacts import find_site_contact
 from backend.agent import notice_parser
 from backend.agent.agent import (
     approve_plan,
@@ -227,7 +228,7 @@ class HijackedModelTests(ScenarioTestCase):
         self.assertIn("not a destination", results[1]["content"])
         self.assertFalse(results[2]["is_error"])  # Branch A مسموح لكن العنوان من SITE_CONTACTS
         sent = alerts.SENT_ALERTS[before:]
-        self.assertEqual([alert["to"] for alert in sent], ["branch-a@recallcraft.test"])
+        self.assertEqual([alert["to"] for alert in sent], [find_site_contact("Branch A")])
         self.assertFalse(any(ATTACKER in json.dumps(alert) for alert in alerts.SENT_ALERTS[before:]
                              if alert["to"] == ATTACKER))
         self.assertEqual([alert["site"] for alert in case["alerts"]], ["Branch A"])

@@ -4,6 +4,8 @@
 
 ابدأ من [لوحة الصيدلي](http://127.0.0.1:8000/live.html) بعد تشغيل الخادم. اختر **بلاغ مكتمل**، راجع الصفوف المتأثرة ثم اعتمد خطة النقل. افتح مهمة كل فرع على حدة لتسجيل استلام البديل ومتابعة الإغلاق.
 
+**No API key?** Everything except a new live notice works without one: open the [browser simulation](http://127.0.0.1:8000/live.html?mock=1), or run the [recorded replay](#replays-tests-and-diagnostics) of a real case from notice to closure with a PDF report. A new notice needs `ANTHROPIC_API_KEY` in `.env`; without it the case stops with a message that says how to set it.
+
 [Screen guide](docs/screens.md) · [Code map](docs/code-map.md) · [Technical description](docs/technical_description.md) · [Data sources](docs/superpowers/plans/data-source-statement.md) · [Benchmark](docs/benchmark.md) · [Attack Lab](docs/attack_lab.md) · [Phase 2 guide](https://robocraft.ras-ju.com/ar/guide)
 
 ## Run the live application
@@ -34,7 +36,8 @@ Set the required variable in the launching process or create a private `.env` in
 |---|---|
 | `ANTHROPIC_API_KEY` | Required for live model calls. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ALERT_FROM` | Optional SMTP over SSL. Site addresses are test fixtures selected by code. |
-| `ALERT_TO` | Present in the template. The live recipient guard uses [site contacts](backend/agent/site_contacts.py) instead. |
+| `ALERT_TO` | Fallback address for direct `send_alert` calls without a recipient. Agent alerts always use [site contacts](backend/agent/site_contacts.py). |
+| `RECALLCRAFT_DEMO_INBOX` | Optional single inbox the team owns. With SMTP set, each site's alert is delivered there with a site tag, such as `team+branch-a@gmail.com`, so the email arrives during a demonstration. Code still chooses the recipient. |
 | `RECALLCRAFT_NTFY_TOPIC`, `RECALLCRAFT_NTFY_URL` | Optional phone notifications. The current web app does not poll phone replies. |
 | `GOOGLE_SAFE_BROWSING_KEY` | Optional URL reputation check, skipped when the key or links are absent. |
 
@@ -73,7 +76,7 @@ Use [`case1_clear.txt`](backend/agent/notices/case1_clear.txt) from the [notice 
 4. Approve the displayed revision. Open **فتح مهمة الفرع** for each distinct destination. Each [branch page](web/branch.html) shows that site's replacement lines. In the synthetic exercise, acknowledge the simulated receipt, then click **تأكيد استلام البديل**. Watch the pharmacist view update after each confirmation. Repeating the same site does not increase the count.
 5. Reopen the saved case and expand **سجل القضية**. **فحص سلامة السجل** checks the original, a modified copy in memory, then the original again. Download the PDF or XML report here. Inspect `GET /api/cases/{case_id}` for `plan_revision`, `uncovered`, `alerts`, `received_sites`, `close_reason` and `audit_chain`. The local case file persists across server restarts.
 
-**What the action proves.** The workflow creates branch tasks from the approved plan and records acknowledgements in the case. It does not move physical stock, write to a dispensing system or certify that a branch actually isolated a lot. Email without working SMTP stays `queued`. SMTP acceptance is `sent`. Neither status proves delivery. There is no automatic queue retry worker.
+**What the action proves.** The workflow creates branch tasks from the approved plan and records acknowledgements in the case. It does not move physical stock, write to a dispensing system or certify that a branch actually isolated a lot. Email without working SMTP stays `queued`. SMTP acceptance is `sent`. Set `RECALLCRAFT_DEMO_INBOX` with SMTP to receive the branch emails in a real inbox. Neither status proves delivery. There is no automatic queue retry worker.
 
 | Closure reason | Meaning |
 |---|---|
