@@ -1376,13 +1376,23 @@ function stopped(c){
     panel(h2('لم تكتمل المعالجة','alert')+notice(show(msg||'حالة غير معروفة'),'red')+
     `<div class="row" style="margin-top:15px">${resumeControl(c)}${btn('retry','تحديث القضية','reset','outline')}${btn('new','بلاغ جديد')}</div>`);
 }
+// Code-only return to matching: a row the pharmacist saw now means another medicine or lot.
+// Shown until the pharmacist confirms the fresh rows (the next user transition).
+const ROWS_MOVED='inventory changed after rows were shown';
+function rowsMovedBanner(c){
+  if(!['matching','awaiting_confirmation'].includes(c.state)) return '';
+  const audit=arr(c.audit_chain);
+  const at=audit.findLastIndex(e=>e.action==='transition'&&String(e.details).includes(ROWS_MOVED));
+  if(at<0||audit.slice(at+1).some(e=>e.action==='transition'&&e.actor==='user')) return '';
+  return notice(`<b>${ic('alert')} تغيّر المخزون بعد عرض الصفوف</b><p>عُدِّلت ملفات المخزون بعد أن عرضنا الصفوف، فقد يشير رقم السطر نفسه الآن إلى دواء أو دفعة أخرى. أعدنا المطابقة على المخزون الحالي؛ راجع الصفوف وأكّد من جديد.</p>`,'yellow');
+}
 function render(c){
   nav(c);
   const views={needs_clarification:clarification,awaiting_confirmation:gate,awaiting_plan_approval:plan,awaiting_receipt:receipts,closed:receipts};
   const view=c.error&&!c.busy?stopped:c.busy||['matching','planning','executing'].includes(c.state)?working:
     Object.hasOwn(views,c.state)?views[c.state]:stopped;
   const prior=main.querySelector('#audit')?.open;
-  main.innerHTML=view(c)+logView(c);
+  main.innerHTML=rowsMovedBanner(c)+view(c)+logView(c);
   if(prior)$('audit').open=true;
   $('live').textContent=c.error?'توقّفت المعالجة':shortTitle(c);
   document.title='RecallCraft · '+c.case_id+' · '+shortTitle(c);
