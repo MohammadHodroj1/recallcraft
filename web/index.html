@@ -480,12 +480,12 @@
       <div class="flex flex-col gap-gutter-xs">
         <div class="flex items-center gap-gutter-sm">
           <span class="inline-flex items-center rounded-full bg-light-error-container text-light-on-error-container px-2.5 py-0.5">
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">Class I Urgent</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Class II</span>
           </span>
           <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">JFDA-2026-114</span>
         </div>
         <h2 id="modal-standard-01-title" data-i18n="modalTitle" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Sample Recall: Amoxicillin 500mg Capsules</h2>
-        <p id="modal-standard-01-desc" data-i18n="modalDesc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Lot B-204 · Extracted from JFDA notice &amp; matched across 3 branches</p>
+        <p id="modal-standard-01-desc" data-i18n="modalDesc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Lot B-204 · Extracted from the recall notice &amp; matched across 2 branches and the warehouse</p>
       </div>
       <button id="close-demo-x" type="button" aria-label="Close dialog" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
         <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
@@ -495,17 +495,17 @@
     <div id="modal-standard-01-body" class="p-gutter-lg flex flex-col gap-gutter-md">
       <div class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
         <span data-i18n="modalQuoteLabel" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Verbatim Notice Quote</span>
-        <p data-i18n="modalQuote" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">&#34;Immediate recall of Amoxicillin 500mg Capsules, Batch B-204 (Exp 08/2027) due to packaging seal defect.&#34;</p>
+        <p data-i18n="modalQuote" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">&#34;Product: Amoxicillin 500 mg Capsules · Lot: B-204 · Expiry: 03/2027 · Class: II · Reason: Failure to meet dissolution specification&#34;</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
         <div class="rounded-lg border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
           <span data-i18n="modalMatchTitle" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Gate 1 · Matched Inventory</span>
-          <p data-i18n="modalMatchBody" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">142 packs matched across Marj Al-Hamam (b204), Abdoun (B/204), and Khalda (B-204).</p>
+          <p data-i18n="modalMatchBody" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">170 packs matched: Branch A (40), Branch B (70) and the warehouse (60). Stock writes the lot B204, the notice B-204.</p>
         </div>
         <div class="rounded-lg border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
           <span data-i18n="modalFefoTitle" data-design-text-token="label-md" class="font-label text-label-md text-light-primary">Gate 2 · FEFO Transfer Plan</span>
-          <p data-i18n="modalFefoBody" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Transfer 60 packs of clean Lot C-118 (Exp 03/2027) from Central Warehouse to prevent shortage.</p>
+          <p data-i18n="modalFefoBody" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Transfer 90 packs of clean Lot B311 (Exp 09/2027) from the warehouse: 40 to Branch A and 50 to Branch B.</p>
         </div>
       </div>
 
@@ -583,13 +583,13 @@
           footerBrand: "RecallCraft · Team PillDealers · Pharmacy & Medicine Track",
           footerNote: "Phase 1 Proposal Showcase",
           modalTitle: "Sample Recall: Amoxicillin 500mg Capsules",
-          modalDesc: "Lot B-204 · Extracted from JFDA notice & matched across 3 branches",
+          modalDesc: "Lot B-204 · Extracted from the recall notice & matched across 2 branches and the warehouse",
           modalQuoteLabel: "Verbatim Notice Quote",
-          modalQuote: "\"Immediate recall of Amoxicillin 500mg Capsules, Batch B-204 (Exp 08/2027) due to packaging seal defect.\"",
+          modalQuote: "\"Product: Amoxicillin 500 mg Capsules · Lot: B-204 · Expiry: 03/2027 · Class: II · Reason: Failure to meet dissolution specification\"",
           modalMatchTitle: "Gate 1 · Matched Inventory",
-          modalMatchBody: "142 packs matched across Marj Al-Hamam (b204), Abdoun (B/204), and Khalda (B-204).",
+          modalMatchBody: "170 packs matched: Branch A (40), Branch B (70) and the warehouse (60). Stock writes the lot B204, the notice B-204.",
           modalFefoTitle: "Gate 2 · FEFO Transfer Plan",
-          modalFefoBody: "Transfer 60 packs of clean Lot C-118 (Exp 03/2027) from Central Warehouse to prevent shortage.",
+          modalFefoBody: "Transfer 90 packs of clean Lot B311 (Exp 09/2027) from the warehouse: 40 to Branch A and 50 to Branch B.",
           modalClose: "Close",
           modalApprove: "Simulate Approval",
           demoApproved: "Quarantine & FEFO transfer approved. Branch alerts queued via SMTP."
@@ -649,13 +649,13 @@
           footerBrand: "RecallCraft · فريق PillDealers · مسار الصيدلة والدواء",
           footerNote: "عرض مقترح المرحلة الأولى",
           modalTitle: "بلاغ تجريبي: كبسولات أموكسيسيلين 500 ملغ",
-          modalDesc: "تشغيلة B-204 · مستخرجة من إعلان رسمي ومطابقة عبر 3 فروع",
+          modalDesc: "تشغيلة B-204 · مستخرجة من بلاغ السحب ومطابقة في فرعين والمستودع",
           modalQuoteLabel: "الاقتباس الحرفي من البلاغ",
-          modalQuote: "\"سحب فوري لمستحضر أموكسيسيلين 500 ملغ، تشغيلة B-204 (انتهاء 08/2027) بسبب خلل في إغلاق العبوة.\"",
+          modalQuote: "\"المستحضر: أموكسيسيلين 500 ملغ كبسولات · التشغيلة: B-204 · الانتهاء: 03/2027 · الفئة: II · السبب: عدم مطابقة مواصفة الذوبان\"",
           modalMatchTitle: "بوابة 1 · المخزون المطابق",
-          modalMatchBody: "تمت مطابقة 142 عبوة في مرج الحمام (b204) وعبدون (B/204) وخلدا (B-204).",
+          modalMatchBody: "تمت مطابقة 170 عبوة: الفرع A (40) والفرع B (70) والمستودع (60). المخزون يكتب التشغيلة B204 والبلاغ B-204.",
           modalFefoTitle: "بوابة 2 · خطة نقل FEFO",
-          modalFefoBody: "نقل 60 عبوة من التشغيلة السليمة C-118 (انتهاء 03/2027) من المستودع المركزي لمنع النقص.",
+          modalFefoBody: "نقل 90 عبوة من التشغيلة السليمة B311 (انتهاء 09/2027) من المستودع: 40 للفرع A و50 للفرع B.",
           modalClose: "إغلاق",
           modalApprove: "محاكاة الموافقة",
           demoApproved: "تمت الموافقة على التعليق وخطة النقل. تم إرسال تنبيهات الفروع عبر البريد."
