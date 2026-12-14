@@ -26,10 +26,26 @@ def list_name_words(text) -> list:
     return re.findall(r"[a-z]{4,}", str(text or "").lower())
 
 
+# الاسم الدولي (INN، المستخدم في الأردن) ومقابله الأمريكي في RxNorm: نفس المادة باسمين.
+# قائمة صريحة ومغلقة؛ أي اسم غيرها يمر بفحص التشابه وحده.
+INN_TO_US_NAME = {
+    "paracetamol": "acetaminophen",
+    "salbutamol": "albuterol",
+    "adrenaline": "epinephrine",
+    "noradrenaline": "norepinephrine",
+    "glibenclamide": "glyburide",
+    "lignocaine": "lidocaine",
+    "pethidine": "meperidine",
+    "orciprenaline": "metaproterenol",
+}
+
+
 def is_name_plausible(product, official_name) -> bool:
     """هل الاسم الرسمي يشبه اسم البلاغ؟ (كلمة متقاربة واحدة على الأقل). يمنع قبول مرشح بعيد."""
+    words = list_name_words(product)
+    words += [INN_TO_US_NAME[word] for word in words if word in INN_TO_US_NAME]
     return any(SequenceMatcher(None, word, official).ratio() >= MIN_WORD_SIMILARITY
-               for word in list_name_words(product) for official in list_name_words(official_name))
+               for word in words for official in list_name_words(official_name))
 
 
 def lookup_drug_identity(case_id: str, notice: dict = None) -> dict:

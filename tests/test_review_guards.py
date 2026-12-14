@@ -16,6 +16,13 @@ class NamePlausibleTests(unittest.TestCase):
         self.assertFalse(is_name_plausible("أموكسيسيلين", "incobotulinumtoxinA"))
         self.assertFalse(is_name_plausible("Metformin", "amoxicillin 500 MG Oral Capsule"))
 
+    def test_international_name_matches_its_us_name(self):
+        # باراسيتامول هو acetaminophen في RxNorm: نفس المادة، فلا يُرفض المرشح
+        self.assertTrue(is_name_plausible("Paracetamol", "acetaminophen 500 MG Oral Tablet"))
+        self.assertTrue(is_name_plausible("Salbutamol", "albuterol 0.09 MG/ACTUAT Metered Dose Inhaler"))
+        # والقائمة لا تفتح الباب لدواء آخر
+        self.assertFalse(is_name_plausible("Paracetamol", "ibuprofen 200 MG Oral Tablet"))
+
 
 class ForeignLotGuardTests(unittest.TestCase):
     def make_case(self, lines):

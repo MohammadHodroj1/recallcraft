@@ -107,6 +107,15 @@ These IDs refer to the team's local files. A clean installation creates new IDs.
 | `CASE-10fc8c` | Three Arabic-notice rows went to review. Confirmation resolved the inventory identity to Amoxicillin 500 mg Capsules and produced the same 40/50 plan. The audit log records why openFDA was skipped. |
 | `CASE-ec081a` | Lot `b/204` matched `B204` in inventory. Both destinations acknowledged the same 40/50 plan. |
 
+### Unseen notice, live run (15 Dec 2026)
+
+After the final test round we wrote a new notice the agent had never seen: a manufacturer letter recalling Paracetamol 500 mg film-coated tablets, batch `P-100`. It ran live in `CASE-5e03dd` (12 model calls, about USD 0.19 by `cost_tracker.py`).
+
+- The agent normalised `P-100` to `P100` and sent four rows to human review: A 80, B 50, Warehouse 100, and Branch D `P1O0` (letter O), which it named as a likely typo instead of guessing. `P200` and other products were excluded.
+- The pharmacist confirmed all four rows. Planning raised A (3.75 days of cover) and B (3.3 days) with Warehouse `P200` (expiry 2028-11): 30 packs each, rounded down to packs of 10. The second reviewer raised no concerns.
+- Both alerts stayed `queued` without SMTP. Both branches confirmed receipt and the case closed as `done`. The audit check on its 23 entries passed and detected a change at index 11 in a copy.
+- RxNorm returned `acetaminophen 500 MG Oral Tablet`, the US name for paracetamol, and the name check wrongly rejected it. We fixed this afterwards with a short closed list of international and US names for the same substance (paracetamol/acetaminophen, salbutamol/albuterol and a few others). A live lookup now returns rxcui 198440. openFDA found no record for this synthetic batch. Both lookups were live.
+
 ### Earlier decision and audit checks
 
 The team verified the audit chains of these four earlier cases. Their model and external lookup sources were recorded as `live`.
@@ -141,7 +150,7 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run · 403 of 403 passed**, also from a clean copy with only `requirements.txt` installed, no `.env` and no keys set. The suite makes no paid model calls.
+**Team test run · 404 of 404 passed**, also from a clean copy with only `requirements.txt` installed, no `.env` and no keys set. The suite makes no paid model calls.
 
 | Symptom | Check |
 |---|---|
