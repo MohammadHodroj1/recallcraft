@@ -13,7 +13,8 @@ from email.message import EmailMessage
 
 from dotenv import load_dotenv
 
-load_dotenv()
+# القيم الحقيقية تُحفظ في .env (مُهمل من Git) وتُغيّر أي قيم فارغة وراثتها من القشرة
+load_dotenv(override=True)
 
 CHANNELS = ("email", "dashboard")
 
@@ -28,6 +29,7 @@ except ValueError:
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASS = os.getenv("SMTP_PASS", "")
 ALERT_FROM = os.getenv("ALERT_FROM", SMTP_USER or "noreply@example.com")
+ALERT_TO = os.getenv("ALERT_TO", "")
 
 
 def _send_smtp(to: str, subject: str, body: str) -> bool:
@@ -57,16 +59,18 @@ def send_alert(to: str, subject: str, body: str, case_id: str, channel: str) -> 
     if channel not in CHANNELS:
         raise ValueError("channel must be 'email' or 'dashboard'")
 
+    # destinatario افتراضي من المتغيرات البيئية عند عدم تحديد واحد
+    recipient = to or ALERT_TO
     alert_id = f"ALERT-{len(SENT_ALERTS) + 1:03d}"
 
     if channel == "email":
-        ok = _send_smtp(to, subject, body)
+        ok = _send_smtp(recipient, subject, body)
         status = "sent" if ok else "queued"
     else:
         status = "queued"
 
     SENT_ALERTS.append({
-        "alert_id": alert_id, "to": to, "subject": subject, "body": body,
+        "alert_id": alert_id, "to": recipient, "subject": subject, "body": body,
         "case_id": case_id, "channel": channel, "status": status,
     })
     return {"alert_id": alert_id, "status": status}
