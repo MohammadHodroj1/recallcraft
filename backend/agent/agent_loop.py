@@ -5,8 +5,10 @@ import os
 from backend.agent.alert_guard import build_alert_arguments
 from backend.agent.case_lifecycle import (
     apply_transition,
+    fingerprint_rows,
     log_case_event,
     read_inventory_hash,
+    return_to_matching_if_rows_moved,
     stop_with_error,
 )
 from backend.agent.cost_tracker import UsageCountingClient, record_usage
@@ -83,7 +85,8 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
     elif tool_name == "search_fda_recalls":
         case["fda_check"] = result
     elif tool_name == "find_matches":
-        case["lines"] = result
+        # بصمة ما رآه المسؤول بالضبط: تُفحص عند الموافقتين وقبل التخطيط
+        case["lines"], case["rows_fingerprint"] = result, fingerprint_rows(result)
     elif tool_name == "compute_impact":
         case["impact"] = result
     elif tool_name == "propose_plan":
@@ -229,6 +232,13 @@ def run_step(case: dict, client=None, max_tool_calls: int = 20) -> dict:
     if case["state"] not in WORKING_STATES:
         return case
     case["error"] = None
+    if case["state"] == "planning":
+        try:
+            if return_to_matching_if_rows_moved(case, "agent"):
+                return case
+        except Exception as error:
+            stop_with_error(case, f"inventory hash check failed: {error}")
+            return case
     if case["state"] == "executing":
         try:
             if return_to_planning_if_inventory_changed(case):

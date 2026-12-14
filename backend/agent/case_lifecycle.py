@@ -1,4 +1,6 @@
 """دورة حياة القضية: إنشاؤها وتسجيل الأحداث والانتقال بين الحالات (يستخدمها الوكيل والإنسان)."""
+import hashlib
+import json
 import os
 import uuid
 from datetime import datetime
@@ -18,7 +20,7 @@ def new_case(raw_text: str, case_id: str = None, as_of: str = None) -> dict:
         "case_id": case_id or f"CASE-{uuid.uuid4().hex[:6]}",
         "state": "matching", "raw_text": raw_text, "notice": None, "drug_identity": None, "fda_check": None, "link_check": None, "audit_chain": [], "lines": [], "impact": [],
         "plan": [], "plan_revision": 0, "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
-        "validated_hash": None, "approved_hash": None, "confirmed_rows": [], "received_sites": [],
+        "rows_fingerprint": None, "validated_hash": None, "approved_hash": None, "confirmed_rows": [], "received_sites": [],
         "alerts": [], "alerts_history": [], "as_of": as_of, "explanations": {}, "summaries": {}, "phone_approval": None,
         "close_reason": None, "error": None, "usage": build_empty_usage(),
         "demo_mode": "recorded" if os.getenv("RECALLCRAFT_OFFLINE") == "1" else "live",
@@ -38,6 +40,51 @@ def stop_with_error(case: dict, message: str) -> None:
 def read_inventory_hash(case: dict) -> str:
     """بصمة المخزون الحالية (الأداة تعيد {"hash"}؛ أي خلل يرفع استثناء للمستدعي)."""
     return call_tool("inventory_snapshot_hash", case_id=case["case_id"])["hash"]
+
+
+# حالات تعتمد على row_ref (اسم الملف:رقم السطر) منذ عرض الصفوف على المسؤول
+ROWS_IN_USE_STATES = ("awaiting_confirmation", "planning", "awaiting_plan_approval")
+# ما يعنيه كل مرجع: لا الكميات (تغيرها يعيد التخطيط فقط عبر validated_hash وapproved_hash)
+ROW_MEANING_FIELDS = ("row_ref", "site", "product", "strength", "form", "lot", "decision")
+
+
+def fingerprint_rows(rows: list) -> str:
+    """بصمة معنى الصفوف غير المستبعدة: أي مرجع صار يشير لدواء أو دفعة أخرى، أو صف جديد مطابق، يغيرها."""
+    meaning = sorted([str(row.get(field) or "") for field in ROW_MEANING_FIELDS]
+                     for row in rows if row.get("decision") != "excluded")
+    return hashlib.sha256(json.dumps(meaning, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def read_rows_fingerprint(case: dict) -> str:
+    """نعيد المطابقة على المخزون الحالي بالبلاغ نفسه، ونحسب بصمة معنى الصفوف."""
+    return fingerprint_rows(call_tool("find_matches", case_id=case["case_id"], notice=case["notice"]))
+
+
+def return_to_matching_if_rows_moved(case: dict, actor: str) -> bool:
+    """إن تغير معنى الصفوف منذ عرضها، فقد يشير row_ref لصف آخر: نمسح كل ما بني عليه ونعيد المطابقة.
+
+    انتقال يفرضه الكود وحده، وليس في TRANSITIONS حتى لا يعرضه finish_step على Claude.
+    قضية بلا rows_fingerprint (أنشئت قبل هذا الفحص) لا تُفحص هنا، وتبقى عليها فحوص الخطة.
+    """
+    saved = case.get("rows_fingerprint")
+    if not saved or case["state"] not in ROWS_IN_USE_STATES:
+        return False
+    if read_rows_fingerprint(case) == saved:
+        return False
+    previous_state = case["state"]
+    case.update({
+        "state": "matching", "lines": [], "confirmed_rows": [], "rows_fingerprint": None,
+        "impact": [], "plan": [], "uncovered": [], "validation": [], "plan_review": None,
+        "snapshot_hash": None, "validated_hash": None, "approved_hash": None,
+        "explanations": {}, "phone_approval": None,
+        "alerts_history": case.get("alerts_history", []) + case.get("alerts", []), "alerts": [],
+    })
+    case.pop("confirmed_identity", None)
+    log_case_event(case, actor, "transition",
+                   f"{previous_state} -> matching: inventory changed after rows were shown, "
+                   "rows must be matched and confirmed again")
+    case_store.save_case(case)
+    return True
 
 
 def log_case_event(case: dict, actor: str, action: str, details: str) -> None:

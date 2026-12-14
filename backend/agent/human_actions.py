@@ -4,11 +4,21 @@ from backend.agent.case_lifecycle import (
     apply_transition,
     log_case_event,
     read_inventory_hash,
+    return_to_matching_if_rows_moved,
     stop_with_error,
 )
 from backend.agent.plan_builder import CONSTRAINT_TYPES, MAX_QTY
 
 IDENTITY_FIELDS = ("product", "strength", "form")
+
+
+def _rows_moved(case: dict) -> bool:
+    """قبل أي موافقة: هل تغير المخزون منذ عرض الصفوف؟ نعم = عادت القضية للمطابقة. فشل الفحص يوقف بخطأ."""
+    try:
+        return return_to_matching_if_rows_moved(case, "user")
+    except Exception as error:
+        stop_with_error(case, f"inventory hash check failed: {error}")
+        return True
 
 
 def require_state(case: dict, expected_state: str) -> None:
@@ -42,7 +52,9 @@ def _request_identity(case: dict) -> dict:
 def confirm_lines(case: dict, row_refs: list) -> dict:
     """الموافقة 1: أسطر مؤكدة تفتح التخطيط، وبلا أسطر تُغلق القضية no_impact."""
     require_state(case, "awaiting_confirmation")
-    by_ref = {line["row_ref"]: line for line in case["lines"] if line.get("row_ref")}
+    if _rows_moved(case):
+        return case
+    by_ref ={line["row_ref"]: line for line in case["lines"] if line.get("row_ref")}
     unknown_refs = [ref for ref in row_refs if ref not in by_ref]
     if unknown_refs:
         raise ValueError(f"unknown row_ref: {unknown_refs}")
@@ -75,6 +87,8 @@ def approve_plan(case: dict) -> dict:
             return _request_identity(case)
         case["close_reason"] = "no_transfer"
         apply_transition(case, "closed", "user", "empty plan approved, nothing to transfer")
+        return case
+    if _rows_moved(case):
         return case
     try:
         current_hash = read_inventory_hash(case)
