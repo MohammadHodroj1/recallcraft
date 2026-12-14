@@ -2,7 +2,7 @@
 التشغيل من جذر المشروع:
     .venv/Scripts/python.exe -m uvicorn backend.api.main:app --reload
 """
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.agent.agent import call_tool
+from backend.agent.notice_parser import normalize_lot
 from backend.api.alerts import SENT_ALERTS, send_alert
 from backend.shared_sample import load_sample_case
 
@@ -47,6 +48,44 @@ def _fresh_case(sample: dict, case_id: str) -> dict:
 
 def _now() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+def _notice_values(case: dict) -> dict:
+    """حقول البلاغ كقيم مسطحة كما تطلبها أدوات البيانات والتخطيط.
+
+    حقول العينة بصيغة {value, quote}، وحقول البلاغ الجديد (parse_notice) قيم مباشرة.
+    """
+    fields = case["notice"]["fields"]
+    values = {name: (value.get("value") if isinstance(value, dict) else value)
+              for name, value in fields.items()}
+    lots = values.get("lots") or []
+    return {**values, "lots": lots, "lots_normalized": [normalize_lot(lot) for lot in lots]}
+
+
+def _plan_inputs(case: dict) -> dict:
+    """مدخلات propose_plan وvalidate_plan الإلزامية: البلاغ والدفعات المعلقة والقيود المنظمة."""
+    return {
+        "notice": _notice_values(case),
+        "suspended": case.get("suspended", []),
+        # أسباب الرفض النصية تبقى للعرض؛ الأداة تقبل القيود المنظمة فقط
+        "constraints": [c for c in case.get("constraints", []) if isinstance(c, dict)],
+        "today": date.today(),
+    }
+
+
+def _build_plan(case: dict, approval: str) -> list:
+    """يقترح الخطة ويفحصها بالكود، ويعيد الأسطر مع نتيجة الفحص وحالة الموافقة."""
+    inputs = _plan_inputs(case)
+    proposal = call_tool("propose_plan", case_id=case["case_id"], **inputs)
+    plan_lines = proposal["lines"]
+    validated = call_tool("validate_plan", plan=plan_lines, **inputs)
+    for line, v in zip(plan_lines, validated):
+        line["valid"] = v["valid"]
+        line["invalid_reason"] = v["invalid_reason"]
+        line["approval"] = approval
+        line["reject_reason"] = None
+    case["uncovered"] = proposal["uncovered"]
+    return plan_lines
 
 
 def _log(case: dict, actor: str, action: str, details: str) -> None:
@@ -128,7 +167,10 @@ def confirm_lines(case_id: str, confirmed_line_ids: Optional[list[str]] = None):
             status_code=400, detail=f"لا يمكن تأكيد الأسطر في حالة {case['state']}"
         )
 
-    lines = case.get("lines", [])
+    # المطابقة على المخزون الحالي: أسطر العينة المحفوظة قد تحمل مراجع قديمة
+    notice = _notice_values(case)
+    lines = call_tool("find_matches", case_id=case_id, notice=notice)
+    case["lines"] = lines
     confirmed = [
         line
         for line in lines
@@ -147,17 +189,16 @@ def confirm_lines(case_id: str, confirmed_line_ids: Optional[list[str]] = None):
         return case
 
     # مرحلة التخطيط: حساب الأثر، اقتراح الخطة، التحقق، بصمة المخزون
-    impact = call_tool("compute_impact", case_id=case_id)
-    case["impact"] = impact
-
-    plan_lines = call_tool("propose_plan", case_id=case_id, constraints=case.get("constraints", []))
-    validated = call_tool("validate_plan", plan=plan_lines)
-    for line, v in zip(plan_lines, validated):
-        line["valid"] = v["valid"]
-        line["invalid_reason"] = v["invalid_reason"]
-        line["approval"] = "pending"
-        line["reject_reason"] = None
-    case["plan"] = {"lines": plan_lines}
+    confirmed_rows = [line["row_ref"] for line in confirmed]
+    # صفوف review لم يؤكدها المسؤول: قراره أنها غير متأثرة (compute_impact يشترط حسمها)
+    rejected_rows = [line["row_ref"] for line in lines
+                     if line.get("decision") == "review" and line["row_ref"] not in confirmed_rows]
+    case["confirmed_rows"] = confirmed_rows
+    case["suspended"] = [{"site": line["site"], "lot": line["lot"]} for line in confirmed]
+    case["impact"] = call_tool("compute_impact", case_id=case_id, notice=notice,
+                               confirmed_rows=confirmed_rows, rejected_rows=rejected_rows,
+                               today=date.today())
+    case["plan"] = {"lines": _build_plan(case, "pending")}
 
     case["snapshot_hash"] = call_tool("inventory_snapshot_hash", case_id=case_id)
 
@@ -205,15 +246,7 @@ def approve_plan(case_id: str, line_id: Optional[str] = None):
 
     if case["state"] == "planning":
         # إعادة التخطيط بعد رفض: اقترح خطة جديدة تراعي القيود
-        plan_lines = call_tool(
-            "propose_plan", case_id=case_id, constraints=case.get("constraints", [])
-        )
-        validated = call_tool("validate_plan", plan=plan_lines)
-        for line, v in zip(plan_lines, validated):
-            line["valid"] = v["valid"]
-            line["invalid_reason"] = v["invalid_reason"]
-            line["approval"] = "approved"
-            line["reject_reason"] = None
+        plan_lines = _build_plan(case, "approved")
         case["plan"] = {"lines": plan_lines}
 
     # فحص بصمة المخزون قبل التنفيذ
