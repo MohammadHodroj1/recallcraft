@@ -94,6 +94,10 @@ def _get_client():
     folder = str(os.getenv("RECALLCRAFT_REPLAY_DIR") or DEFAULT_REPLAY_DIR)
     if os.getenv("RECALLCRAFT_OFFLINE") == "1":  # عرض بلا إنترنت: ردود مسجلة فقط
         return _SHARED_CLIENTS.setdefault(("replay", folder), ReplayClient(folder))
+    if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
+        # رسالة تقول للمشغل ماذا يفعل، بدل خطأ المكتبة التقني
+        raise RuntimeError("ANTHROPIC_API_KEY is not set: copy .env.example to .env and add the key, "
+                           "or run the recorded demo with RECALLCRAFT_OFFLINE=1")
     if os.getenv("RECALLCRAFT_RECORD") == "1":
         if ("record", folder) not in _SHARED_CLIENTS:
             _SHARED_CLIENTS[("record", folder)] = RecordingClient(Anthropic(), folder)
