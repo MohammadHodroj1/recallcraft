@@ -14,7 +14,7 @@ from backend.agent.case_lifecycle import (
 from backend.agent.cost_tracker import UsageCountingClient, record_usage
 from backend.agent.explanations import build_explanations
 from backend.agent.inventory_source import get_inventory_rows
-from backend.agent.notice_parser import DEFAULT_MODEL, _get_client
+from backend.agent.notice_parser import get_model, _get_client
 from backend.agent.phone_approvals import request_phone_approval
 from backend.agent.prompts import build_system_prompt, build_user_message
 from backend.agent.state_rules import (
@@ -62,7 +62,7 @@ def ask_claude(client, case: dict, messages: list):
     system = [{"type": "text", "text": build_system_prompt(state), "cache_control": {"type": "ephemeral"}}]
     try:
         response = client.messages.create(
-            model=os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL), max_tokens=MAX_TOKENS,
+            model=get_model(), max_tokens=MAX_TOKENS,
             system=system, tools=mark_last_tool_cacheable(get_tool_schemas_for_state(state, case)),
             messages=messages)
     except Exception as error:

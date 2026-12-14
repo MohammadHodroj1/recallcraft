@@ -22,7 +22,8 @@ class DemoInboxTests(unittest.TestCase):
 
     def test_malformed_or_multiple_inboxes_are_ignored(self):
         for bad in ("not-an-address", "a@b.com,evil@x.com", "a@b.com evil@x.com",
-                    "a@b.com\nBcc: evil@x.com", "a+b@c.com"):
+                    "a@b.com\nBcc: evil@x.com", "a+b@c.com", "a..b@example.com",
+                    ".team@example.com", "team.@example.com", "a@-bad.com", "a@bad-.com"):
             self.assertEqual(self.contact(bad), "branch-a@recallcraft.test", bad)
 
 

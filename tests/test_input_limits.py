@@ -21,6 +21,7 @@ class NoticeLimitTests(unittest.TestCase):
         with patch.object(live_app, "_start") as start:
             response = client.post("/api/cases", json={"raw_text": "   \n  "})
         self.assertEqual(response.status_code, 422)
+        self.assertIn("نص البلاغ فارغ", response.json()["detail"])
         start.assert_not_called()
 
 

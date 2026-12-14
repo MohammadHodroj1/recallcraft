@@ -1014,6 +1014,7 @@ function home() {
       <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint">${esc(draft)}</textarea>
       <div><small id="rawHint">${mock?'محاكاة محدودة بالأمثلة المرفقة من دون اتصال بالوكيل.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية.'}</small>
       <div class="samples" style="margin-top:8px">${sampleNames.map((n,i)=>btn('sample',n,'','mini',`type="button" data-i="${i}" aria-pressed="${i===selectedSample}"`)).join('')}</div></div>
+      <small id="rawEmpty" role="status" class="muted">${draft.trim()?'':'الزر يتفعّل بعد لصق نص البلاغ. المسافات وحدها لا تكفي.'}</small>
       <button class="primary wide" type="submit" id="start" ${draft.trim()?'':'disabled'}>${ic('scan')}${mock?'جرّب تحليل البلاغ':'ابدأ تحليل البلاغ'}</button>
     </form></div>
     <div class="history"><div class="head"><h2>${ic('clock')}القضايا الأخيرة</h2>${guide('جرّب البلاغ المكتمل أو الصق بلاغك. بقدر أشرح لك كل خطوة.','hello')}</div>
@@ -1488,6 +1489,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='raw'){
     draft=e.target.value;
     $('start').disabled=!draft.trim();
+    $('rawEmpty').textContent=draft.trim()?'':'الزر يتفعّل بعد لصق نص البلاغ. المسافات وحدها لا تكفي.';
     document.querySelectorAll('[data-act=sample]').forEach(b=>b.setAttribute('aria-pressed',String(samples[Number(b.dataset.i)]===draft)));
   }
 });

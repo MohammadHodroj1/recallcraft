@@ -34,8 +34,17 @@ def show_state(case: dict) -> None:
     if case.get("error"):
         print("error:", case["error"])
     summaries = case.get("summaries") or {}
-    if summaries:
-        print("agent summary:", list(summaries.values())[-1])
+    if case["state"] == "closed":  # ملخص الإغلاق من الكود، لا ملخص مرحلة سابقة
+        print(f"case closed by the code (reason: {case.get('close_reason')})")
+    elif summaries:
+        stage, text = list(summaries.items())[-1]
+        print(f"agent summary (written at {stage}):", text)
+    for alert in case.get("alerts") or []:  # الحقيقة من الكود، لا من كلام النموذج
+        print(f"  alert to {alert.get('site')}: {alert.get('status')}"
+              + (" (no SMTP configured: saved in the outbox, not emailed)"
+                 if alert.get("status") == "queued" else ""))
+    if case.get("received_sites"):
+        print("  receipts confirmed by the human:", ", ".join(case["received_sites"]))
 
 
 def show_matches(case: dict) -> list:

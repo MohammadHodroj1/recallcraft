@@ -146,7 +146,7 @@ class ReceiptBody(BaseModel):
 @app.post("/api/cases", status_code=202)
 def create_case(body: CreateBody):
     if not body.raw_text.strip():
-        raise HTTPException(status_code=422, detail="raw_text is empty")
+        raise HTTPException(status_code=422, detail="نص البلاغ فارغ. الصق نص البلاغ ثم ابدأ التحليل.")
     if len(body.raw_text) > MAX_NOTICE_CHARS:
         raise HTTPException(status_code=422, detail=f"نص البلاغ أطول من {MAX_NOTICE_CHARS} حرف. "
                             "الصق نص البلاغ نفسه من دون مرفقات أو سلاسل رسائل طويلة.")

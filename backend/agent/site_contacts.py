@@ -17,7 +17,9 @@ SITE_CONTACTS = {
 }
 
 DEMO_INBOX_VARIABLE = "RECALLCRAFT_DEMO_INBOX"
-_SINGLE_ADDRESS = re.compile(r"[A-Za-z0-9._%-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"  # لا يبدأ ولا ينتهي بشرطة
+_SINGLE_ADDRESS = re.compile(  # نقطة بين الأجزاء فقط: لا في البداية ولا مكررة
+    rf"[A-Za-z0-9_%-]+(?:\.[A-Za-z0-9_%-]+)*@(?:{_LABEL}\.)+[A-Za-z]{{2,}}")
 
 
 def read_demo_inbox() -> str | None:

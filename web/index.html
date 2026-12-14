@@ -357,7 +357,7 @@
               </div>
               <h3 data-i18n="phase1Title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Ingest, Extract &amp; Match</h3>
               <p data-i18n="phase1Body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
-                Reads JFDA PDFs, emails, and messy CSV/Excel stock sheets. Extracts drug name, concentration, form, and lot ranges with verbatim quotes.
+                Reads the pasted JFDA notice text and the branches' CSV stock sheets, even when lots are written differently (B204 vs B-204). Extracts drug name, strength, form, and lots with verbatim quotes.
               </p>
             </div>
             <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between">
@@ -469,7 +469,7 @@
           <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">medication</span>
           <span data-i18n="footerBrand" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">RecallCraft · Team PillDealers · Pharmacy &amp; Medicine Track</span>
         </div>
-        <span data-i18n="footerNote" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Phase 1 Proposal Showcase</span>
+        <span data-i18n="footerNote" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Phase 2 · Working prototype</span>
       </div>
     </footer>
   </div>
@@ -512,7 +512,7 @@
 
       <div id="demo-status-banner" class="hidden rounded-lg bg-light-surface-variant p-gutter-md flex items-center gap-gutter-sm">
         <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">task_alt</span>
-        <span id="demo-status-text" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Quarantine &amp; FEFO transfer approved. Branch alerts queued via SMTP.</span>
+        <span id="demo-status-text" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Simulation only: in the real app, branch alerts go out only after both human approvals.</span>
       </div>
     </div>
 
@@ -562,7 +562,7 @@
           workflowSubtitle: "RecallCraft adapts its path based on the notice—halting on ambiguity, reporting zero-impact matches, or routing through two human approval gates.",
           phase1Step: "STEPS 01–04",
           phase1Title: "Ingest, Extract & Match",
-          phase1Body: "Reads JFDA PDFs, emails, and messy CSV/Excel stock sheets. Extracts drug name, concentration, form, and lot ranges with verbatim quotes.",
+          phase1Body: "Reads the pasted JFDA notice text and the branches' CSV stock sheets, even when lots are written differently (B204 vs B-204). Extracts drug name, strength, form, and lots with verbatim quotes.",
           phase1Footer: "Flags missing rows & Class I urgency",
           phase2Step: "GATE 1 · STEPS 05–06",
           phase2Title: "Quarantine & Impact Forecast",
@@ -583,7 +583,7 @@
           impact2: "Traceable decisions logged with evidence quotes",
           impactNote: "Ready to see how a recall flows through RecallCraft?",
           footerBrand: "RecallCraft · Team PillDealers · Pharmacy & Medicine Track",
-          footerNote: "Phase 1 Proposal Showcase",
+          footerNote: "Phase 2 · Working prototype",
           modalTitle: "Sample Recall: Amoxicillin 500mg Capsules",
           modalDesc: "Lot B-204 · Extracted from the recall notice & matched across 2 branches and the warehouse",
           modalQuoteLabel: "Verbatim Notice Quote",
@@ -594,7 +594,7 @@
           modalFefoBody: "Transfer 90 packs of clean Lot B311 (Exp 09/2027) from the warehouse: 40 to Branch A and 50 to Branch B.",
           modalClose: "Close",
           modalApprove: "Simulate Approval",
-          demoApproved: "Quarantine & FEFO transfer approved. Branch alerts queued via SMTP."
+          demoApproved: "Simulation only: in the real app, branch alerts go out only after both human approvals."
         },
         ar: {
           brandSub: "فريق PillDealers",
@@ -629,7 +629,7 @@
           workflowSubtitle: "يختار الوكيل المسار حسب الحالة—يتوقف عند الغموض، أو ينهي بلا أثر، أو يمر عبر بوابتي موافقة للمسؤول.",
           phase1Step: "الخطوات 01–04",
           phase1Title: "الاستلام والاستخراج والمطابقة",
-          phase1Body: "يقرأ إعلانات المؤسسة وملفات CSV وExcel غير الموحّدة، ويستخرج اسم الصنف والتركيز والتشغيلة مع اقتباس حرفي للدليل.",
+          phase1Body: "يقرأ نص إعلان المؤسسة الملصوق وملفات مخزون الفروع CSV حتى لو اختلفت كتابة التشغيلة (B204 وB-204)، ويستخرج اسم الصنف والتركيز والشكل والتشغيلة مع اقتباس حرفي للدليل.",
           phase1Footer: "تمييز الصفوف الناقصة وأولوية الفئة الأولى",
           phase2Step: "بوابة 1 · الخطوات 05–06",
           phase2Title: "التعليق الرقمي وحساب الأثر",
@@ -650,7 +650,7 @@
           impact2: "قرارات موثّقة باقتباسات الأدلة في سجل التدقيق",
           impactNote: "هل تريد تجربة مسار بلاغ سحب داخل RecallCraft؟",
           footerBrand: "RecallCraft · فريق PillDealers · مسار الصيدلة والدواء",
-          footerNote: "عرض مقترح المرحلة الأولى",
+          footerNote: "المرحلة الثانية · نموذج عامل",
           modalTitle: "بلاغ تجريبي: كبسولات أموكسيسيلين 500 ملغ",
           modalDesc: "تشغيلة B-204 · مستخرجة من بلاغ السحب ومطابقة في فرعين والمستودع",
           modalQuoteLabel: "الاقتباس الحرفي من البلاغ",
@@ -661,7 +661,7 @@
           modalFefoBody: "نقل 90 عبوة من التشغيلة السليمة B311 (انتهاء 09/2027) من المستودع: 40 للفرع A و50 للفرع B.",
           modalClose: "إغلاق",
           modalApprove: "محاكاة الموافقة",
-          demoApproved: "تمت الموافقة على التعليق وخطة النقل. تم إرسال تنبيهات الفروع عبر البريد."
+          demoApproved: "هذه محاكاة فقط: في النظام الفعلي لا تُرسل تنبيهات الفروع إلا بعد الموافقتين البشريتين."
         }
       };
 

@@ -12,6 +12,11 @@ from backend.agent.verify_quotes import verify_quotes
 DEFAULT_MODEL = "claude-sonnet-5-5"
 MAX_TOKENS = 4000
 
+
+def get_model() -> str:
+    """النموذج المستخدم: RECALLCRAFT_MODEL إن كان له قيمة، وإلا الافتراضي (السطر الفارغ لا يكسر شيئاً)."""
+    return os.getenv("RECALLCRAFT_MODEL", "").strip() or DEFAULT_MODEL
+
 # حقول العقد، و reason حقل إضافي للعرض فقط
 CONTRACT_FIELDS = ["product", "strength", "form", "manufacturer", "lots", "expiry", "recall_class"]
 ALL_FIELDS = CONTRACT_FIELDS + ["reason"]
@@ -107,7 +112,7 @@ def _get_client():
 
 def _call_model(client, raw_text: str) -> dict:
     """نرسل البلاغ كبيانات داخل <notice> ونعيد JSON المستخرج."""
-    model = os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL)
+    model = get_model()
     user_message = "<notice>\n" + raw_text + "\n</notice>"
     try:
         response = client.messages.create(

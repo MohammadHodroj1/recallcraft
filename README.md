@@ -141,7 +141,7 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run · 397 of 397 passed**, also from a fresh clone with only `requirements.txt` installed and no keys set. The suite makes no paid model calls.
+**Team test run · 400 of 400 passed**, also from a fresh clone with only `requirements.txt` installed and no keys set. The suite makes no paid model calls.
 
 | Symptom | Check |
 |---|---|

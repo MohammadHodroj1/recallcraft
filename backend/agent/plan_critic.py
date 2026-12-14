@@ -4,7 +4,7 @@ import os
 from datetime import date
 
 from backend.agent.inventory_source import get_inventory_rows
-from backend.agent.notice_parser import DEFAULT_MODEL, _get_client, normalize_lot
+from backend.agent.notice_parser import get_model, _get_client, normalize_lot
 from backend.agent.plan_builder import (
     has_enough_shelf_life,
     is_same_product,
@@ -65,7 +65,7 @@ def ask_for_critique(case_id: str, plan: list, impact: list, uncovered: list, no
     client = client or _get_client()
     try:
         response = client.messages.create(
-            model=os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL), max_tokens=MAX_TOKENS,
+            model=get_model(), max_tokens=MAX_TOKENS,
             system=[{"type": "text", "text": SYSTEM_PROMPT}],
             messages=[{"role": "user", "content": build_critic_message(plan, impact, uncovered, notice)}],
             output_config={"format": {"type": "json_schema", "schema": SCHEMA}})

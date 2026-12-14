@@ -10,7 +10,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from backend.agent.external_http import fetch_json
-from backend.agent.notice_parser import DEFAULT_MODEL, normalize_lot, parse_notice
+from backend.agent.notice_parser import get_model, normalize_lot, parse_notice
 
 FDA_URL = "https://api.fda.gov/drug/enforcement.json"
 TOOL_NAME = "fda_benchmark"
@@ -220,7 +220,7 @@ def run_benchmark(count: int = 20, client=None, records: list = None, write_file
         client = _get_client()
     case = {}
     counting = UsageCountingClient(client, case, "benchmark")
-    model = os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL)
+    model = get_model()
 
     rows = []
     for record in records:
@@ -432,7 +432,7 @@ def run_analysis(repeat: int = 5, sample_step: int = 2, raw_path: Path = None, c
         client = _get_client()
     case = {}
     counting = UsageCountingClient(client, case, "benchmark")
-    model = os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL)
+    model = get_model()
 
     texts, parsed_first, reason_rows, per_record = {}, {}, [], []
     for index, record in enumerate(records):

@@ -174,8 +174,8 @@ def build_cost_section(case: dict) -> dict:
                "cache_read_input_tokens")]
     try:
         from backend.agent.cost_tracker import estimate_case_cost
-        from backend.agent.notice_parser import DEFAULT_MODEL
-        model = os.getenv("RECALLCRAFT_MODEL", DEFAULT_MODEL)
+        from backend.agent.notice_parser import get_model
+        model = get_model()
         cost = estimate_case_cost(case, model)
         fields += [("model", model)] + [(key, to_text(value)) for key, value in cost.items()]
     except Exception as error:  # التقرير لا ينهار بسبب التكلفة
