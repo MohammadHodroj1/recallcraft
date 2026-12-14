@@ -1115,6 +1115,7 @@ function working(c){
     <h2>${c.state==='matching'?'تحليل بيانات السحب':title}</h2>
     <p>${c.state==='matching'?'تظهر نتائج المطابقة هنا قبل أي قرار بالتعليق.':c.state==='planning'?'ستظهر الخطة للمراجعة بعد انتهاء التحقّق.':'تظهر حالة كل وجهة بعد تجهيز المهام.'}</p></div>
     <div class="art">${introArt()}</div>${c.busy?'<div class="rail"></div>':''}</section>
+    ${['executing','awaiting_receipt','closed'].includes(c.state)?gap(c):''}
     ${!c.busy?notice('الوكيل متوقف. يمكنك استئناف القضية من حالتها المحفوظة.'+'<div class="row">'+resumeControl(c)+btn('retry','تحديث','reset','mini')+'</div>','yellow'):''}
     ${c.notice?facts(c):''}</div>
     ${panel(h2('خطوات الوكيل','flow')+`<ol class="events">${events.slice(-6).map(eventInfo).join('')||'<li class="muted">بانتظار أول استدعاء مسجّل…</li>'}</ol>`)}</div>`;
@@ -1122,11 +1123,13 @@ function working(c){
 function facts(c){
   const n=c.notice||{},d=c.drug_identity,f=c.fda_check;
   const identity=d?.found===true?show(d.official_name)+(d.rxcui?' · '+show(d.rxcui):''):d?.found===false&&!d.error?'لا تطابق':NA;
-  const fdaFailed=!f&&arr(c.audit_chain).some(e=>e.action==='tool_error'&&String(e.details).startsWith('search_fda_recalls'));
-  const recall=fdaFailed?'تعذّر الاتصال بالخدمة':f?.error?NA:f?.lot_found===true?'وُجد سجل مطابق للدفعة':f?.lot_found===false?'لم تظهر الدفعة في النتائج':NA;
+  const fdaError=f?.error||(!f&&arr(c.audit_chain).findLast(e=>e.action==='tool_error'&&String(e.details).startsWith('search_fda_recalls'))?.details);
+  const skipped=/no Latin letters/i.test(fdaError);
+  const skipReason=/\p{Script=Arabic}/u.test(n.product)?'اسم المستحضر بالعربية ولم يتوفّر اسم إنجليزي للبحث':'اسم البحث لا يحتوي على أحرف لاتينية';
+  const recall=skipped?'لم يُجرَ البحث':fdaError?'تعذّر إكمال البحث':f?.lot_found===true?'وُجد سجل مطابق للدفعة':f?.lot_found===false?'لم تظهر الدفعة في النتائج':NA;
   return panel(h2('بيانات البلاغ','scan')+kv('المستحضر',show(product(n)))+kv('الدفعة',show(lots(n)))+kv('تاريخ الانتهاء',show(n.expiry))+
     kv('الشركة',show(n.manufacturer))+kv('التصنيف',show(n.recall_class))+
-    `${fdaFailed?notice('تعذّر إكمال البحث في openFDA. لا توجد نتيجة مؤكّدة.','yellow'):''}
+    `${fdaError?notice(skipped?'لم يُجرَ البحث في openFDA لأن '+skipReason+'.':'تعذّر إكمال البحث في openFDA. لا توجد نتيجة مؤكّدة.','yellow'):''}
     <details class="cardline" id="checks"><summary>نتائج التحقّق والمصادر</summary>${kv('RxNorm',identity)}${kv('openFDA',recall)}
     ${kv('نتائج البحث',show(f?.total_found))}
     ${kv('الروابط في البلاغ',show(c.link_check?.urls_checked))}
@@ -1219,23 +1222,26 @@ function confirmRows(c){
 // One map node per site. Consolidate transfers sharing the same endpoints.
 function network(c){
   const lines=arr(c.plan);
-  if(!lines.length||lines.some(l=>!l.from||!l.to||String(l.from).length>17||String(l.to).length>17))return '';
+  if(!lines.length||lines.some(l=>!l.from||!l.to))return '';
   const sources=[...new Set(lines.map(l=>l.from))],targets=destinations(c);
   const n=Math.max(sources.length,targets.length);
-  if(n>3||sources.length>1&&targets.length>1)return '';
-  const height=Math.max(195,n*140), y=(sites,site)=>(sites.indexOf(site)+.5)*height/sites.length;
+  // Each distinct route gets its own label lane, including crossing transfers.
+  const routes=sources.flatMap(from=>targets.map(to=>lines.filter(l=>l.from===from&&l.to===to))).filter(group=>group.length);
+  const height=Math.max(195,n*144+20,routes.length*58+20);
+  const y=(sites,site)=>10+(sites.indexOf(site)+.5)*(height-20)/sites.length;
+  const label=s=>s==='Warehouse'?'المستودع':String(s).length>15?String(s).slice(0,14)+'…':s;
   const nodes=(sites,x)=>sites.map(s=>`<g transform="translate(${x} ${y(sites,s)-4})"><g transform="scale(.76)">${building(0,0,s==='Warehouse')}</g>
-    <text y="58" text-anchor="middle" font-size="17" font-weight="650" fill="#f3fff8" direction="ltr">${esc(s==='Warehouse'?'المستودع':s)}</text></g>`).join('');
-  const paths=sources.map(from=>targets.map(to=>{
-    const group=lines.filter(l=>l.from===from&&l.to===to);
-    if(!group.length)return '';
-    const a=y(sources,from), b=y(targets,to), middle=(a+b)/2;
-    return `<path d="M429 ${a} C322 ${a} 247 ${b} 140 ${b}" fill="none" stroke="#88f2c3" stroke-width="2.5" class="path"/>
-    <path d="M152 ${b-7}l-12 7 12 7" fill="none" stroke="#9ffcd2" stroke-width="3"/>
+    <text y="58" text-anchor="middle" font-size="17" font-weight="650" fill="#f3fff8" direction="ltr"><title>${esc(s)}</title>${esc(label(s))}</text></g>`).join('');
+  const paths=routes.map(group=>{
+    const {from,to}=group[0], qty=total(group);
+    const a=y(sources,from), b=y(targets,to), middle=y(routes,group);
+    const end=to==='Warehouse'?180:156;
+    return `<path d="M424 ${a} C350 ${a} 375 ${middle} 337 ${middle} H233 C195 ${middle} 220 ${b} ${end} ${b}" fill="none" stroke="#88f2c3" stroke-width="2.5" class="path"/>
+    <path d="M${end+12} ${b-7}l-12 7 12 7" fill="none" stroke="#9ffcd2" stroke-width="3"/>
     <rect x="233" y="${middle-18}" width="104" height="36" rx="18" fill="#d0ffe4"/>
-    <text x="285" y="${middle+6}" text-anchor="middle" direction="rtl" fill="#004535" font-size="17" font-weight="700">${total(group)??NA} ${total(group)===null?'':'علبة'}</text>`;
-  }).join('')).join('');
-  return `<div class="art diagram" aria-hidden="true"><svg viewBox="0 0 570 ${height}" direction="ltr">
+    <text x="285" y="${middle+6}" text-anchor="middle" direction="rtl" fill="#004535" font-size="17" font-weight="700">${qty===null?NA:qty+' علبة'}</text>`;
+  }).join('');
+  return `<div class="art diagram" aria-hidden="true"><svg viewBox="0 0 570 ${height}" direction="ltr" style="max-height:${Math.max(244,height*.72)}px">
 <defs>
 <filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
 <linearGradient id="slab" x2=".2" y2="1"><stop stop-color="#91dac1"/><stop offset="1" stop-color="#ddfbe3"/></linearGradient>
@@ -1354,9 +1360,10 @@ function receipts(c){
   const noTransfer=c.close_reason==='no_transfer', noImpact=c.close_reason==='no_impact';
   return heading(c,title,msg,closed?'done':'turn',closed?tag(shortTitle(c),'','check'):'')+
     `<div class="grid"><div class="stack">
+    ${gap(c)}
     ${noImpact||noTransfer?
       panel(h2(noImpact?'لا صفوف مؤكّدة':'أُغلقت بخطة فارغة','clip')+
-      notice(noImpact?'لم يُعتمد أي صف للتعليق في هذه القضية.':'لا توجد تحويلات. تظل المواقع المتأثرة موثّقة في القضية.')+gap(c)):
+      notice(noImpact?'لم يُعتمد أي صف للتعليق في هذه القضية.':'لا توجد تحويلات. تظل المواقع المتأثرة موثّقة في القضية.')):
       panel(h2('مهام الفروع','branch',tag('تأكيدات الاستلام · '+count+' من '+sites.length,count===sites.length?'':'amber'))+(tasks||NA))}
     ${!noImpact?affected(c):''}
     </div><div class="stack">${sites.length?network(c):''}${facts(c)}

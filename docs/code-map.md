@@ -1,25 +1,26 @@
 # RecallCraft code map
 
-Rewritten 2026-12-08 from the code in the repository. Marked STUB = placeholder that returns sample data.
+Use [the run instructions](../README.md#start-the-server) to start `backend.api.live_app:app`. The [screen guide](screens.md) maps the Arabic controls to case states. The [technical description](technical_description.md) covers architecture, model costs and limits.
 
-## 1. Layers (top to bottom)
+## 1. Live request path
 
 ```
- human (pharmacist)            confirm_lines / approve_plan / reject_line / clarify / confirm_receipt
-        |
- UI / API (Member 3, STUB)     web/index.html, backend/api/main.py, backend/api/alerts.py
-        |
- public API                    backend/agent/agent.py   (re-exports only)
-        |
- control layer                 agent_loop -> state_rules, tool_registry, prompts, human_actions, case_lifecycle
-        |
- tool layer (code)             tools -> notice_parser, plan_builder, plan_validator, plan_critic,
-                               rxnorm_lookup, openfda_recalls, url_safety      (+ data tools, STUB)
-        |
- trust / support               verify_quotes, verify_numbers, explanations, audit_chain, cost_tracker, alert_guard
-        |
- I/O and storage               external_http, phone_notifier, claude_replay, case_store
+ web/live.html                  web/branch.html
+       |                              |
+       +--------- /api/cases ---------+
+                      |
+             backend/api/live_app.py
+                |               |
+           human_actions    agent_loop
+                |               |
+                +-------+-------+
+                        |
+         case_lifecycle + case_store
+              |                 |
+    SQLite audit events   JSON case + audit_chain
 ```
+
+Both pages read the same saved case. A single server worker serializes changes with a lock per case. Reads return the last atomic save plus `busy` while work continues. `backend/data/inventory/*.csv` supplies the inventory snapshot. Suspensions and receipts are recorded in the case and leave the CSVs unchanged.
 
 ## 2. Files, one line each
 
@@ -30,29 +31,29 @@ Rewritten 2026-12-08 from the code in the repository. Marked STUB = placeholder 
 | `agent.py` | Public API: re-exports `new_case`, `run_step`, `run_until_wait`, `confirm_lines`, `approve_plan`, `reject_line`, `clarify`, `confirm_receipt`, `check_phone_approval`, `export_case`, `TOOLS`, `TRANSITIONS`, `call_tool` |
 | `agent_loop.py` | Tool-use loop per working state; routes each Claude request (allowed? forced arguments? finish_step?); stops safely with an error on any failure |
 | `state_rules.py` | Pure rules: transition table, waiting/working states, per-state tool allow-list, transition guards |
-| `tool_registry.py` | Tool schemas shown to Claude, tool functions by name, per-state schema, forced arguments built by code, `send_alert` schema narrowed to plan destinations |
+| `tool_registry.py` | Builds per-state tool schemas and forces case arguments. `planning_notice` overlays the confirmed inventory identity for impact, planning, validation and review, preserving the original lots and notice. |
 | `prompts.py` | System prompt, goal per state, compact case summary for Claude (notice text only in `matching`, inside `<notice>` tags) |
 | `notice_text.py` | Escapes `<notice>` tags in raw text so the notice cannot close its own tag |
 | `case_lifecycle.py` | `new_case`, `apply_transition`, `log_case_event`, `stop_with_error`, inventory hash read |
-| `human_actions.py` | The human decisions; each is valid in one waiting state only and logs with actor `user` |
+| `human_actions.py` | Handles clarification, row confirmation, approval, rejection and receipts. Stores `confirmed_identity` when selected rows agree on product, strength and form. Conflicts return to clarification. |
 | `case_store.py` | One JSON file per case (`runtime/cases` or `RECALLCRAFT_CASES_DIR`) |
 | `tools.py` | Tool entry points: `parse_notice`, `propose_plan`, `validate_plan`; re-exports the three external tools |
 | `notice_parser.py` | `parse_notice`: Claude with forced JSON schema, then code verifies quotes, cleans/expands/normalizes lots, decides `needs_clarification`; also `_get_client` (live / record / replay) |
 | `verify_quotes.py` | Deterministic check that each extracted field's quote is verbatim in the notice and contains the value |
 | `plan_builder.py` | Pure planning: need per site, FEFO sources, same product, shelf-life, reserve, constraints, uncovered sites |
-| `plan_validator.py` | Pure per-line checks (quantity, sites, source holds lot, same product, not recalled, shelf life, FEFO, not drained, constraints) |
+| `plan_validator.py` | Validates each line and checks the combined quantity from each source and normalized lot against stock. Also checks product, recall status, expiry, FEFO, reserve and constraints. |
 | `plan_critic.py` | `review_plan`: second Claude critiques the plan; code verifies each concern (confirmed with evidence or dismissed) |
 | `explanations.py` | Arabic explanation sentences built by code from real numbers |
 | `verify_numbers.py` | Rejects numbers in Claude's `summary_ar` that are not in the case |
 | `alert_guard.py` | Validates `send_alert`: site must be a plan destination, one alert per site, recipient chosen from contacts |
 | `site_contacts.py` | Fixed fake recipient address per site |
-| `inventory_source.py` | Returns inventory rows (currently `FAKE_INVENTORY` from the data layer) |
+| `inventory_source.py` | Reads site CSVs from `backend/data/inventory/` and converts inventory quantities and demand to numbers. |
 | `external_http.py` | GET/POST JSON with timeout and clean errors; record and offline replay of tool responses; hides secrets |
 | `rxnorm_lookup.py` | `lookup_drug_identity` (NLM RxNorm, no key) |
-| `openfda_recalls.py` | `search_fda_recalls` (openFDA drug enforcement, no key) |
+| `openfda_recalls.py` | Searches openFDA drug enforcement reports. A search name without Latin letters stops the lookup before the HTTP request. |
 | `url_safety.py` | `check_notice_links` (Google Safe Browsing; skipped without key) |
 | `phone_notifier.py` | Talks to ntfy only: publish with buttons, read replies |
-| `phone_approvals.py` | Phone approval protocol: nonce, binding to state and plan hash, single use, `check_phone_approval` |
+| `phone_approvals.py` | Optional ntfy approval uses a single-use nonce, state and plan hash. The live web UI does not poll phone replies. |
 | `audit_chain.py` | Hash-chained audit entries and `verify_audit_chain` |
 | `case_metrics.py` | Time to suspension, to alerts, to close, from the audit chain |
 | `cost_tracker.py` | Token usage per case, cost with and without prompt cache |
@@ -62,7 +63,7 @@ Rewritten 2026-12-08 from the code in the repository. Marked STUB = placeholder 
 | `try_parse_notice.py` | Small script to try `parse_notice` alone |
 | `test_verify_quotes.py` | Unit tests of `verify_quotes` |
 | `notices/` | 12 synthetic notices (case1..case12) |
-| `recorded/` | Recorded Claude answers (case1, 9 files) and recorded RxNorm/openFDA responses |
+| `recorded/` | Recorded model and lookup responses for the offline case1 replay |
 | `benchmarks/fda_benchmark.py` | Benchmark of `parse_notice` on real openFDA notices; writes `docs/benchmark.md` |
 | `attack_lab/run_attack_lab.py` | Runs the 9 attacks, writes `docs/attack_lab.md` and `runtime/attack_lab/results.json`; `attack_lab/notices/` has 2 attack notices |
 
@@ -70,29 +71,29 @@ Rewritten 2026-12-08 from the code in the repository. Marked STUB = placeholder 
 
 | File | Role |
 |---|---|
-| `backend/data/tools.py` | Member 2, STUB: `find_matches` and `compute_impact` return sample case data; `FAKE_INVENTORY` list; real SHA-256 `inventory_snapshot_hash`; in-memory `log_event` / `get_events` |
-| `backend/api/alerts.py` | Member 3, STUB: `send_alert` only records the alert in memory (`recorded_stub`), no e-mail |
-| `backend/api/main.py` | Member 3, minimal FastAPI: serves one sample case; approval endpoints return 501 |
-| `web/index.html` | Placeholder page |
-| `backend/shared_sample/` | Sample case JSON used by the stubs and the API |
-| `backend/probe_claude_tool.py` | Early probe script of Claude tool use |
-| `tests/` | 330 unit tests (356 with `backend/agent/test_verify_quotes.py`); `fake_claude.py` gives scripted Claude clients |
-| `contracts.md`, `docs/` | Contracts between the parts; docs and screen mock-ups |
+| [backend/data/tools.py](../backend/data/tools.py) | CSV matching and evidence, impact, inventory snapshot hashing and SQLite event access. Keeps decimal strength values distinct and routes additional Latin ingredients to review. |
+| [backend/api/live_app.py](../backend/api/live_app.py) | Serves the UI, reads cases, dispatches decisions, checks plan revisions, resumes work, verifies the audit chain and exports reports. |
+| [backend/api/alerts.py](../backend/api/alerts.py) | Records alert status. Without working SMTP, email stays `queued`. SMTP acceptance is `sent`. |
+| [web/index.html](../web/index.html) | Public introduction with an illustrative sample and links to both live pages. |
+| [web/live.html](../web/live.html) | Pharmacist view, review gates, transfer map, uncovered quantities, case history and reports. |
+| [web/branch.html](../web/branch.html) | Destination-specific tasks and receipt confirmation, selected by `case` and `site`. |
+| `backend/api/main.py` and `web/dashboard.html` | Legacy sample workflow. The live app uses separate routes and persisted cases. |
+| [tests/](../tests/) | Includes scripted model clients, live API coverage and regression checks. See the [test results](../README.md#replays-tests-and-diagnostics). |
 
-## 3. Main flow: who calls whom
+## 3. From notice to receipt
 
 1. `new_case(raw_text)` (`case_lifecycle`) creates the case in `matching`.
 2. `run_until_wait(case)` -> `run_step` -> `run_working_state` (`agent_loop`) loops while the state is a working state.
 3. `ask_claude` sends the state prompt (`prompts`) and the tool schemas for that state (`tool_registry.get_tool_schemas_for_state`), with prompt caching, and counts usage (`cost_tracker`).
-4. For each tool request, `handle_tool_request`:
-   - logs it (`case_lifecycle.log_case_event` -> `audit_chain`);
-   - `finish_step`: `state_rules.check_transition_allowed` -> `explanations.build_explanations` -> `verify_numbers` on `summary_ar` -> `apply_transition`; on reaching `awaiting_plan_approval` it calls `phone_approvals.request_phone_approval`;
-   - other tools: `state_rules.check_tool_allowed`, then `build_tool_arguments` (filter Claude's arguments to the narrowed schema, `alert_guard` for alerts, then forced arguments from the case), then `tool_registry.call_tool`, then `store_tool_result`.
-5. matching: `parse_notice` (`notice_parser` -> `verify_quotes`), `lookup_drug_identity`, `search_fda_recalls`, `check_notice_links`, `find_matches` (data layer, STUB).
-6. Human: `confirm_lines` (approval 1) -> planning: `compute_impact` (STUB), `propose_plan` (`plan_builder`), `validate_plan` (`plan_validator`), `review_plan` (`plan_critic`), `inventory_snapshot_hash`.
-7. Human: `approve_plan` (approval 2, compares inventory hash) -> executing: `run_step` first re-checks the hash (`return_to_planning_if_inventory_changed`), then `send_alert` per destination (`api/alerts`, STUB).
-8. Human: `confirm_receipt` per destination -> `closed` (done). `export_case` writes XML/PDF (uses `audit_chain`, `case_metrics`, `cost_tracker`).
-9. Optional: `check_phone_approval` reads ntfy replies and calls `approve_plan`.
+4. `handle_tool_request` logs each request through `case_lifecycle.log_case_event`.
+   - For `finish_step`, the agent checks the transition, builds explanations and verifies numbers in `summary_ar` before applying the transition. The plan approval state supports an optional phone notification.
+   - For other tools, the agent checks the per-state allow-list, filters arguments and applies the case values. `alert_guard` checks alert requests. `tool_registry.call_tool` executes the tool and `store_tool_result` saves its result.
+5. In `matching`, `parse_notice` verifies quoted fields. Missing data leads to `needs_clarification`. `find_matches` compares the notice with the CSVs. Available checks include RxNorm, openFDA and URL reputation.
+6. At `awaiting_confirmation`, `confirm_lines` accepts selected references. An empty selection closes as `no_impact`. A consistent identity allows planning. A conflict requires clarification on the same case.
+7. In `planning`, `compute_impact` excludes the recalled lot from available stock. `propose_plan` produces lines and `uncovered`, and increments `plan_revision`. The agent can call `review_plan`. Validation and the inventory snapshot must agree before approval.
+8. At `awaiting_plan_approval`, both decisions require the current revision. `reject_line` adds a constraint and returns to planning. `approve_plan` checks the inventory hash before execution. An approved empty plan with resolved identity closes as `no_transfer`.
+9. In `executing`, the agent checks the hash again and prepares alerts for distinct destinations. In `awaiting_receipt`, `confirm_receipt` records each destination once. All destinations must acknowledge receipt for `done`. Any remaining `uncovered` quantity stays visible.
+10. The audit check compares the original chain, a modified in-memory copy and the original again. `case_export` generates PDF and XML reports.
 
 ## 4. Where each guard lives
 

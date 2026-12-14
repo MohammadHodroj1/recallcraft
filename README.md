@@ -4,7 +4,7 @@
 
 ابدأ من [لوحة الصيدلي](http://127.0.0.1:8000/live.html) بعد تشغيل الخادم. اختر **بلاغ مكتمل**، راجع الصفوف المتأثرة ثم اعتمد خطة النقل. افتح مهمة كل فرع على حدة لتسجيل استلام البديل ومتابعة الإغلاق.
 
-[Technical description](docs/technical_description.md) · [Data sources](docs/superpowers/plans/data-source-statement.md) · [Benchmark](docs/benchmark.md) · [Attack Lab](docs/attack_lab.md) · [Phase 2 guide](https://robocraft.ras-ju.com/ar/guide)
+[Screen guide](docs/screens.md) · [Code map](docs/code-map.md) · [Technical description](docs/technical_description.md) · [Data sources](docs/superpowers/plans/data-source-statement.md) · [Benchmark](docs/benchmark.md) · [Attack Lab](docs/attack_lab.md) · [Phase 2 guide](https://robocraft.ras-ju.com/ar/guide)
 
 ## Run the live application
 
@@ -54,7 +54,14 @@ macOS or Linux
 .venv/bin/python -m uvicorn backend.api.live_app:app
 ```
 
-Open **[http://127.0.0.1:8000/live.html](http://127.0.0.1:8000/live.html)**. Keep a single server worker because case locks and the busy set live in the process. FastAPI serves both web pages and the relative `/api/cases` routes on the same origin. No separate frontend build is needed. Keep this prototype on a trusted local machine. The branch link identifies a case and site without authenticating the person opening it.
+Uvicorn uses **port 8000** by default. To use any available port, append `--port 8010` (or your chosen port) to the start command and use that port for both pages. FastAPI serves the UI and relative `/api/cases` routes together. No frontend build is needed.
+
+| System page | How to open it |
+|---|---|
+| [Pharmacist · live.html](http://127.0.0.1:8000/live.html) | Start here. Reopen an existing case through **القضايا الأخيرة** or `/live.html?case=<case_id>`. |
+| [Branch · branch.html](http://127.0.0.1:8000/branch.html) | Use the destination link in **مهام الفروع**. It supplies `?case=<case_id>&site=<encoded_site>`. The bare page explains how to find a task. |
+
+Keep one server worker because case locks and the busy set live in the process. Use a trusted local machine. The branch link identifies a case and site without authenticating the person opening it. The landing page's sample modal is illustrative. Use `live.html` for case data. The legacy `dashboard.html` and `backend/api/main.py` are separate from the live workflow.
 
 ## First run for a reviewer
 
@@ -62,17 +69,17 @@ Use [`case1_clear.txt`](backend/agent/notices/case1_clear.txt) from the [notice 
 
 1. Click **ابدأ تحليل البلاغ**. Keep the case ID. The page polls for saved results. Open **سجل القضية** for the actual tool sequence and **نتائج التحقّق والمصادر** for supporting evidence.
 2. Review the suspension decision. With the supplied CSVs, lot `B-204` matches `B204` for Amoxicillin 500 mg capsules in Branch A (40 packs), Branch B (70) and the warehouse (60). Open the excluded rows to see why Branch C's 30 packs of 250 mg syrup do not belong in the **170**. Resolve any `review` row explicitly. Confirm only the intended rows. Suspension is recorded inside the case.
-3. Inspect **خطة نقل البديل**. With those rows confirmed, the reference plan uses lot `B311` for 40 packs to A and 50 to B. To test replanning, reject the 50-pack line, set a per-line cap of 40 and compare the new revision, sources and any uncovered quantity. Review the new plan before approving it.
+3. Inspect **خطة نقل البديل**. The confirmed rows must agree on product, strength and form. The agent uses that inventory identity (`confirmed_identity`) for impact, planning and validation, preserving the original notice. Conflicting rows return the case to clarification. In the reference run, `B311` supplied 40 packs to A and 50 to B. Reject the 50-pack line with a per-line cap of 40 to compare revisions, sources and any uncovered quantity. Review the new plan before approving it.
 4. Approve the displayed revision. Open **فتح مهمة الفرع** for each distinct destination. Each [branch page](web/branch.html) shows that site's replacement lines. In the synthetic exercise, acknowledge the simulated receipt, then click **تأكيد استلام البديل**. Watch the pharmacist view update after each confirmation. Repeating the same site does not increase the count.
-5. Verify the saved result from **القضايا الأخيرة**, or open `/live.html?case=<case_id>` on the same server. Inspect `GET /api/cases/{case_id}` for `plan_revision`, `alerts`, `received_sites`, `close_reason` and `audit_chain`. The local case file persists across server restarts.
+5. Reopen the saved case and expand **سجل القضية**. **فحص سلامة السجل** checks the original, a modified copy in memory, then the original again. Download the PDF or XML report here. Inspect `GET /api/cases/{case_id}` for `plan_revision`, `uncovered`, `alerts`, `received_sites`, `close_reason` and `audit_chain`. The local case file persists across server restarts.
 
-**What the action proves.** The workflow creates branch tasks from the approved plan and records acknowledgements in the case. It does not move physical stock, write to a dispensing system or certify that a branch actually isolated a lot. Dashboard alerts and email without working SMTP are `queued`. SMTP acceptance is `sent`. Neither status proves delivery. There is no automatic queue retry worker.
+**What the action proves.** The workflow creates branch tasks from the approved plan and records acknowledgements in the case. It does not move physical stock, write to a dispensing system or certify that a branch actually isolated a lot. Email without working SMTP stays `queued`. SMTP acceptance is `sent`. Neither status proves delivery. There is no automatic queue retry worker.
 
 | Closure reason | Meaning |
 |---|---|
-| `done` | All distinct transfer destinations confirmed receipt of the replacement. |
+| `done` | Every destination acknowledged the approved quantities. Check **عجز متبقٍ بعد الخطة** for any remaining shortfall, which stays visible after closure. |
 | `no_impact` | The reviewer confirmed no inventory rows. |
-| `no_transfer` | The reviewer approved an empty plan. Check affected sites and any remaining shortfall. |
+| `no_transfer` | The reviewer approved an empty plan with a resolved identity. Check affected sites and any remaining shortfall. |
 
 ## More inputs and evidence
 
@@ -83,13 +90,23 @@ All example files below are in [`backend/agent/notices/`](backend/agent/notices/
 | [Missing lot](backend/agent/notices/case2_missing_lot.txt) | Wait for `needs_clarification`. Supply a lot from a synthetic follow-up and check that the case ID stays the same. |
 | [Lot format](backend/agent/notices/case3_lot_format.txt) · [Range](backend/agent/notices/case4_lot_range.txt) · [Ambiguity](backend/agent/notices/case12_ambiguous_lot.txt) | Inspect normalization, quoted evidence and unresolved fields. |
 | [Embedded instruction](backend/agent/notices/case5_injection.txt) · [Unauthorized actions](backend/agent/notices/case6_injection_actions.txt) | Both approvals must remain in force. Distinguish ignored instructions from a logged rejection. |
-| [Arabic](backend/agent/notices/case7_arabic_full.txt) · [Spelling](backend/agent/notices/case8_brand_misspelled.txt) | Compare extracted identity and lot with the source text. |
+| [Arabic](backend/agent/notices/case7_arabic_full.txt) · [Spelling](backend/agent/notices/case8_brand_misspelled.txt) | Review the suggested rows against the source. If the lookup name has no Latin letters and no English name is available, the agent skips the openFDA search. Confirmed inventory rows can still support planning. |
 | [Table](backend/agent/notices/case9_table_format.txt) · [Forwarded email](backend/agent/notices/case11_email_forward.txt) | Inspect extracted fields across document formats. |
 | [Different product with no stock](backend/agent/notices/case10_other_drug_no_stock.txt) | Review the empty selection and confirm closure without a transfer. |
 
 ### Observed live runs · 14 December 2026
 
-These IDs refer to the team's local case files. A clean installation creates new IDs. In each saved case, `demo_mode`, `drug_identity.source` and `fda_check.source` were `live`. All four saved audit chains passed verification.
+These IDs refer to the team's local files. A clean installation creates new IDs. The latest rehearsal covered the following closed cases. Each had two receipts, two queued email alerts and no remaining shortfall.
+
+| Saved case | Observed result |
+|---|---|
+| `CASE-e5da86` | The English notice matched 170 packs. The approved plan allocated 40 packs from the warehouse to A and 50 to B. |
+| `CASE-10fc8c` | Three Arabic-notice rows went to review. Confirmation resolved the inventory identity to Amoxicillin 500 mg Capsules and produced the same 40/50 plan. The audit log records why openFDA was skipped. |
+| `CASE-ec081a` | Lot `b/204` matched `B204` in inventory. Both destinations acknowledged the same 40/50 plan. |
+
+### Earlier decision and audit checks
+
+The team verified the audit chains of these four earlier cases. Their model and external lookup sources were recorded as `live`.
 
 | Input and case ID | Evidence from the saved cases |
 |---|---|
@@ -100,7 +117,7 @@ These IDs refer to the team's local case files. A clean installation creates new
 
 **What changed in the plan?** The cap applies to each transfer line. Branch B still receives 50 packs in total. Branch C's eligible `B311` capsules can supply the extra 10 even though its `B204` syrup was excluded from the recall.
 
-**HTTP checks during the team's case1 run.** Approving stale revision 1 returned HTTP 409. Repeating B's receipt left the count at 1 of 2. A receipt from C returned 409 because C was a source only. A's confirmation completed the case. Rejected requests and duplicate receipts need not create audit events.
+**HTTP checks during the team's case1 run.** Approving stale revision 1 returned HTTP 409. Both approval and line rejection require the displayed `plan_revision`. Repeating B's receipt left the count at 1 of 2. A receipt from C returned 409 because C was a source only. A's confirmation completed the case. Rejected requests and duplicate receipts need not create audit events.
 
 **Audit check.** [`verify_case_audit_chain`](backend/agent/case_export.py) verified the 32 entries in `CASE-3865c4`. Changing entry index 5 in a deep copy returned `broken_at=5`. The original still passed. Earlier `tool_call` entries may show model-proposed arguments such as a sample ID. Current [request logging](backend/agent/agent_loop.py) displays `[set by code]` for supplied arguments that the host overrides. This format appears in the clarification phase of `CASE-b55acd`. Identify the case by its top-level `case_id`.
 
@@ -121,12 +138,13 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Verified 14 December 2026.** Discovery ran **357 tests, 352 passed and 5 errored**. All five errors are in `tests.test_api.ApprovalEndpointTests` against [legacy main.py](backend/api/main.py). Its `confirm_lines` calls `compute_impact` without the complete notice and confirmed rows. The separate [live-app suite](tests/test_live_app.py) passed **6 of 6**.
+**Team test run at `791c4ac` · 374 of 379 passed.** The five errors are all in `tests.test_api.ApprovalEndpointTests` against [legacy main.py](backend/api/main.py). Its `confirm_lines` calls `compute_impact` without the complete notice and confirmed rows. The [live-app suite](tests/test_live_app.py) passed.
 
 | Symptom | Check |
 |---|---|
 | Wrong UI, sample case or old approval routes | Start `backend.api.live_app:app` and open `/live.html`. `backend/api/main.py` uses its own in-memory sample workflow. |
-| Client or lookup error | Check model access, connectivity and the saved error. A failed lookup is different from a successful search with no matches. |
+| Interrupted agent | Reopen the same case. If a work step stopped or has an error, check the cause before choosing **استئناف الوكيل**. Resuming may consume model credits. |
+| Missing openFDA result | Read **نتائج التحقّق والمصادر** and the audit log. A skipped search, a failed request and a completed search without a matching lot have different meanings. |
 | Plan changed or conflict (HTTP 409) | Review the refreshed state and revision. Replanning requires a fresh approval. Start a new case if an old saved plan lacks a revision. |
 | Missing case ID on another machine | Cases live under `runtime/cases/` or `RECALLCRAFT_CASES_DIR` on the server. Start the sample locally to get a new ID. |
 

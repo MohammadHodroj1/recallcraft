@@ -280,6 +280,14 @@ function sync(c){
 async function refresh(){
   clearTimeout(timer);
   if(sending)return;
+  if(id===null&&site===null){
+    main.innerHTML=panel(`<div class="stack">
+      <h1>${ic('branch')} مهام الفروع</h1>
+      <p>افتح رابط المهمة المخصّص لفرعك، أو اختر القضية من لوحة الصيدلي ثم افتح مهمة الفرع من قسم «مهام الفروع».</p>
+      <a class="btn primary" href="live.html${mock?'?mock=1':''}#recent">${ic('clock')} عرض القضايا الأخيرة</a>
+    </div>`);
+    return;
+  }
   if(!site||!caseIdOK(id))return invalid('الرابط يحتاج رقم قضية واسم فرع صالحين.');
   const tick=++epoch;
   let again=false;
