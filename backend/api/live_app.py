@@ -33,6 +33,7 @@ _locks: dict = {}
 _locks_guard = threading.Lock()
 _busy: set = set()  # القضايا التي يعمل عليها الوكيل الآن
 _executor = ThreadPoolExecutor(max_workers=2)
+MAX_NOTICE_CHARS = 20000  # يحمي الرصيد من لصق ملف كامل بالخطأ؛ أطول بلاغ تجريبي أقل من 3000 حرف
 CLIENT = None  # عميل Claude؛ None = الحقيقي (الاختبارات تضع عميلاً وهمياً)
 
 
@@ -146,6 +147,9 @@ class ReceiptBody(BaseModel):
 def create_case(body: CreateBody):
     if not body.raw_text.strip():
         raise HTTPException(status_code=422, detail="raw_text is empty")
+    if len(body.raw_text) > MAX_NOTICE_CHARS:
+        raise HTTPException(status_code=422, detail=f"نص البلاغ أطول من {MAX_NOTICE_CHARS} حرف. "
+                            "الصق نص البلاغ نفسه من دون مرفقات أو سلاسل رسائل طويلة.")
     case = new_case(body.raw_text, as_of=body.as_of)
     _start(case["case_id"])
     return _accepted(case["case_id"])
