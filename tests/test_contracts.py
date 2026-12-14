@@ -155,7 +155,7 @@ class AgentSkeletonTests(unittest.TestCase):
         schema = next(t["input_schema"] for t in TOOLS if t["name"] == "compute_impact")
         self.assertEqual(set(schema["properties"]), {"case_id"})
         self.assertEqual(set(FORCED_ARGUMENT_NAMES["compute_impact"]),
-                         {"case_id", "notice", "confirmed_rows", "rejected_rows"})
+                         {"case_id", "notice", "confirmed_rows", "rejected_rows", "today"})
 
 
 if __name__ == "__main__":
