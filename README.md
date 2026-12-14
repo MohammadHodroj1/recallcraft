@@ -138,11 +138,12 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run at `791c4ac` · 374 of 379 passed.** The five errors are all in `tests.test_api.ApprovalEndpointTests` against [legacy main.py](backend/api/main.py). Its `confirm_lines` calls `compute_impact` without the complete notice and confirmed rows. The [live-app suite](tests/test_live_app.py) passed.
+**Team test run · 391 of 391 passed**, also from a fresh clone with only `requirements.txt` installed and no keys set. The suite makes no paid model calls.
 
 | Symptom | Check |
 |---|---|
 | Wrong UI, sample case or old approval routes | Start `backend.api.live_app:app` and open `/live.html`. `backend/api/main.py` uses its own in-memory sample workflow. |
+| `ANTHROPIC_API_KEY is not set` | Copy `.env.example` to `.env` and add the key, then restart the server. Without a key, use the recorded replay below. |
 | Interrupted agent | Reopen the same case. If a work step stopped or has an error, check the cause before choosing **استئناف الوكيل**. Resuming may consume model credits. |
 | Missing openFDA result | Read **نتائج التحقّق والمصادر** and the audit log. A skipped search, a failed request and a completed search without a matching lot have different meanings. |
 | Plan changed or conflict (HTTP 409) | Review the refreshed state and revision. Replanning requires a fresh approval. Start a new case if an old saved plan lacks a revision. |
