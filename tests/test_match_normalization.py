@@ -26,10 +26,15 @@ class WordingTests(unittest.TestCase):
         self.assertEqual(kept(notice, "review"), REFERENCE)
         self.assertEqual(kept(notice, "matched"), set())
 
-    def test_mixed_arabic_and_english_names_match(self):
+    def test_mixed_arabic_and_english_names_require_review(self):
         notice = {"product": "أموكسيسيلين Amoxicillin", "strength": "500 mg",
                   "form": "كبسولات Capsules", "lots": ["B-204"]}
-        self.assertEqual(kept(notice, "matched"), REFERENCE)
+        self.assertEqual(kept(notice, "review"), REFERENCE)
+
+    def test_extra_arabic_product_or_extra_form_requires_review(self):
+        for fields in ({"product": "Amoxicillin كلافولانيك"}, {"form": "Capsules Syrup"}):
+            with self.subTest(fields=fields):
+                self.assertEqual(kept({**AMOX, **fields, "lots": ["B204"]}, "review"), REFERENCE)
 
     def test_misspelled_name_goes_to_review(self):
         notice = {"product": "Amoxicilin", "strength": "500mg", "form": "caps", "lots": ["b 204"]}

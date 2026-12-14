@@ -30,7 +30,7 @@ class MatchingRegressions(unittest.TestCase):
         self.assertEqual(tools._canonical("tab."), "tablet")
 
     def test_bilingual_name(self):
-        self.assertEqual(self.decision(product="أموكسيسيلين Amoxicillin"), "matched")
+        self.assertEqual(self.decision(product="أموكسيسيلين Amoxicillin"), "review")
 
     def test_combination_requires_review(self):
         for product in ("Amoxicillin Clavulanate", "Clavulanate + Amoxicillin", "Amoxicillin S"):

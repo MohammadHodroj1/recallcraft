@@ -2,12 +2,20 @@ import csv
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import date
 from unittest.mock import patch
 
 from backend.data.tools import compute_impact, find_matches
 
 
 class ComputeImpactTests(unittest.TestCase):
+    def test_shortage_date_uses_supplied_case_date(self):
+        notice = {"product": "Amoxicillin", "strength": "500 mg",
+                  "form": "Capsules", "lots": ["B204"]}
+        refs = [row["row_ref"] for row in find_matches("case", notice) if row["decision"] == "matched"]
+        rows = {row["site"]: row for row in compute_impact("case", notice, refs, today=date(2026, 12, 1))}
+        self.assertEqual(rows["Branch A"]["shortage_date"], "2026-12-03")
+
     def test_reference_and_unconfirmed_exact_match(self):
         notice = {"product": "Amoxicillin 500 mg Capsules", "strength": "500 mg",
                   "form": "Capsules", "lots": ["B-204"]}

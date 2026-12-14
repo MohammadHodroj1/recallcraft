@@ -101,8 +101,10 @@ def find_matches(case_id: str, notice: dict) -> list:
                         # تركيز الصف وشكله داخل الاسم (Amoxicillin 500 mg) ليسا كلمات إضافية
                         for extra in (_canonical(row["strength"] or ""), _canonical(row["form"] or "")):
                             remainder = remainder.replace(extra, "", 1) if extra else remainder
-                        if name == "product" and any("LATIN" in unicodedata.name(ch, "") for ch in remainder):
-                            ok, detail = None, f"الاسم يحتوي كلمات إضافية بجانب {row[name]}، يحتاج مراجعة"
+                        if name == "form" and remainder == _canonical(row["form"]):
+                            remainder = ""  # تكرار الشكل بعد توحيده بالعربية والإنجليزية
+                        if any(ch.isalnum() for ch in remainder):
+                            ok, detail = None, f"{name}: توجد معلومات إضافية بجانب {row[name]}، تحتاج مراجعة"
                         else:
                             ok, detail = True, f"{name}: {row[name]} موجود في نص البلاغ ({notice[name]})"
                     elif _has_arabic(normalized) and not _has_arabic(row[name]):
@@ -148,8 +150,12 @@ def find_matches(case_id: str, notice: dict) -> list:
 
 
 def compute_impact(case_id: str, notice: dict = None, confirmed_rows: list = None,
-                   rejected_rows: list = None) -> list:
+                   rejected_rows: list = None, today: date = None) -> list:
     """احسب أثر الصفوف التي أكدها المسؤول، باستخدام بيانات المخزون الحالية."""
+    if today is None:
+        today = date.today()
+    if not isinstance(today, date) or isinstance(today, datetime):
+        raise ValueError("today must be a date")
     if not isinstance(notice, dict) or not all(
         isinstance(notice.get(name), str) and notice[name].strip()
         for name in ("product", "strength", "form")
@@ -223,7 +229,7 @@ def compute_impact(case_id: str, notice: dict = None, confirmed_rows: list = Non
             "days_cover": round(coverage, 1) if coverage is not None else None,
             "dispensed_before_stop": values["dispensed_before_stop"],
             "below_threshold": coverage < 5 if coverage is not None else None,
-            "shortage_date": (date.today() + timedelta(days=math.ceil(coverage))).isoformat()
+            "shortage_date": (today + timedelta(days=math.ceil(coverage))).isoformat()
             if coverage is not None else None,
         })
     return impact

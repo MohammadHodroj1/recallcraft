@@ -105,7 +105,7 @@ FORCED_ARGUMENT_NAMES = {
     "lookup_drug_identity": ["case_id", "notice"],
     "search_fda_recalls": ["case_id", "notice", "drug_identity"],
     "check_notice_links": ["case_id", "raw_text"],
-    "compute_impact": ["case_id", "notice", "confirmed_rows", "rejected_rows"],
+    "compute_impact": ["case_id", "notice", "confirmed_rows", "rejected_rows", "today"],
     "inventory_snapshot_hash": ["case_id"],
     "propose_plan": ["case_id", "constraints", "notice", "suspended", "today"],
     "validate_plan": ["plan", "notice", "constraints", "suspended", "today"],

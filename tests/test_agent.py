@@ -472,6 +472,7 @@ class PlanningInputsTests(AgentTestCase):
         case = self.case_in_state("planning")
         self.assertEqual(build_forced_arguments(case, "propose_plan", None)["today"], date(2026, 11, 1))
         self.assertEqual(build_forced_arguments(case, "validate_plan", None)["today"], date(2026, 11, 1))
+        self.assertEqual(build_forced_arguments(case, "compute_impact", None)["today"], date(2026, 11, 1))
         case["as_of"] = None
         self.assertEqual(read_case_date(case), date.today())
 

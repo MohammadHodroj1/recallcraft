@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `parse_notice` | العضو 1 | `case_id, raw_text` | `{product, strength, form, manufacturer, lots[], lots_normalized[], expiry, recall_class, reason, quotes{}, needs_clarification, missing[], absent_optional[], rejected[]}` (`lots_normalized`: أحرف كبيرة بلا مسافات أو `-` أو `/`، للمطابقة عند العضو 2) | لا |
 | `find_matches` | العضو 2 | `notice` | `[{row_ref, site, product, strength, form, lot, qty, expiry, decision: matched/review/excluded, evidence[]}]` | لا |
-| `compute_impact` | العضو 2 | `case_id, notice, confirmed_rows[], rejected_rows[]` (الأخيرة اختيارية) | `[{site, daily_demand, available, days_cover, dispensed_before_stop, below_threshold, shortage_date}]` | لا |
+| `compute_impact` | العضو 2 | `case_id, notice, confirmed_rows[], rejected_rows[], today` (الأخيرتان اختياريتان) | `[{site, daily_demand, available, days_cover, dispensed_before_stop, below_threshold, shortage_date}]` | لا |
 | `inventory_snapshot_hash` | العضو 2 | `case_id` | `{hash}` | لا |
 | `propose_plan` | العضو 1 | `case_id, constraints[]` (كائنات منظمة، انظر أدناه) + `notice` يفرضه الكود (ليس من Claude) | `{lines[{line_id, from, to, lot, qty, expiry, reason}], uncovered[{site, missing_qty}]}` | يكتب خطة pending |
 | `validate_plan` | العضو 1 | `plan` + `notice` و`constraints` يفرضهما الكود (ليسا من Claude) | `[{line_id, valid, invalid_reason}]` | لا |
@@ -38,9 +38,9 @@
 
 - مخزون التجربة في `backend/data/inventory/*.csv`، ومصدره وتعريف أعمدته في `backend/data/README.md`.
 - `find_matches(case_id, notice)` تقرأ ملفات CSV وتعطي كل صف `row_ref` بصيغة `اسم الملف:رقم السطر`، و`decision`، و`evidence` يحوي عناصر `{check, ok, detail}`. تكون `ok` إما `true` أو `false` أو `null` عند الحاجة للمراجعة.
-- `compute_impact(case_id, notice, confirmed_rows, rejected_rows=[])` تستقبل البلاغ المتحقق منه، ومراجع الصفوف التي أكد المسؤول تأثرها. تمرر مراجع صفوف `review` التي استبعدها المسؤول في `rejected_rows`. يتوقف الحساب إذا لم يُحسم صف `review` للمستحضر أو إذا كانت المراجع غير صالحة. الصف المطابق غير المؤكد يُعامل كمتاح، لذا يجب إرسال قرارات المسؤول الفعلية بعد الموافقة.
+- `compute_impact(case_id, notice, confirmed_rows, rejected_rows=[], today=None)` تستقبل البلاغ المتحقق منه، ومراجع الصفوف التي أكد المسؤول تأثرها. تمرر مراجع صفوف `review` التي استبعدها المسؤول في `rejected_rows`. يتوقف الحساب إذا لم يُحسم صف `review` للمستحضر أو إذا كانت المراجع غير صالحة. الصف المطابق غير المؤكد لا يُحسب متاحًا، وفق سياسة المخطط الحالية.
 - مراجع الصفوف تعتمد ترتيب ملفات CSV وقد تتغير عند إدراج صفوف أو حذفها. يجب على الربط حفظ بصمة المخزون مع قرارات المراجعة، وإعادة المطابقة والموافقة إذا اختلفت البصمة قبل استخدام هذه المراجع. البصمة الحالية لجميع ملفات CSV، وتشمل أسماءها ومحتوياتها.
-- `available` مجموع كميات الدفعات المتاحة للمستحضر في الموقع، و`daily_demand` معدل الطلب الواحد للمستحضر في الموقع، و`days_cover` ناتج القسمة مقربًا لمنزلة عشرية. يقارَن الناتج قبل التقريب بحد خمسة أيام. `dispensed_before_stop` مجموع الصرف المسجل للصفوف المؤكدة. عندما يكون الطلب صفرًا تكون `days_cover` و`below_threshold` و`shortage_date` قيمًا فارغة (`null`). تاريخ النفاد تقديري من تاريخ حساب الأثر مع تقريب مدة التغطية للأعلى.
+- `available` مجموع كميات الدفعات المتاحة للمستحضر في الموقع، و`daily_demand` معدل الطلب الواحد للمستحضر في الموقع، و`days_cover` ناتج القسمة مقربًا لمنزلة عشرية. يقارَن الناتج قبل التقريب بحد خمسة أيام. `dispensed_before_stop` مجموع الصرف المسجل للصفوف المؤكدة. عندما يكون الطلب صفرًا تكون `days_cover` و`below_threshold` و`shortage_date` قيمًا فارغة (`null`). تاريخ النفاد تقديري من `today`، أو تاريخ الجهاز إذا لم يُمرر، مع تقريب مدة التغطية للأعلى. يمرر الوكيل تاريخ `as_of` للقضية في `today` عند توفره.
 - `log_event` تضيف حدثًا إلى `backend/data/audit.sqlite3`، و`get_events(case_id)` تقرأ أحداث الحالة بترتيب إضافتها. ينشأ الملف محليًا عند أول استخدام ولا يُرفع إلى Git.
 - هذه واجهة أدوات البيانات الحالية. حفظ الحالات وقرارات الموافقة وربطها بالأدوات وانتقالات الوكيل وواجهات الموافقة ما زالت بحاجة تنفيذ من الأعضاء المسؤولين عنها.
 
