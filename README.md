@@ -66,6 +66,17 @@ Uvicorn uses **port 8000** by default. To use any available port, append `--port
 
 Keep one server worker because case locks and the busy set live in the process. Use a trusted local machine. The branch link identifies a case and site without authenticating the person opening it. The landing page's sample modal is illustrative. Use `live.html` for case data. The legacy `dashboard.html` and `backend/api/main.py` are separate from the live workflow.
 
+### Run in a container (hosting)
+
+The `Dockerfile` runs the same server with one worker and installs an Arabic font for the PDF report. It listens on `$PORT` (default 8000). `.dockerignore` keeps `.env` out of the image, so set the keys from the **Configure locally** table as environment variables on the host instead.
+
+```sh
+docker build -t recallcraft .
+docker run --env-file .env -p 8000:8000 recallcraft
+```
+
+A hosted copy has the same limits as a local one: anyone with the address can start cases on the configured Claude key and confirm branch receipts, and cases are kept only until the container restarts.
+
 ## First run for a reviewer
 
 Use [`case1_clear.txt`](backend/agent/notices/case1_clear.txt) from the [notice folder](backend/agent/notices/). The **بلاغ مكتمل** button loads its text. Paste a different synthetic notice to exercise the live agent on a new input.

@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.git
+.venv
+.claude
+.vscode
+.playwright-mcp
+__pycache__
+*.pyc
+runtime
+output
+tmp
+backend/data/audit.sqlite3*
+.ruff_cache
