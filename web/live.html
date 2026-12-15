@@ -709,6 +709,15 @@ const fixture = mock ? {
       "dispensed_before_stop": 0,
       "below_threshold": false,
       "shortage_date": null
+    },
+    {
+      "site": "Warehouse",
+      "daily_demand": 0,
+      "available": 120,
+      "days_cover": null,
+      "dispensed_before_stop": 0,
+      "below_threshold": null,
+      "shortage_date": null
     }
   ],
   "plan": [
@@ -1031,7 +1040,7 @@ function home() {
     <form id="newCase" class="panel composer">
       <div class="head"><h2><label for="raw">بلاغ سحب جديد</label></h2>${btn('clear','مسح','x','mini','type="button"')}</div>
       <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint">${esc(draft)}</textarea>
-      <div><small id="rawHint">${mock?'محاكاة محدودة بالأمثلة المرفقة من دون اتصال بالوكيل.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية.'}</small>
+      <div><small id="rawHint">${mock?'محاكاة محدودة بالأمثلة المرفقة من دون اتصال بالوكيل.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (نحو 0.3 دولار)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>
       <div class="samples" style="margin-top:8px">${sampleNames.map((n,i)=>btn('sample',n,'','mini',`type="button" data-i="${i}" aria-pressed="${i===selectedSample}"`)).join('')}</div>
       <p id="sampleInfo" class="sampleInfo" aria-live="polite">${sampleHelp(samples.indexOf(draft))}</p></div>
       <small id="rawEmpty" role="status" class="muted">${draft.trim()?'':'الزر يتفعّل بعد لصق نص البلاغ. المسافات وحدها لا تكفي.'}</small>

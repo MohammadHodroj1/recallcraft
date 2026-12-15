@@ -13,3 +13,6 @@ output
 tmp
 backend/data/audit.sqlite3*
 .ruff_cache
+# not needed by the running server
+tests
+docs

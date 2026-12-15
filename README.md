@@ -4,7 +4,7 @@
 
 ابدأ من [لوحة الصيدلي](http://127.0.0.1:8000/live.html) بعد تشغيل الخادم. اختر **بلاغ مكتمل**، راجع الصفوف المتأثرة ثم اعتمد خطة النقل. افتح مهمة كل فرع على حدة لتسجيل استلام البديل ومتابعة الإغلاق.
 
-**Hosted copy:** [recallcraft-3v47.onrender.com/live.html](https://recallcraft-3v47.onrender.com/live.html) runs the same code with the team's model key and email, so a new notice there spends team credit. The [simulation](https://recallcraft-3v47.onrender.com/live.html?mock=1) is free.
+**Hosted copy:** [recallcraft-3v47.onrender.com/live.html](https://recallcraft-3v47.onrender.com/live.html) runs the same code with the team's model key and email, so a new notice there spends team credit, and anyone with a branch link can confirm that branch's receipt. The [simulation](https://recallcraft-3v47.onrender.com/live.html?mock=1) is free.
 
 **No API key?** Everything except a new live notice works without one: open the [browser simulation](http://127.0.0.1:8000/live.html?mock=1), or run the [recorded replay](#replays-tests-and-diagnostics) of a real case from notice to closure with a PDF report. A new notice needs `ANTHROPIC_API_KEY` in `.env`; without it the case stops with a message that says how to set it.
 
