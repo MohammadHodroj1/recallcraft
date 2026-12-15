@@ -4,6 +4,8 @@
 
 ابدأ من [لوحة الصيدلي](http://127.0.0.1:8000/live.html) بعد تشغيل الخادم. اختر **بلاغ مكتمل**، راجع الصفوف المتأثرة ثم اعتمد خطة النقل. افتح مهمة كل فرع على حدة لتسجيل استلام البديل ومتابعة الإغلاق.
 
+**Hosted copy:** [recallcraft-3v47.onrender.com/live.html](https://recallcraft-3v47.onrender.com/live.html) runs the same code with the team's model key and email, so a new notice there spends team credit. The [simulation](https://recallcraft-3v47.onrender.com/live.html?mock=1) is free.
+
 **No API key?** Everything except a new live notice works without one: open the [browser simulation](http://127.0.0.1:8000/live.html?mock=1), or run the [recorded replay](#replays-tests-and-diagnostics) of a real case from notice to closure with a PDF report. A new notice needs `ANTHROPIC_API_KEY` in `.env`; without it the case stops with a message that says how to set it.
 
 [Screen guide](docs/screens.md) · [Code map](docs/code-map.md) · [Technical description](docs/technical_description.md) ([2-page PDF](docs/technical_description.pdf)) · [Data sources](docs/superpowers/plans/data-source-statement.md) · [Benchmark](docs/benchmark.md) · [Attack Lab](docs/attack_lab.md) · [Phase 2 guide](https://robocraft.ras-ju.com/ar/guide)
@@ -126,6 +128,18 @@ After the final test round we wrote a new notice the agent had never seen: a man
 - The pharmacist confirmed all four rows. Planning raised A (3.75 days of cover) and B (3.3 days) with Warehouse `P200` (expiry 2028-11): 30 packs each, rounded down to packs of 10. The second reviewer raised no concerns.
 - Both alerts stayed `queued` without SMTP. Both branches confirmed receipt and the case closed as `done`. The audit check on its 23 entries passed and detected a change at index 11 in a copy.
 - RxNorm returned `acetaminophen 500 MG Oral Tablet`, the US name for paracetamol, and the name check wrongly rejected it. We fixed this afterwards with a short closed list of international and US names for the same substance (paracetamol/acetaminophen, salbutamol/albuterol and a few others). A live lookup now returns rxcui 198440. openFDA found no record for this synthetic batch. Both lookups were live.
+
+### Hosted live run (15 Dec 2026)
+
+The same image runs on Render (Frankfurt) with the model key and Gmail SMTP set as host environment variables. Case `CASE-54ef89` ran there through the API with `case1_clear.txt`:
+
+- Matching returned A 40, B 70 and Warehouse 60 for `B204`. Branch C's `B204` syrup was excluded.
+- An approval sent with an old `plan_revision` returned HTTP 409. The current revision moved 40 packs from the warehouse to A and 50 to B.
+- Both alerts were `sent`, and both emails arrived in the team inbox. Both receipts closed the case as `done`. A repeated receipt changed nothing.
+- The audit check passed on 23 entries and detected a change at index 11 in a copy. The PDF and XML exports downloaded from the hosted copy.
+- 12 model calls. Suspension took 16 seconds, alerts 40 seconds and closure 42 seconds, with the receipts sent by script.
+
+An earlier hosted run found that the first container font had no Latin letters, so PDF reports lost case IDs and English labels. The Dockerfile now installs DejaVu Sans, which covers both scripts.
 
 ### Earlier decision and audit checks
 
