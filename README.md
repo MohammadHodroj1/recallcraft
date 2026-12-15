@@ -4,7 +4,7 @@
 
 ابدأ من [لوحة الصيدلي](http://127.0.0.1:8000/live.html) بعد تشغيل الخادم. اختر **بلاغ مكتمل**، راجع الصفوف المتأثرة ثم اعتمد خطة النقل. افتح مهمة كل فرع على حدة لتسجيل استلام البديل ومتابعة الإغلاق.
 
-**Hosted copy:** [recallcraft-3v47.onrender.com/live.html](https://recallcraft-3v47.onrender.com/live.html) runs the same code with the team's model key and email, so a new notice there spends team credit, and anyone with a branch link can confirm that branch's receipt. The [simulation](https://recallcraft-3v47.onrender.com/live.html?mock=1) is free.
+**Hosted copy:** [recallcraft-3v47.onrender.com/live.html](https://recallcraft-3v47.onrender.com/live.html) runs the same code with the team's model key and email, so a new notice there spends team credit. The [simulation](https://recallcraft-3v47.onrender.com/live.html?mock=1) is free.
 
 **No API key?** Everything except a new live notice works without one: open the [browser simulation](http://127.0.0.1:8000/live.html?mock=1), or run the [recorded replay](#replays-tests-and-diagnostics) of a real case from notice to closure with a PDF report. A new notice needs `ANTHROPIC_API_KEY` in `.env`; without it the case stops with a message that says how to set it.
 
@@ -66,7 +66,7 @@ Uvicorn uses **port 8000** by default. To use any available port, append `--port
 | [Pharmacist · live.html](http://127.0.0.1:8000/live.html) | Start here. Reopen an existing case through **القضايا الأخيرة** or `/live.html?case=<case_id>`. |
 | [Branch · branch.html](http://127.0.0.1:8000/branch.html) | Use the destination link in **مهام الفروع**. It supplies `?case=<case_id>&site=<encoded_site>`. The bare page explains how to find a task. |
 
-Keep one server worker because case locks and the busy set live in the process. Use a trusted local machine. The branch link identifies a case and site without authenticating the person opening it. The landing page's sample modal is illustrative. Use `live.html` for case data. The legacy `dashboard.html` and `backend/api/main.py` are separate from the live workflow.
+Keep one server worker because case locks and the busy set live in the process. Use a trusted local machine. The landing page's sample modal is illustrative. Use `live.html` for case data. The legacy `dashboard.html` and `backend/api/main.py` are separate from the live workflow.
 
 ### Run in a container (hosting)
 
@@ -77,7 +77,7 @@ docker build -t recallcraft .
 docker run --env-file .env -p 8000:8000 recallcraft
 ```
 
-A hosted copy has the same limits as a local one: anyone with the address can start cases on the configured Claude key and confirm branch receipts, and cases are kept only until the container restarts.
+A hosted copy has the same limits as a local one: anyone with the address can start cases on the configured Claude key, and cases are kept only until the container restarts.
 
 ## First run for a reviewer
 
