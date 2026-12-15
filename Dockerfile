@@ -2,9 +2,9 @@
 # environment variables, never from this image: .env is excluded by .dockerignore.
 FROM python:3.12-slim
 
-# Arabic-capable font for the PDF case report (case_export.find_arabic_font)
+# Font with Arabic and Latin glyphs for the PDF case report (case_export.find_arabic_font)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends fonts-noto-core \
+    && apt-get install -y --no-install-recommends fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
