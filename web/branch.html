@@ -250,7 +250,7 @@ function modeBadge(c) {
 }
 function alertState(a) {
   if (a?.status==='sent') return tag('أُرسل التنبيه','','check');
-  if (a?.status==='queued') return tag('التنبيه قيد الانتظار','amber','clock');
+  if (a?.status==='queued') return mock?tag('تنبيه تجريبي، لم يُرسل','dim','info'):tag('التنبيه قيد الانتظار','amber','clock');
   return tag('حالة التنبيه '+show(a?.status),'dim');
 }
 function popup(title,body,icon='info') {
@@ -441,7 +441,7 @@ document.addEventListener('submit',async e=>{
   }finally{sending=false}
 });
 channel?.addEventListener('message',e=>{if(e.data?.id===id)refresh()});
-$('nav').innerHTML=`<a class="brand" href="index.html" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}${RC.wordmark}</a><div class="utility" id="mode">${modeBadge(null)}</div>`;
+$('nav').innerHTML=`<a class="brand" href="index.html${mock?'?mock=1':''}" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}${RC.wordmark}</a><div class="utility" id="mode">${modeBadge(null)}</div>`;
 main.innerHTML=panel(h2('جارٍ جلب مهمة الفرع','clock'));
 refresh();
 

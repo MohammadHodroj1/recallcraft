@@ -494,6 +494,8 @@ textarea:focus,input:focus,select:focus{background:white}
 .reviewGate .line summary{font-size:13px}
 .reviewGate .line .amt{font-size:19px}
 .reviewGate .line input[type=checkbox]{width:21px;height:21px}
+/* منطقة لمس 44px حول المربع بدون ما يتغير مكانه */
+.reviewGate .line .hit{display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:-11.5px;cursor:pointer;flex:none}
 .reviewGate .line .tag .ic{width:15px;height:15px}
 .reviewGate #excluded{margin-top:14px}
 .reviewGate .line details[open] p{padding:4px 8px}
@@ -1424,6 +1426,21 @@ function sampleNotice(index){
   if(!notice.lots)notice.missing.push('lots');
   return notice;
 }
+// البلاغ العربي: هذه القيم منقولة كما هي من تشغيل حي حقيقي لنفس النص (CASE-10fc8c، 14 Dec 2026)،
+// حتى تعرض المحاكاة ما يفعله الوكيل فعلاً: يُبقي القيم بالعربي، ويقتبس السطر الأصلي، ويوحّد الدفعة إلى B204.
+const arabicNotice={
+  product:'أموكسيسيلين',strength:'٥٠٠ ملغ',form:'كبسولات',manufacturer:'شركة الاختبار للأدوية',
+  lots:['B-٢٠٤'],expiry:'٠٣/٢٠٢٧',recall_class:'الثانية',reason:'عدم مطابقة مواصفات الذوبان',
+  quotes:{product:'اسم المنتج: أموكسيسيلين ٥٠٠ ملغ كبسولات',strength:'اسم المنتج: أموكسيسيلين ٥٠٠ ملغ كبسولات',
+    form:'اسم المنتج: أموكسيسيلين ٥٠٠ ملغ كبسولات',manufacturer:'الشركة المصنعة: شركة الاختبار للأدوية',
+    lots:'رقم التشغيلة (Lot): B-٢٠٤',expiry:'تاريخ الانتهاء: ٠٣/٢٠٢٧',recall_class:'الفئة: الثانية',reason:'السبب: عدم مطابقة مواصفات الذوبان'},
+  rejected:[],absent_optional:[],lots_normalized:['B204'],missing:[],needs_clarification:false
+};
+// نتيجة find_matches الحالية على نفس البلاغ (شُغّلت محلياً على ملفات CSV، بلا شبكة): اسم المستحضر عربي والمخزون إنجليزي،
+// فالوكيل لا يحكم ويترك الصفوف للصيدلي (review)، ويستبعد الشراب 250 ملغ.
+const arabicRows={"branch_A.csv:2": {"decision": "review", "evidence": [{"check": "product", "ok": null, "detail": "product: البلاغ بالعربية (أموكسيسيلين) والمخزون Amoxicillin، يحتاج مراجعة"}, {"check": "strength", "ok": true, "detail": "strength: 500 mg مطابق للبلاغ"}, {"check": "form", "ok": true, "detail": "form: Capsules مطابق للبلاغ"}, {"check": "lot", "ok": true, "detail": "الدفعة B204 مطابقة بعد توحيد الصيغة"}]}, "branch_B.csv:2": {"decision": "review", "evidence": [{"check": "product", "ok": null, "detail": "product: البلاغ بالعربية (أموكسيسيلين) والمخزون Amoxicillin، يحتاج مراجعة"}, {"check": "strength", "ok": true, "detail": "strength: 500 mg مطابق للبلاغ"}, {"check": "form", "ok": true, "detail": "form: Capsules مطابق للبلاغ"}, {"check": "lot", "ok": true, "detail": "الدفعة B204 مطابقة بعد توحيد الصيغة"}]}, "branch_C.csv:2": {"decision": "excluded", "evidence": [{"check": "product", "ok": null, "detail": "product: البلاغ بالعربية (أموكسيسيلين) والمخزون Amoxicillin، يحتاج مراجعة"}, {"check": "strength", "ok": false, "detail": "strength: 250 mg مختلف عن ٥٠٠ ملغ"}, {"check": "form", "ok": false, "detail": "form: Syrup مختلف عن كبسولات"}, {"check": "lot", "ok": true, "detail": "الدفعة B204 مطابقة بعد توحيد الصيغة"}]}, "warehouse.csv:2": {"decision": "review", "evidence": [{"check": "product", "ok": null, "detail": "product: البلاغ بالعربية (أموكسيسيلين) والمخزون Amoxicillin، يحتاج مراجعة"}, {"check": "strength", "ok": true, "detail": "strength: 500 mg مطابق للبلاغ"}, {"check": "form", "ok": true, "detail": "form: Capsules مطابق للبلاغ"}, {"check": "lot", "ok": true, "detail": "الدفعة B204 مطابقة بعد توحيد الصيغة"}]}};
+const arabicIdentity={found:false,search_term:'أموكسيسيلين ٥٠٠ ملغ كبسولات',rejected_candidate:'vilazodone',reason:'candidate name does not resemble the notice product',source:'recorded'};
+const arabicFdaError={actor:'agent',action:'tool_error',details:'search_fda_recalls failed: search name has no Latin letters; run lookup_drug_identity first so the search uses the official English name'};
 function mockStep(id, action, body) {
   const fresh=action==='create';
   const c=fresh?{
@@ -1460,10 +1477,23 @@ function mockStep(id, action, body) {
         c.notice.lots_normalized=['B204'];
         c.notice.missing=[];
         c.notice.quotes.lots=body.text.match(/b-?(204|٢٠٤)/i)[0];
-      }else c.notice={...fixture.notice,quotes:index===0?fixture.notice.quotes:{}};
+      }else if(index===4){
+        c.notice=structuredClone(arabicNotice);
+      }else{
+        // الاقتباسات فقط للأسطر الموجودة فعلاً في نص هذا البلاغ
+        c.notice={...fixture.notice,quotes:Object.fromEntries(Object.entries(fixture.notice.quotes).filter(([,q])=>c.raw_text.includes(q)))};
+      }
       for(const k of ['lines','drug_identity','fda_check','link_check']) c[k]=fixture[k];
       c.state='awaiting_confirmation';
       c.audit_chain=fixture.audit_chain.slice(0,7);
+      if(index===4){
+        // كما في التشغيل الحي: RxNorm لم يجد اسماً مطابقاً، فرفض بحث openFDA اسماً بلا أحرف لاتينية
+        c.drug_identity={...arabicIdentity};
+        c.lines=c.lines.map(l=>arabicRows[l.row_ref]?{...l,...structuredClone(arabicRows[l.row_ref])}:l);
+        c.fda_check=null;
+        const at=c.audit_chain.findIndex(e=>e.details==='search_fda_recalls');
+        c.audit_chain.splice(at+1,0,{...arabicFdaError});
+      }
     }
   } else if(action==='confirm'||action==='reject'){
     if(action==='reject'){
@@ -1769,21 +1799,29 @@ function clarification(c){
 
 
 
+// نص دليل المطابقة يأتي من الخادم ويبدأ أحياناً باسم حقل إنجليزي (product:)، فيتلخبط ترتيبه داخل صفحة عربية.
+// نترجم اسم الحقل ونعزل الكلمات اللاتينية والأرقام في <bdi>، دون تغيير معنى النص.
+const EV_FIELD={product:'المستحضر',strength:'التركيز',form:'الشكل'};
+const evText=d=>{
+  if(!present(d))return NA;
+  const t=String(d).replace(/^(product|strength|form):\s*/,(m,k)=>EV_FIELD[k]+': ');
+  return t.split(/([A-Za-z0-9][A-Za-z0-9.\-\/]*(?:\s+[A-Za-z0-9][A-Za-z0-9.\-\/]*)*)/).map((x,i)=>i%2?`<bdi>${esc(x)}</bdi>`:esc(x)).join('');
+};
 function inventoryLine(l,index,excluded=false){
   const review=l.decision==='review', value=decisions.get(l.row_ref);
   const reasons=arr(l.evidence);
-  const detail=reasons.filter(e=>e.ok!==true).map(e=>e.detail).filter(Boolean).join(' · ');
-  const check=(!review&&!excluded)?`<input type="checkbox" data-line="${index}" aria-label="تضمين ${esc(l.site)} ${esc(l.row_ref)}" ${value?'checked':''}>`:'';
+  const detail=reasons.filter(e=>e.ok!==true).map(e=>e.detail).filter(Boolean).map(evText).join(' · ');
+  const check=(!review&&!excluded)?`<label class="hit"><input type="checkbox" data-line="${index}" aria-label="تضمين ${esc(l.site)} ${esc(l.row_ref)}" ${value?'checked':''}></label>`:'';
   const choice=(yes)=>`<label class="choice"><input type="radio" name="row${index}" data-line="${index}" value="${yes}" ${value===yes?'checked':''}>${yes?'قبول':'استبعاد'}</label>`;
   return `<article class="line ${review?'review':''} ${value?'selected':''}" id="line${index}">
     ${sitePicture(l.site)}
     <div class="between"><div class="row">${check}<strong>${siteName(l.site)}</strong>
     ${excluded?tag('مستبعد','dim','x'):review?tag('يتطلب مراجعة','amber','eye'):tag('مطابق','','check')}</div><b class="amt">${packs(l.qty)}</b></div>
     <div class="sub">${show(product(l))} · الدفعة ${show(l.lot)} · الصلاحية ${show(l.expiry)}</div>
-    ${review||excluded?`<p class="small">${esc(detail||l.reason||NA)}</p>`:''}
+    ${review||excluded?`<p class="small">${detail||esc(l.reason||NA)}</p>`:''}
     ${review&&!excluded?`<div class="row" role="group" aria-label="قرار الصف ${esc(l.row_ref)}">${choice(true)}${choice(false)}</div>`:''}
     <details id="proof${index}"><summary>${ic('search')} دليل المطابقة · ${show(l.row_ref)}</summary>
-    ${reasons.map(e=>`<p>${ic(e.ok===true?'check':e.ok===false?'x':'info')} ${show(e.detail)}</p>`).join('')||NA}</details></article>`;
+    ${reasons.map(e=>`<p>${ic(e.ok===true?'check':e.ok===false?'x':'info')} ${evText(e.detail)}</p>`).join('')||NA}</details></article>`;
 }
 function eligible(c){return arr(c.lines).filter(l=>l.decision==='matched'||l.decision==='review')}
 function chosen(c){return eligible(c).filter(l=>decisions.get(l.row_ref)===true)}
@@ -2209,7 +2247,7 @@ function reject(c,index){
     <label>القيد الجديد<select id="kind"><option value="max_qty">حدّ أقصى لكل شحنة</option>
     <option value="exclude_source" ${!mock&&line.from?'':'disabled'}>استبعاد المصدر · ${siteName(line.from)}</option>
     <option value="exclude_lot" ${!mock&&line.lot?'':'disabled'}>استبعاد الدفعة · ${show(line.lot)}</option></select></label>
-    <label id="capLabel">أقصى عدد علب لكل شحنة<input id="cap" type="number" min="1" step="10" max="${Math.max(1,line.qty-1)}" inputmode="numeric" required ${mock&&line.qty>40?'value="40"':''} aria-describedby="capHelp"></label>
+    <label id="capLabel">أقصى عدد علب لكل شحنة<input id="cap" type="number" min="1" step="1" max="${Math.max(1,line.qty-1)}" inputmode="numeric" required ${mock&&line.qty>40?'value="40"':''} aria-describedby="capHelp"></label>
     <p id="capHelp" class="muted small">${mock?'المحاكاة تدعم سقف 40 علبة للشحنة الأكبر من 40 فقط.':'اكتب رقمًا أقل من '+show(line.qty)+'، بمضاعفات 10.'}</p>
     <div id="capError" class="fieldError" role="alert" hidden></div>
     <p id="capEffect" class="sampleInfo" aria-live="polite" hidden></p>
@@ -2307,6 +2345,11 @@ function rowsMovedBanner(c){
 // the inventory lines and the RxNorm/openFDA/link results. Nothing is invented for the display.
 const analysisSeen=new Set(JSON.parse(sessionStorage.getItem('rc:analysisSeen')||'[]'));
 let analysisOpen=false, anIndex=0, anField=1, anTimer=0;
+// هل رُفض بحث openFDA لأن اسم البحث بلا أحرف لاتينية (مثل بلاغ بالعربي)؟ نفس منطق بطاقة بيانات البلاغ
+const fdaSkip=c=>{
+  const err=c.fda_check?.error||(!c.fda_check&&arr(c.audit_chain).findLast(e=>e.action==='tool_error'&&String(e.details).startsWith('search_fda_recalls'))?.details);
+  return err&&/no Latin letters/i.test(err)?(/\p{Script=Arabic}/u.test(c.notice?.product||'')?'اسم المستحضر بالعربية ولم يتوفّر اسم إنجليزي للبحث':'اسم البحث لا يحتوي على أحرف لاتينية'):'';
+};
 function analysisSteps(c){
   const audit=arr(c.audit_chain);
   let end=audit.findLastIndex(e=>e.action==='transition'&&/^matching ->/.test(String(e.details)));
@@ -2328,7 +2371,11 @@ const anSolo=(big,text,tiles,icon)=>`<div class="anSolo"><div><div class="anBig"
 const anFieldsOf=c=>[['product','المستحضر',product(c.notice||{})],['lots','رقم الدفعة',lots(c.notice)],['expiry','تاريخ الانتهاء',c.notice?.expiry],['recall_class','التصنيف',c.notice?.recall_class]].filter(f=>present(f[2]));
 function anScene(c,step){
   const n=c.notice||{}, q=n.quotes||{};
-  if(step.error)return anSolo('تعذّر تشغيل الأداة',`<bdi>${esc(step.details)}</bdi>`,'','alert');
+  if(step.error){
+    const why=step.name==='search_fda_recalls'&&/no Latin letters/i.test(step.details)?fdaSkip(c):'';
+    return why?anSolo('رفض الوكيل البحث في openFDA',`لأن ${why}، فلم يُرسل اسماً عربياً إلى خدمة تبحث بالإنجليزية. <small dir="ltr"><bdi>${esc(step.details)}</bdi></small>`,'','alert')
+      :anSolo('تعذّر تشغيل الأداة',`<bdi>${esc(step.details)}</bdi>`,'','alert');
+  }
   switch(step.name){
   case 'parse_notice':{
     const fields=anFieldsOf(c), lines=String(c.raw_text||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,9);
@@ -2347,7 +2394,8 @@ function anScene(c,step){
     const all=arr(c.lines), ok=all.filter(l=>l.decision!=='excluded'), out=all.filter(l=>l.decision==='excluded');
     const max=Math.max(1,...all.map(l=>Number(l.qty)||0));
     const row=(l,cl)=>`<div class="anRow ${cl}"><strong>${siteName(l.site)}</strong><div><i style="width:${Math.max(4,(Number(l.qty)||0)/max*100)}%"></i></div><b>${packs(l.qty)}</b></div>`;
-    return `<div><div class="between" style="margin-bottom:14px"><div class="anBig">${packs(total(ok.filter(l=>l.decision==='matched')))} مطابقة</div><code>${esc(lots(n))}</code></div>
+    const rev=ok.filter(l=>l.decision==='review'), hit=ok.filter(l=>l.decision==='matched');
+    return `<div><div class="between" style="margin-bottom:14px"><div class="anBig">${hit.length||!rev.length?packs(total(hit))+' مطابقة':packs(total(rev))+' بانتظار مراجعتك'}</div><code>${esc(lots(n))}</code></div>
       <div class="anRows">${ok.map(l=>row(l,l.decision==='review'?'rev':'')).join('')||'<p>لا توجد صفوف مطابقة.</p>'}${out.map(l=>row(l,'out')).join('')}</div>
       ${out.length?`<div class="anTiles" style="margin-top:14px">${out.map(l=>anTile(siteName(l.site)+' · مستبعد',esc(l.reason||[l.form,l.strength].filter(Boolean).join(' · ')||'يختلف عن البلاغ'),'warn')).join('')}</div>`:''}</div>`;}
   case 'lookup_drug_identity':{
@@ -2355,19 +2403,24 @@ function anScene(c,step){
     return anSolo(d.found?'<bdi>RxNorm</bdi> تعرّف على المستحضر':d.error?'تعذّر الوصول إلى RxNorm':'لا تطابق في RxNorm',
       d.found?`<bdi>${esc(d.official_name)}</bdi>`:'لم يُعثر على هوية مؤكدة.',anTile('معرّف RxCUI',show(d.rxcui))+anTile('عبارة البحث',show(d.search_term)),'pill');}
   case 'search_fda_recalls':{
-    const f=c.fda_check||{};
+    const f=c.fda_check||{}, why=fdaSkip(c);
+    if(why)return anSolo('لم يُجرَ البحث',`لأن ${why}. لا توجد نتيجة من openFDA لهذا البلاغ.`,
+      anTile('إجمالي النتائج',NA)+anTile('الدفعة في النتائج',NA),'search');
     return anSolo(f.error?'تعذّر إكمال البحث':f.lot_found?'وُجد سجل مطابق للدفعة':'لم تظهر الدفعة في النتائج','غياب نتيجة لا يثبت سلامة الدفعة.',
       anTile('إجمالي النتائج',show(f.total_found))+anTile('الدفعة في النتائج',f.lot_found===true?'نعم':f.lot_found===false?'لا':NA,f.lot_found?'warn':''),'search');}
   case 'finish_step':
-    return anSolo('القرار لك',`${packs(total(arr(c.lines).filter(l=>l.decision==='matched')))} مطابقة بانتظار مراجعتك قبل أي تعليق.`,
-      anTile('المستحضر',show(product(n)))+anTile('الدفعة',show(lots(n))),'clip');
+    {const hit=arr(c.lines).filter(l=>l.decision==='matched'), rev=arr(c.lines).filter(l=>l.decision==='review');
+    return anSolo('القرار لك',`${hit.length?packs(total(hit))+' مطابقة':''}${hit.length&&rev.length?' و':''}${rev.length?packs(total(rev))+' تحتاج حكمك':''}${!hit.length&&!rev.length?'لا صفوف':''} قبل أي تعليق.`,
+      anTile('المستحضر',show(product(n)))+anTile('الدفعة',show(lots(n))),'clip');}
   default: return anSolo(esc(actions[step.name]?.[0]||step.name),'خطوة مسجّلة في سجل القضية.','','file');
   }
 }
 function analysis(c){
   const steps=analysisSteps(c);
   if(anIndex>=steps.length)anIndex=Math.max(0,steps.length-1);
-  const st=steps[anIndex]||{name:'finish_step'}, [title,hint]=anText[st.name]||[actions[st.name]?.[0]||st.name,'خطوة مسجّلة في سجل القضية.'];
+  const st=steps[anIndex]||{name:'finish_step'};
+  let [title,hint]=anText[st.name]||[actions[st.name]?.[0]||st.name,'خطوة مسجّلة في سجل القضية.'];
+  if(st.name==='search_fda_recalls'&&fdaSkip(c))hint='لا نتيجة من openFDA هنا. المطابقة تعتمد على نص البلاغ ومخزونك، والقرار لك.';
   return heading(c,'تحليل بلاغ السحب','إعادة عرض لخطوات الوكيل كما سُجّلت في هذه القضية.','look',tag('من سجل القضية','dim','clock'))+
   `<div class="an"><div><section class="anStage" aria-live="polite"><div class="between"><h2>${title}</h2><code>${esc(st.name)}</code></div>
     <div class="anScene" id="anScene">${anScene(c,st)}</div>
