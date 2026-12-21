@@ -96,6 +96,15 @@ class LiveAppTests(unittest.TestCase):
         self.assertEqual(case_after["state"], "awaiting_plan_approval")
         self.assertEqual(case_after["plan_revision"], case["plan_revision"] + 1)
         self.assertTrue(all(line["qty"] <= 40 for line in case_after["plan"]))
+        # الواجهة تقارن النسختين: النسخة السابقة محفوظة كما عُرضت مع رقمها
+        self.assertEqual(case_after["previous_plan"], case["plan"])
+        self.assertEqual(case_after["previous_plan_revision"], case["plan_revision"])
+
+    def test_case_view_carries_coverage_policy(self):
+        # حدّ الأمان والهدف يأتيان من ثوابت الكود نفسها، لا من الواجهة
+        case_id, case = self.to_plan_approval()
+        self.assertEqual(case["coverage_policy"], {"safety_days": 5, "target_days": 7})
+        self.assertIsNone(self.get(self.create_case())["previous_plan"])
 
     def test_removing_a_small_cap_raises_quantities_again(self):
         # الحالة التي علق فيها المستخدم: سقف 20 يحبس كل الأسطر، وإزالته تعيد الكميات الكاملة.

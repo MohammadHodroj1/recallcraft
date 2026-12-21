@@ -16,6 +16,8 @@ from backend.shared_sample import load_sample_case
 
 INVENTORY_DIR = Path(__file__).resolve().parent / "inventory"
 AUDIT_DB = Path(__file__).resolve().parent / "audit.sqlite3"
+# أقل من هذا العدد من أيام التغطية = الموقع تحت حدّ الأمان (الواجهة تقرأه من القضية)
+SAFETY_DAYS = 5
 
 # كلمات عربية شائعة في البلاغات تقابل صيغة المخزون الإنجليزية
 ARABIC_TERMS = {"ملغ": "mg", "مغ": "mg", "ملجم": "mg", "مل": "ml",
@@ -228,7 +230,7 @@ def compute_impact(case_id: str, notice: dict = None, confirmed_rows: list = Non
             "available": values["available"],
             "days_cover": round(coverage, 1) if coverage is not None else None,
             "dispensed_before_stop": values["dispensed_before_stop"],
-            "below_threshold": coverage < 5 if coverage is not None else None,
+            "below_threshold": coverage < SAFETY_DAYS if coverage is not None else None,
             "shortage_date": (today + timedelta(days=math.ceil(coverage))).isoformat()
             if coverage is not None else None,
         })

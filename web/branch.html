@@ -30,8 +30,12 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 .row,.between,.head{flex-wrap:wrap}
 .row>*,.between>*,.head>*,.grid>*,.stack>*{min-width:0}
 .nav{min-height:68px;gap:18px}
-.brand{text-decoration:none;color:var(--deep);font:700 28px/1 Georgia,serif;letter-spacing:-1.45px;white-space:nowrap;gap:7px}
-.brand svg{width:37px;height:37px}
+@font-face{font-family:"RC Arabic";src:url(fonts/noto-sans-arabic.woff2) format("woff2");font-weight:100 900;font-display:swap}
+.brand{text-decoration:none;white-space:nowrap;gap:10px;direction:ltr}
+.brand .mark{width:38px;height:38px;flex:none;filter:drop-shadow(0 6px 10px #00694f33)}
+.wm{display:flex;flex-direction:column;line-height:1;text-align:left}
+.wm b{font:800 20px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.6px;color:#0d2a22}.wm b em{font-style:normal;color:#00694f}
+.wm .ar{font:800 13.5px/1.1 "RC Arabic",sans-serif;color:#00694f;direction:rtl;text-align:left;margin-top:3px}
 .ic{width:20px;height:20px;flex:none;vertical-align:middle}
 h2 .ic{color:var(--green);width:22px;height:22px}
 .utility{gap:8px}
@@ -72,7 +76,7 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:680px){
- :root{font-size:14px}.wrap{width:calc(100% - 26px)}.nav{min-height:59px;gap:9px}.brand{font-size:23px;gap:5px}.brand svg{width:31px;height:31px}
+ :root{font-size:14px}.wrap{width:calc(100% - 26px)}.nav{min-height:59px;gap:9px}.brand .mark{width:33px;height:33px}.wm b{font-size:18px}.wm .ar{font-size:12px}
  .utility{gap:5px}.icon{width:37px;min-height:37px}.utility .tag{font-size:11px;padding:4px 8px}.utility .tag .ic{display:none}
  h2{font-size:18px}main{padding:15px 0 26px}.stack{gap:13px}.panel{border-radius:17px;padding:15px}.primary,.outline,.btn{padding:9px 13px}
  .tag{font-size:12px;padding-inline:10px}.kv{font-size:13px}.notice{padding:12px}dialog{padding:16px}
@@ -94,6 +98,70 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 .foot{font-size:13px;text-align:center;color:var(--muted)}
 @media(max-width:500px){.headband{padding:17px 18px}.headband b{font-size:21px}.checkpoint{padding:12px 15px}}
 
+/* ===== Night mode: same palette as the home page (navy + mint + gold) ===== */
+.mark .mk-tile,.mark .mk-edge{transition:fill .3s,stroke .3s}
+.night .mark .mk-tile{fill:url(#rcG3)}.night .mark .mk-edge{stroke:#f2c56a;stroke-opacity:.55}.night .brand .mark{filter:drop-shadow(0 6px 14px #f2c56a22)}
+.night .wm b{color:#eef8f4}.night .wm b em,.night .wm .ar{color:#7ff0cd}
+.night .hb .hb-night{display:inline}.night .hb .hb-band{fill:#17325a}.night .hb .hb-coat{fill:url(#hbNavy)}.night .hb .hb-pocket{fill:#f2c56a}
+.night .hb .hb-lens{stroke:#e2ad52;fill:#cfe9ff;fill-opacity:.45}.night .hb .hb-handle{stroke:#9c6f27}
+.night{--ink:#ecf5fd;--deep:#63e7c6;--green:#63e7c6;--muted:#a9bfd2;--line:#22374d;--paper:#07131f;--mint:#123a3c;--amber:#ffd28a;color-scheme:dark}
+.night h1{color:#ecf5fd}
+.night header{background:#0b1826;border-color:var(--line)}
+.night .panel,.night dialog{background:#0e1d2e;border-color:var(--line);box-shadow:0 6px 22px #0000003d}
+.night dialog{color:var(--ink)}.night dialog::backdrop{background:#02080ecc}
+.night :is(.primary,.outline,.icon,.mini,.btn){background:#102236;border-color:#2a4560;color:var(--ink)}
+.night button:is(.icon,.outline,.mini):hover:enabled,.night .btn:hover{background:#163049;border-color:#3f6c8c}
+.night :is(.primary,.btn.primary){background:#63e7c6;border-color:#63e7c6;color:#04241d;box-shadow:0 6px 18px #63e7c62b}
+.night :is(.primary,.btn.primary):hover:enabled{background:#8ff3d8;border-color:#8ff3d8}
+.night .tag{background:#123a3c;color:#8ff3d8}.night .tag.dim{background:#1a2a3b;color:#a9bfd2}
+.night :is(.tag.amber,.yellow){background:#34291b;color:#ffd28a}.night :is(.red,.tag.red){background:#3a1d22;color:#ff9d9d}
+.night .notice:not(.red,.yellow){background:#0f2e30;color:#bff5e4}
+.night .kv{border-color:#1b2d40}
+.night .step i{background:#13263a;border-color:#2a4560}.night .step.past i{background:#123a3c;border-color:#123a3c;color:#8ff3d8}
+.night .current i{background:#63e7c6;border-color:#63e7c6;color:#04241d;box-shadow:0 0 0 4px #123a3c}
+.night .connector{background:#22374d}.night .past+.connector{background:#2f8f75}
+.night .bubble,.night .bubble:after{background:#0e1d2e;border-color:#2a4560}.night .bubble b{color:#8ff3d8}
+.night .fieldError{background:#3a1d22;border-color:#6b2f36;color:#ffb4b4}
+.night .why summary{color:#8ff3d8}.night .why li.limit{color:#ffd28a}
+.night .sampleInfo{background:#0b1826;border-color:#22374d;color:#c4d6e4}.night .sampleInfo b{color:#8ff3d8}
+.night :is(textarea,select,input:not([type=checkbox],[type=radio])){background:#0a1724;border-color:#2a4560;color:var(--ink)}
+.night :is(textarea,input,select):focus{background:#0e1d2e}.night textarea::placeholder{color:#7d93a8}
+.night .samples button[aria-pressed=true]{background:#123a3c;border-color:#2f8f75;color:#8ff3d8}
+.night :is(.hero,.studio){background:radial-gradient(ellipse at 16% 89%,#0f6a5a8c,transparent 62%),linear-gradient(132deg,#0d2a40,#091a2c)}
+.night .event:before{border-color:#2a4560}.night :is(.event>i,.tile){background:#13263a;color:#63e7c6}.night .event:last-child>i{background:#63e7c6;color:#04241d}
+.night :is(.line,.route,.task){background:#102236;border-color:#22374d}
+.night .line.selected{background:#0f2e30;border-color:#2f8f75}.night .line.review:not(.selected){background:#2a2217;border-color:#6a5330}
+.night .decision{background:linear-gradient(98deg,#14273b,#1d2530);border-color:#8a6a35;box-shadow:0 0 0 4px #ffd28a12}.night .decision p{color:#a9bfd2}
+.night .cover{border-color:#22374d}.night .bar{background:#1a2d42}.night .bar i{background:#2f8f75}.night .bar b{background:#63e7c6}
+.night .diagram{background:radial-gradient(at 20% 80%,#0f5560,#0a1a2e)}
+.night .auditProof{background:#0b1826;border-color:var(--line)}
+.night .caseEntry{border-color:var(--line)}
+.night .checkpoint{background:linear-gradient(98deg,#14273b,#1d2530);border-color:#8a6a35}
+.night input[type=checkbox]{accent-color:#63e7c6}
+.miniShop{width:102px;float:left;margin-right:14px;filter:drop-shadow(0 6px 6px #001a2d44)}
+.verify{font-size:14px;line-height:1.8;margin-bottom:10px}
+#confirm{min-height:50px}
+.headband .between{gap:6px}
+@media(max-width:510px){.miniShop{width:68px;margin-right:6px}.headband{padding:16px}.headband .status{flex-wrap:wrap;font-size:13px}.headband .tag{font-size:12px}}
+.productName{font-weight:750;font-size:18px;overflow-wrap:anywhere}
+.avoidLot,.labels,.parcel,.alertFoot{padding:10px 14px;border-radius:12px}
+.avoidLot{background:#fff1dd;color:#884009;margin:10px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px}
+.night .avoidLot{background:#392917;color:#ffcf89}
+.parcel{background:#edf9f5;border:1px solid #b2dece;margin-top:10px;position:relative}
+.night .parcel{background:#103430;border-color:#287566}
+.labels{border-top:1px dashed #65ab98;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:9px;padding:9px 0 0;font-size:14px}
+.labels>div+div{border-inline-start:1px solid #65ab98;padding-inline-start:15px}
+.labels b{display:block;font-size:20px;overflow-wrap:anywhere}
+.parcel strong,.labels b{color:#00654d}.night .parcel strong,.night .labels b{color:#84ffdd}
+#issue{color:var(--ink);text-decoration:underline;background:none;padding:3px 0;min-height:44px}
+#hold{background:#fff0d7;color:#723900;border-radius:10px;padding:12px;margin-bottom:12px}
+.checkpoint:has(#ack:checked){border-color:#0bb58d;background:#14b38a0d}
+.checkpoint .choice{min-height:44px}
+.alertFoot{border:1px solid var(--line)}
+.signed .miniShop:after{content:'✓';position:absolute;bottom:5px;left:0;background:#76ffd9;color:#004336;border-radius:50%;padding:3px 10px;font-size:20px;font-weight:800;animation:stamp .38s ease-out}
+@keyframes stamp{from{transform:scale(1.45) rotate(-15deg);opacity:0}}
+.still *,.still *:after{animation:none!important;transition:none!important}.noShop .miniShop{display:none}
+@media(prefers-reduced-motion:reduce){.signed .miniShop:after{animation:none}}
 </style>
 </head>
 <body>
@@ -102,7 +170,8 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 <main class="wrap" id="main"></main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <div class="sr" id="live" role="status"></div>
-<script src="brand.js?v=4"></script>
+<script>{const q=new URLSearchParams(location.search).get('night');let p={};try{p=JSON.parse(localStorage.getItem('rc:landing')||'{}')}catch{}if(q?q==='1':p.night)document.documentElement.classList.add('night')}</script>
+<script src="brand.js?v=5"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),main=$('main'),modal=$('modal');
@@ -211,12 +280,30 @@ async function request(path, body) {
     throw Error('تعذّر الاتصال بالخادم. تحقّق من حالة القضية قبل إعادة أي إجراء.');
   } finally {clearTimeout(timer)}
 }
-function taskLines(rows){
-  return rows.map(l=>`<div class="cardline">
-    <div class="between"><strong>${siteName(l.from)} ${ic('left')} ${siteName(l.to)}</strong><b>${packs(l.qty)}</b></div>
-    <small>الدفعة البديلة ${show(l.lot)} · الصلاحية ${show(l.expiry)} · ${show(l.line_id)}</small>
-  </div>`).join('');
+function sitePicture(site){
+ const warehouse=site==='Warehouse';
+ return `<svg class="art locationArt" aria-hidden="true" viewBox="0 0 100 94">
+ <path d="M4 69L47 51 96 67 53 89Z" fill="#002238" opacity=".24"/>
+ <path d="M4 64L48 47 96 62V68L53 86 4 70Z" fill="#367f82"/>
+ <path d="M4 64L48 46 96 62 53 81Z" fill="#b1e9da"/>
+ ${warehouse?`<path d="M13 63V33L34 13 60 23 60 76Z" fill="#f6f6e9"/><path d="M60 23L88 14V62L60 76Z" fill="#b9a277"/>
+ <path d="M8 34L32 8 65 23 61 29 33 16 13 39Z" fill="#b96926"/><path d="M32 8L59 1 93 14 65 23Z" fill="#ffc778"/>
+ <path d="M20 65V35L51 44V74Z" fill="#254958"/><path d="M22 39L49 47M22 45L49 53M22 51L49 59" stroke="#7097a1" stroke-width="4"/>
+ <path d="M68 32L82 27M68 40L82 35" stroke="#455565" stroke-width="5"/>
+ <g fill="#edac57" stroke="#aa6629"><rect x="38" y="60" width="15" height="14"/><rect x="54" y="60" width="15" height="14"/><rect x="46" y="46" width="15" height="14"/></g><path d="M53 47v6m-8 8v6m16-6v6" stroke="#fff1c1" stroke-width="4"/>`:`
+ <path d="M14 23L58 35V75L14 62Z" fill="#ebfff7"/><path d="M58 35L86 23V62L58 75Z" fill="#85c1bf"/>
+ <path d="M10 20L42 9 90 21 58 35Z" fill="#b7f7e3"/><path d="M10 20L58 33V41L10 28Z" fill="#009c7b"/><path d="M58 33L90 21V29L58 41Z" fill="#00705d"/>
+ <path d="M19 43L34 47V68L19 64ZM39 48L53 52V65L39 61ZM64 46L80 39V53L64 60Z" fill="#24526a"/><path d="M24 44L19 53M48 51L40 60M77 41L66 59" stroke="#79d4d7" stroke-width="3"/>
+ <path d="M14 29L58 41 53 51 8 39Z" fill="#00b691"/><path d="M22 31l-6 10m19-6-6 10m19-6-6 10" stroke="#f4fffa" stroke-width="6"/>
+ <circle cx="38" cy="18" r="14" fill="#00715d" stroke="#baffdf" stroke-width="2"/><path d="M38 10V26M30 18H46" stroke="#fff" stroke-width="6"/>`}
+ </svg>`;
 }
+
+function taskLines(rows){
+ return rows.map(l=>`<div class="parcel"><div class="between"><span>${ic('box')} من ${siteName(l.from)} · ${show(l.line_id)}</span><strong>${packs(l.qty)}</strong></div>
+ <div class="labels"><div>الدفعة البديلة<b>${show(l.lot)}</b></div><div>الصلاحية<b>${show(l.expiry)}</b></div></div></div>`).join('');
+}
+try{const pref=JSON.parse(localStorage.getItem('rc:appearance')||'{}');if(pref.motion===false)document.documentElement.classList.add('still');if(pref.art===false)document.documentElement.classList.add('noShop')}catch{}
 function connectionConflict(e){
   return RC.explainError(e);
 }
@@ -248,20 +335,20 @@ function render(c){
   document.title='RecallCraft · '+site+' · '+id;
   const state=received?'تم تأكيد الاستلام':ready?'بانتظار تأكيد الفرع':'استلام غير متاح';
   main.innerHTML=`<div class="stack appear">
-    <section class="headband">
+    <section class="headband ${received?'signed':''}"><div class="miniShop">${sitePicture(site)}</div>
       <div class="status">${ic('branch')}مهمة الفرع · ${show(id)}</div>
       <div class="between"><h1>${siteName(site)}</h1>${tag(state,'',received?'check':'clock')}</div>
-      <p>استلام البديل · <b>${packs(total(lines))}</b></p>
+      <p>${received?'تأكّد استلام':'المطلوب استلامه'} · <b>${packs(total(lines))}</b></p>
     </section>
-    ${panel(h2('تفاصيل التحويل','box')+kv('المستحضر',show(product(c.notice)))+kv('الدفعة المسحوبة',show(lots(c.notice)))+
-      taskLines(lines))}
-    ${panel(h2('تنبيه الفرع','phone',alertState(alert))+
-      '<p class="muted small">حالة التنبيه مستقلة عن تأكيد استلام البديل.</p>')}
-    ${received?notice(`<h2>${ic('check')}تم تسجيل استلام البديل</h2><p>سُجّل تأكيد ${siteName(site)} في القضية ${show(id)}. يمكنك إغلاق هذه الصفحة.</p>`):
-      ready?`<form id="receive" class="checkpoint"><label class="choice">
+    ${panel(h2(received?'سجل الشحنة':'طابق الشحنة','box')+`<div class="productName">${show(product(c.notice))}</div><div class="avoidLot">الدفعة المسحوبة · ليست البديل <b>${show(lots(c.notice))}</b></div>`+taskLines(lines))}
+    ${received?notice(`<h2>${ic('check')}تم تسجيل استلام البديل</h2><p>سُجّل تأكيد ${siteName(site)} في القضية ${show(id)}. الكمية المؤكّدة ${packs(total(lines))}. يمكنك إغلاق الصفحة.</p>`):
+      ready?`<form id="receive" class="checkpoint"><p class="verify">طابق رقم الدفعة البديلة والصلاحية وعدد العلب مع الشحنة. </p>
+        <button type="button" id="issue" aria-expanded="false" aria-controls="hold">في نقص أو اختلاف؟</button>
+        <div id="hold" hidden role="status">توقّف عن التأكيد وراجع الشحنة مع المسؤول. هالصفحة بتسجّل الاستلام الكامل فقط. ما انرسل أي بلاغ.</div><label class="choice">
         <input type="checkbox" id="ack" required><span>أؤكد أن ${siteName(site)} استلم كل الكميات البديلة المبيّنة أعلاه.</span></label>
-        <button class="primary" type="submit" id="confirm" disabled>${ic('check')}تأكيد استلام البديل</button></form>`:
+        <button class="primary" type="submit" id="confirm" disabled>${ic('check')}تأكيد استلام ${packs(total(lines))}</button></form>`:
       notice(c.busy?'جارٍ تجهيز المهمة. انتظر تحديث الحالة.':'لا تقبل القضية تأكيد استلام حاليًا.','yellow')}
+    <div class="between alertFoot">${alertState(alert)}<small>التنبيه مستقل عن تأكيد الاستلام.</small></div>
     <p class="foot">${mock?'محاكاة محلية. لا يخرج أي تأكيد من هذا المتصفح.':'يُسجّل هذا الإجراء استلام البديل فقط داخل القضية.'}</p>
   </div>`;
   $('live').textContent=state;
@@ -326,11 +413,17 @@ document.addEventListener('change',e=>{
   if(e.target.id==='ack')$('confirm').disabled=!e.target.checked;
 });
 document.addEventListener('click',e=>{
+  if(e.target.id==='issue'&&!sending){
+    const stop=$('hold').hidden;
+    $('hold').hidden=!stop;$('issue').setAttribute('aria-expanded',String(stop));
+    $('issue').textContent=stop?'العودة لمطابقة الشحنة':'في نقص أو اختلاف؟';
+    $('ack').disabled=stop;$('ack').checked=false;$('confirm').disabled=true;
+  }
   if(e.target.closest('[data-act=retry]'))refresh();
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();
-  if(sending||e.target.id!=='receive'||!$('ack').checked||!eligible(current))return;
+  if(sending||e.target.id!=='receive'||$('ack').disabled||!$('ack').checked||!eligible(current))return;
   sending=true;clearTimeout(timer);++epoch;main.inert=true;
   $('confirm').disabled=true;
   $('confirm').textContent='جارٍ تسجيل الاستلام…';
@@ -348,7 +441,7 @@ document.addEventListener('submit',async e=>{
   }finally{sending=false}
 });
 channel?.addEventListener('message',e=>{if(e.data?.id===id)refresh()});
-$('nav').innerHTML=`<a class="brand" href="index.html" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}<bdi>RecallCraft</bdi></a><div class="utility" id="mode">${modeBadge(null)}</div>`;
+$('nav').innerHTML=`<a class="brand" href="index.html" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}${RC.wordmark}</a><div class="utility" id="mode">${modeBadge(null)}</div>`;
 main.innerHTML=panel(h2('جارٍ جلب مهمة الفرع','clock'));
 refresh();
 

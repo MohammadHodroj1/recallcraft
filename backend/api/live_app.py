@@ -23,6 +23,8 @@ from backend.agent.audit_chain import verify_audit_chain
 from backend.agent.case_export import export_case
 from backend.agent.case_lifecycle import log_case_event, new_case, stop_with_error
 from backend.agent.state_rules import WORKING_STATES
+from backend.agent.plan_builder import TARGET_DAYS
+from backend.data.tools import SAFETY_DAYS
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
@@ -49,8 +51,12 @@ def _load(case_id: str) -> dict:
         raise HTTPException(status_code=404, detail="case not found")
 
 
+# حدود التغطية من نفس ثوابت الكود، حتى لا تكتبها الواجهة بيدها
+COVERAGE_POLICY = {"safety_days": SAFETY_DAYS, "target_days": TARGET_DAYS}
+
+
 def _view(case: dict) -> dict:
-    return {**case, "busy": case["case_id"] in _busy}
+    return {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY}
 
 
 def _accepted(case_id: str) -> dict:

@@ -6,8 +6,9 @@
 <meta name="referrer" content="no-referrer">
 <title>RecallCraft · من البلاغ إلى الفرع</title>
 <style>
+@font-face{font-family:"RC Arabic";src:url(fonts/noto-sans-arabic.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-:root{--ink:#10382f;--deep:#004535;--green:#007957;--muted:#506f65;--line:#d4e4dd;--paper:#f3f7f5;--mint:#def7eb;--amber:#994800;--ease:cubic-bezier(.2,.76,.23,1);color:var(--ink);background:var(--paper);font:15px/1.7 "Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:root{--ink:#10382f;--deep:#004535;--green:#007957;--muted:#506f65;--line:#d4e4dd;--paper:#f3f7f5;--mint:#def7eb;--amber:#994800;--ease:cubic-bezier(.2,.76,.23,1);color:var(--ink);background:var(--paper);font:15px/1.7 "RC Arabic","Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 body,h1,h2,h3,p,figure,dl,dd{margin:0}
 h1,h2,h3,strong,b,button,.btn{font-weight:700}
 h1{font-size:clamp(25px,2.2vw,33px);line-height:1.45;color:var(--deep)}
@@ -30,8 +31,12 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 .row,.between,.head{flex-wrap:wrap}
 .row>*,.between>*,.head>*,.grid>*,.stack>*{min-width:0}
 .nav{min-height:68px;gap:18px}
-.brand{text-decoration:none;color:var(--deep);font:700 28px/1 Georgia,serif;letter-spacing:-1.45px;white-space:nowrap;gap:7px}
-.brand svg{width:37px;height:37px}
+.brand{text-decoration:none;color:var(--ink);white-space:nowrap;gap:10px;direction:ltr}
+.brand .mark{width:38px;height:38px;flex:none;filter:drop-shadow(0 6px 10px #00694f33)}
+.wm{display:flex;flex-direction:column;line-height:1;text-align:left}
+.wm b{font:800 20px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.6px;color:#0d2a22}
+.wm b em{font-style:normal;color:#00694f}
+.wm .ar{font:800 13.5px/1.1 "RC Arabic",sans-serif;color:#00694f;direction:rtl;text-align:left;margin-top:3px}
 .ic{width:20px;height:20px;flex:none;vertical-align:middle}
 h2 .ic{color:var(--green);width:22px;height:22px}
 .utility{gap:8px}
@@ -72,7 +77,7 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:680px){
- :root{font-size:14px}.wrap{width:calc(100% - 26px)}.nav{min-height:59px;gap:9px}.brand{font-size:23px;gap:5px}.brand svg{width:31px;height:31px}
+ :root{font-size:14px}.wrap{width:calc(100% - 26px)}.nav{min-height:59px;gap:9px}.brand .mark{width:33px;height:33px}.wm b{font-size:18px}.wm .ar{font-size:12px}
  .utility{gap:5px}.icon{width:37px;min-height:37px}.utility .tag{font-size:11px;padding:4px 8px}.utility .tag .ic{display:none}
  h2{font-size:18px}main{padding:15px 0 26px}.stack{gap:13px}.panel{border-radius:17px;padding:15px}.primary,.outline,.btn{padding:9px 13px}
  .tag{font-size:12px;padding-inline:10px}.kv{font-size:13px}.notice{padding:12px}dialog{padding:16px}
@@ -211,7 +216,7 @@ textarea:focus,input:focus,select:focus{background:white}
 @media(max-width:1150px){
  .wrap{width:95%}.steps{gap:7px}.step{font-size:13px;gap:5px}.step i{width:24px;height:24px}.utility .tag .ic{display:none}
  .home,.hide-art .home{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
- .brand{font-size:24px}.brand svg{width:32px}.hero h1{font-size:35px}
+ .brand .mark{width:35px;height:35px}.hero h1{font-size:35px}
 }
 @media(max-width:1010px){
  .nav{flex-wrap:wrap;padding:12px 0;gap:10px}.steps{order:3;min-width:100%}
@@ -235,12 +240,491 @@ textarea:focus,input:focus,select:focus{background:white}
 }
 @media(max-width:450px){
  .utility .tag{padding:3px 6px;font-size:11px}.utility .icon{width:34px;min-height:35px}
- .brand{font-size:21px;gap:4px}.brand svg{width:28px;height:28px}.utility{gap:4px}
+ .brand{gap:7px}.brand .mark{width:30px;height:30px}.wm b{font-size:16px}.wm .ar{font-size:11px}.utility{gap:4px}
  .hero .art{max-width:35%;height:89px}.hero h1{font-size:21px}.hero{padding:15px 13px;gap:4px}
  .hero p{font-size:12px}.hide-art .hero{padding-block:15px}
  .step i{width:22px;height:22px}.step{gap:2px}.step.current{font-size:12px;gap:3px}
 }
 
+/* ===== Agent analysis replay (built only from this case's saved data) ===== */
+.an{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.anStage{background:radial-gradient(ellipse at 18% 85%,#0f8a6c66,transparent 60%),linear-gradient(135deg,#0a4a3c,#062f27);color:#e9fbf4;border-radius:22px;padding:20px 22px 16px;position:relative;overflow:hidden;min-height:430px;display:flex;flex-direction:column;gap:14px;isolation:isolate}
+.anStage:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:radial-gradient(circle,#d8fff11f 1px,transparent 1.5px) 0 0/26px 26px}
+.anStage .between h2{color:#fff;font-size:20px}
+.anStage code,.anSteps code{font:600 12.5px Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+.anStage>.between code{background:#ffffff14;border:1px solid #ffffff26;padding:3px 9px;border-radius:8px;color:#bff5e4}
+.anScene{flex:1;position:relative;display:grid;align-items:center;animation:anIn .35s var(--ease) both}
+@keyframes anIn{from{opacity:0;transform:translateY(6px)}}
+.anRead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:44px;align-items:center;position:relative}
+.anPaper{background:#f7fdfa;color:#20453b;border-radius:14px;padding:14px 16px;font:12.5px/1.9 Consolas,"Segoe UI",monospace;direction:ltr;text-align:left;box-shadow:0 16px 40px #0006;transform:rotate(-1.2deg)}
+.anPaper b{display:block;color:#0a5a45;font:700 13px "Segoe UI",sans-serif;letter-spacing:.5px;border-bottom:1px solid #d8ebe3;margin-bottom:6px;padding-bottom:6px}
+.anPaper span{display:block;border-radius:5px;padding:0 5px;margin-inline:-5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.anPaper span.q{background:#c9f5e3}.anPaper span.hot{background:#ffe3a8;box-shadow:0 0 0 2px #f2c56a}
+.anFields{display:grid;gap:10px}
+.anField{display:block;text-align:right;width:100%;background:#ffffff10;border:1px solid #ffffff2b;border-radius:13px;padding:9px 13px;color:#fff;line-height:1.5}
+.anField small{display:block;color:#a9e9d3;font-size:12.5px}.anField bdi{font-weight:700;font-size:15px}
+.anField[aria-pressed=true]{background:#f2c56a24;border-color:#f2c56a}
+.anField[aria-pressed=true] small{color:#ffe0a3}
+.anWires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.anBig{font-size:30px;font-weight:800;color:#fff;line-height:1.3}
+.anSolo{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:20px;align-items:center}
+.anSolo p{color:#cdeee2;margin:6px 0 14px}
+.anTiles{display:flex;flex-wrap:wrap;gap:10px}
+.anTile{background:#ffffff12;border:1px solid #ffffff26;border-radius:13px;padding:8px 14px}
+.anTile small{display:block;color:#a9e9d3;font-size:12px}.anTile b{color:#fff;font-size:16px}
+.anTile.warn{border-color:#f2c56a99;background:#f2c56a1c}.anTile.warn b{color:#ffe0a3}
+.anIcon{width:150px;height:150px;justify-self:center;border-radius:36px;background:#ffffff0d;border:1px solid #ffffff1f;display:grid;place-items:center;color:#7ff0cd}
+.anIcon .ic{width:76px;height:76px;stroke-width:1.3}
+.anRows{display:grid;gap:9px}
+.anRow{display:grid;grid-template-columns:92px minmax(0,1fr) 78px;gap:12px;align-items:center}
+.anRow strong{color:#fff;font-size:14px}.anRow b{color:#fff;text-align:left}
+.anRow div{height:12px;border-radius:7px;background:#ffffff18;overflow:hidden}
+.anRow i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#3fd3a8,#8ff3d8);transform-origin:right;animation:grow .7s var(--ease) both}
+.anRow.rev i{background:linear-gradient(90deg,#d99b3c,#f2c56a)}
+.anRow.out{opacity:.6}.anRow.out i{background:#ffffff40}
+.anTalk{display:flex;align-items:center;gap:10px;border-top:1px solid #ffffff1f;padding-top:10px;color:#dff7ee;font-size:14px}
+.anTalk .hb{width:54px}.anTalk b{color:#ffe0a3;margin-inline-end:4px}
+.anBar{display:flex;gap:5px}.anBar i{flex:1;height:4px;border-radius:3px;background:#ffffff1f}.anBar i.on{background:#7ff0cd}.anBar i.cur{background:#f2c56a}
+.anPlayer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.anPlayer .grow{margin-inline-start:auto}
+.anSteps{display:grid;gap:6px;margin:4px 0 10px}
+.anStep{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;text-align:right;width:100%;border:1px solid transparent;border-radius:13px;padding:8px 10px;justify-content:stretch;line-height:1.45}
+.anStep i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 13px "Segoe UI",sans-serif;background:#eef5f2;color:var(--muted);font-style:normal}
+.anStep i .ic{width:15px;height:15px}
+.anStep strong{display:block;font-size:14.5px}.anStep code{color:var(--muted)}
+.anStep.done i{background:var(--mint);color:var(--deep)}
+.anStep.cur{background:#eaf8f1;border-color:#79c9a9}.anStep.cur i{background:var(--deep);color:#fff}
+.anStep.err i{background:#ffebe5;color:#922f26}
+.anStep:hover{background:#f3faf6}
+.night .anStage{background:radial-gradient(ellipse at 18% 85%,#0f6a5a8c,transparent 60%),linear-gradient(135deg,#0d2a40,#091a2c)}
+.night .anStep i{background:#13263a}.night .anStep.done i{background:#123a3c;color:#8ff3d8}
+.night .anStep.cur{background:#0f2e30;border-color:#2f8f75}.night .anStep.cur i{background:#63e7c6;color:#04241d}
+.night .anStep:hover{background:#13263a}.night .anStep.err i{background:#3a1d22;color:#ff9d9d}
+.calm .anScene,.calm .anRow i{animation:none}
+@media(max-width:1010px){.an{grid-template-columns:1fr}.anSteps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.anRead{grid-template-columns:1fr;gap:12px}.anWires{display:none}.anSolo{grid-template-columns:1fr}.anIcon{display:none}.anStage{min-height:0;padding:16px}.anRow{grid-template-columns:78px minmax(0,1fr) 64px}.anSteps{grid-template-columns:1fr}.anPaper{transform:none}}
+
+/* ===== Night mode: same palette as the home page (navy + mint + gold) ===== */
+.mark .mk-tile,.mark .mk-edge{transition:fill .3s,stroke .3s}
+.night .mark .mk-tile{fill:url(#rcG3)}.night .mark .mk-edge{stroke:#f2c56a;stroke-opacity:.55}.night .brand .mark{filter:drop-shadow(0 6px 14px #f2c56a22)}
+.night .wm b{color:#eef8f4}.night .wm b em,.night .wm .ar{color:#7ff0cd}
+.night .hb .hb-night{display:inline}.night .hb .hb-band{fill:#17325a}.night .hb .hb-coat{fill:url(#hbNavy)}.night .hb .hb-pocket{fill:#f2c56a}
+.night .hb .hb-lens{stroke:#e2ad52;fill:#cfe9ff;fill-opacity:.45}.night .hb .hb-handle{stroke:#9c6f27}
+.night{--ink:#ecf5fd;--deep:#63e7c6;--green:#63e7c6;--muted:#a9bfd2;--line:#22374d;--paper:#07131f;--mint:#123a3c;--amber:#ffd28a;color-scheme:dark}
+.night h1{color:#ecf5fd}
+.night header{background:#0b1826;border-color:var(--line)}
+.night .panel,.night dialog{background:#0e1d2e;border-color:var(--line);box-shadow:0 6px 22px #0000003d}
+.night dialog{color:var(--ink)}.night dialog::backdrop{background:#02080ecc}
+.night :is(.primary,.outline,.icon,.mini,.btn){background:#102236;border-color:#2a4560;color:var(--ink)}
+.night button:is(.icon,.outline,.mini):hover:enabled,.night .btn:hover{background:#163049;border-color:#3f6c8c}
+.night :is(.primary,.btn.primary){background:#63e7c6;border-color:#63e7c6;color:#04241d;box-shadow:0 6px 18px #63e7c62b}
+.night :is(.primary,.btn.primary):hover:enabled{background:#8ff3d8;border-color:#8ff3d8}
+.night .tag{background:#123a3c;color:#8ff3d8}.night .tag.dim{background:#1a2a3b;color:#a9bfd2}
+.night :is(.tag.amber,.yellow){background:#34291b;color:#ffd28a}.night :is(.red,.tag.red){background:#3a1d22;color:#ff9d9d}
+.night .notice:not(.red,.yellow){background:#0f2e30;color:#bff5e4}
+.night .kv{border-color:#1b2d40}
+.night .step i{background:#13263a;border-color:#2a4560}.night .step.past i{background:#123a3c;border-color:#123a3c;color:#8ff3d8}
+.night .current i{background:#63e7c6;border-color:#63e7c6;color:#04241d;box-shadow:0 0 0 4px #123a3c}
+.night .connector{background:#22374d}.night .past+.connector{background:#2f8f75}
+.night .bubble,.night .bubble:after{background:#0e1d2e;border-color:#2a4560}.night .bubble b{color:#8ff3d8}
+.night .fieldError{background:#3a1d22;border-color:#6b2f36;color:#ffb4b4}
+.night .why summary{color:#8ff3d8}.night .why li.limit{color:#ffd28a}
+.night .sampleInfo{background:#0b1826;border-color:#22374d;color:#c4d6e4}.night .sampleInfo b{color:#8ff3d8}
+.night :is(textarea,select,input:not([type=checkbox],[type=radio])){background:#0a1724;border-color:#2a4560;color:var(--ink)}
+.night :is(textarea,input,select):focus{background:#0e1d2e}.night textarea::placeholder{color:#7d93a8}
+.night .samples button[aria-pressed=true]{background:#123a3c;border-color:#2f8f75;color:#8ff3d8}
+.night :is(.hero,.studio){background:radial-gradient(ellipse at 16% 89%,#0f6a5a8c,transparent 62%),linear-gradient(132deg,#0d2a40,#091a2c)}
+.night .event:before{border-color:#2a4560}.night :is(.event>i,.tile){background:#13263a;color:#63e7c6}.night .event:last-child>i{background:#63e7c6;color:#04241d}
+.night :is(.line,.route,.task){background:#102236;border-color:#22374d}
+.night .line.selected{background:#0f2e30;border-color:#2f8f75}.night .line.review:not(.selected){background:#2a2217;border-color:#6a5330}
+.night .decision{background:linear-gradient(98deg,#14273b,#1d2530);border-color:#8a6a35;box-shadow:0 0 0 4px #ffd28a12}.night .decision p{color:#a9bfd2}
+.night .cover{border-color:#22374d}.night .bar{background:#1a2d42}.night .bar i{background:#2f8f75}.night .bar b{background:#63e7c6}
+.night .diagram{background:radial-gradient(at 20% 80%,#0f5560,#0a1a2e)}
+.night .auditProof{background:#0b1826;border-color:var(--line)}
+.night .caseEntry{border-color:var(--line)}
+.night input[type=checkbox]{accent-color:#63e7c6}
+
+.home .hero:after{content:"";position:absolute;inset:20% -10% -12%;z-index:-1;background:radial-gradient(ellipse at 48% 62%,#20d5a344,transparent 60%);pointer-events:none}
+.home .hero .packageArt{filter:drop-shadow(0 13px 11px #001f1c40)}
+.home .hero p{max-width:32em;text-wrap:pretty}
+.home .hero .readout{animation-delay:.35s}
+.home .hero .laser{animation-duration:.84s;animation-delay:.15s}
+@media(min-width:801px){
+.home .hero .art{height:clamp(310px,27vw,414px);margin:auto;flex:1;position:relative;min-height:285px}
+.hero .art .packageArt{position:absolute;inset:0;height:100%;width:100%}
+.home .hero{padding-bottom:18px}
+}
+.composer .samples{gap:8px}
+.composer .samples button{min-height:42px;position:relative;border-radius:12px;transition:background-color .22s,color .22s,border-color .22s,box-shadow .24s,transform .2s var(--ease)}
+.composer .samples button[aria-pressed=true]{box-shadow:inset 0 -3px #19ad87,0 3px 9px #00664712}
+.composer .samples button[aria-pressed=true]:after{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.composer .samples button:active{transform:scale(.975);transition-duration:.085s}
+.composer #raw{min-height:158px;font-size:16px;scrollbar-width:thin;scrollbar-color:#78b8a4 transparent}
+.composer #sampleInfo{min-height:calc(3lh + 18px);border-inline-start:3px solid #22ac88;text-wrap:pretty}
+.composer #rawEmpty{min-height:1lh}
+.composer{gap:12px}
+.composer #start{min-height:49px}
+@media(max-width:800px){.home .hero .art{max-width:45%}.composer .samples button{min-height:44px}}
+@media(max-width:540px){.home .hero{display:grid;grid-template-columns:1fr 43%;padding:16px;gap:4px}.home .hero .art{max-width:100%;height:auto}.home .hero .packageArt{height:auto}.home .hero p{font-size:13px}.home .hero h1{font-size:clamp(18px,5.25vw,25px)}.composer #sampleInfo{min-height:calc(4lh + 18px)}.composer #rawEmpty{min-height:1lh}}
+
+.home .hero{box-shadow:inset 0 0 0 1px #9fffe522,0 10px 24px #0045330d}
+.home .hero h1:before{content:"";display:block;width:52px;height:4px;border-radius:6px;background:linear-gradient(90deg,#ffd28a 24%,transparent 24% 32%,#78ebc5 32%);margin-bottom:12px}
+.composer{box-shadow:0 8px 26px #043d2808}
+.composer #raw:focus{box-shadow:0 0 0 4px #13aa811a}
+.composer #start{background:linear-gradient(112deg,#00795d,#004535);color:white;box-shadow:0 5px 12px #00453518}
+.night .composer #start{background:linear-gradient(112deg,#8df4cb,#46d6c4);color:#042e2c}
+.composer #start:disabled{opacity:.54}
+.composer #start:hover:enabled{filter:brightness(1.08)}
+.home .coach{display:flex;align-items:center;gap:10px;margin-top:10px;background:linear-gradient(110deg,#f7fbfa,#e5f8ee);border:1px solid var(--line);border-radius:17px;padding:6px 9px}
+.night .coach{background:linear-gradient(110deg,#0b1826,#103536)}
+#coachArt{flex:none;position:relative;isolation:isolate}
+#coachArt:before{content:"";position:absolute;inset:6%;background:radial-gradient(circle,#fff,#a6f4d2 65%,transparent 67%);opacity:.72;z-index:-1}
+.coach .hb{width:82px;filter:drop-shadow(0 4px 3px #0045351a);animation:rcHello .46s var(--ease)}
+@keyframes rcHello{from{transform:translateY(4px) rotate(-6deg)}}
+.coach .bubble,.night .coach .bubble{flex:1;box-shadow:none;background:none;border:0;padding:0 0 0 26px}
+.coach .bubble:after{display:none}
+.coach .bubble button.guide{position:absolute;top:0;left:0;justify-content:center}.coach #sampleInfo{font-size:13.5px;line-height:1.65;min-height:3.3em}
+.coach #sampleInfo b{font-size:inherit;line-height:inherit;font-weight:700;color:inherit}
+.hide-guide .coach .bubble{padding:0}
+.composer #rawEmpty{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.history .head{margin:22px 0 12px}
+#recent{padding:0;overflow:hidden}
+#recent .caseEntry{display:grid;grid-template-columns:44px 1fr auto auto;gap:16px;padding:16px 22px;border-top:0;border-bottom:1px solid var(--line);transition:background .2s}
+#recent .caseEntry:last-child{border-bottom:0}
+#recent .caseEntry:hover{background:#22bc9210}
+#recent .caseEntry:focus-visible{outline-offset:-4px}
+.caseMark{width:44px;height:44px;display:grid;place-items:center;background:#24bc9319;border-radius:14px;color:var(--green)}
+.night .caseMark{color:#81f4d2}
+.caseMark svg{width:22px;height:22px}
+.caseName{min-width:0;overflow-wrap:anywhere}
+.caseName small{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.caseName strong{font-size:16px}
+.caseNext{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.caseNext svg{width:16px}
+#recent summary{padding:12px 22px}
+#recent .between,.caseBlank{padding:22px}
+.caseBlank{display:flex;gap:14px;align-items:center}
+.caseBlank small{display:block}
+.caseBlank .caseMark{flex:none}
+#recent .pending{background:#fff1d6;color:#754000}
+.night #recent .pending{background:#45331f;color:#ffda93}
+@media(max-width:740px){
+#recent .caseEntry{grid-template-columns:1fr auto;padding:14px;gap:8px}
+.caseName{grid-column:1/-1}.caseEntry .caseMark{display:none}
+.caseEntry .tag{justify-self:start}.coach .hb{width:65px}
+.coach #sampleInfo{min-height:4.95em}
+}
+@media(max-width:460px){.home .coach{gap:5px;padding:8px 5px}.coach .hb{width:59px}.coach .bubble{padding:0}.coach #sampleInfo{min-height:6.6em;font-size:13px}.coach .bubble button{top:-6px}.home .hero h1:before{display:none}}
+
+@media(min-width:741px) and (max-width:1250px){.coach #sampleInfo{min-height:calc(4.95em + 9px)}}
+@media(max-width:365px){.coach #sampleInfo{min-height:8.25em}}
+.home .coach{gap:14px;padding:11px 14px;align-items:center;container-type:inline-size}
+.home .coach .bubble{padding:0;min-width:0}
+.coach .bubble>b.guide{line-height:1.6;margin-bottom:4px}
+.coach .bubble button.guide{top:-5px;left:-6px}
+.home .coach #sampleInfo{font-size:14px;line-height:1.75;min-height:calc(3lh + 32px);border:0;padding:0}
+.coachTitle{display:flex;gap:5px;align-items:center;font-weight:750;font-size:14px;line-height:1.6;margin-bottom:4px}
+.coachTitle svg{width:17px;height:17px;flex:none}
+
+.home :is([data-tone=warn],.coach:has(.warn)){--signal:#d76a05;--label:#873900;--haze:#fff0d2;--glow:#ffb44d;--ink:#ffda93;--shade:#462e17}
+.home :is([data-tone=danger],.coach:has(.danger)){--signal:#d42c48;--label:#a01430;--haze:#ffe7ec;--glow:#ff627e;--ink:#ffb5c0;--shade:#491e32}
+.home :is([data-tone=absent],.coach:has(.absent)){--signal:#7843dc;--label:#5420ab;--haze:#f0e8ff;--glow:#b084ff;--ink:#dfcaff;--shade:#352455}
+.home :is(.samples button[data-tone],.coach){--edge:var(--signal,#009970);--title:var(--label,#00644c);--wash:var(--haze,#def9ed);--paper:white}
+.night .home :is(.samples button[data-tone],.coach){--edge:var(--glow,#43dfbc);--title:var(--ink,#80f7db);--wash:var(--shade,#0a423e);--paper:#0d1c2b}
+.home .samples button[data-tone]:not([data-tone=normal]){border-color:color-mix(in srgb,var(--edge) 48%,var(--line));color:var(--title)}
+.home .composer .samples button[data-tone]:is(:hover,[aria-pressed=true]){border-color:var(--edge);background:var(--wash);color:var(--title)}
+.home .composer .samples button[data-tone][aria-pressed=true]{box-shadow:inset 0 -3px var(--edge),0 3px 10px color-mix(in srgb,var(--edge) 15%,transparent)}
+.home .samples button:focus-visible{outline-color:var(--title);outline-offset:1px}
+.home .coach:has(.coachTitle:is(.absent,.warn,.danger)){background:linear-gradient(110deg,var(--paper),var(--wash));border-color:var(--edge);box-shadow:inset -4px 0 var(--edge)}
+.home .coach .bubble>b.guide,.home .coach .coachTitle,.home .coach .coachText bdi{color:var(--title)}
+.home .coach .coachTitle svg{color:var(--title);width:19px;height:19px}
+.home .coach:has(.absent) #coachArt:before{background:radial-gradient(circle,#fff,#c2a1ff 65%,transparent 67%)}
+.coachText{display:block;font-weight:450;text-wrap:pretty}
+.coachText bdi{font-weight:700;white-space:nowrap}
+@container (max-width:405px){.home .coach #sampleInfo{min-height:calc(4lh + 32px)}.coach .hb{width:60px}}
+@container (max-width:345px){
+.home .coach .bubble{position:relative}
+.home .coach #sampleInfo{font-size:13.5px;min-height:calc(5lh + 34px)}
+.coach .coachTitle{font-size:13px;min-height:26px}
+}
+@media(max-width:460px){
+.home .coach{display:block;position:relative;padding:11px 12px}
+.home #coachArt{position:absolute;right:6px;top:6px}
+.home .coach .bubble>b.guide,.home .coach .coachTitle{padding-right:60px}
+.home .coach .hb{width:54px}
+.home .coach .coachTitle{margin-bottom:10px}
+.home.hide-guide .coach .coachTitle,.hide-guide .home .coach .coachTitle{padding-right:0}
+}
+.reviewGate{--shine:#66f5c9;--base:#005a4d;--accent:#00634e;--soft:#e5f8f1}
+.reviewGate.empty{--shine:#d3b8ff;--base:#49338a;--accent:#6538b7;--soft:#f2ebff}
+.reviewGate:is(.review,.invalid){--shine:#ffd185;--base:#775025;--accent:#904909;--soft:#fff1db}
+.night .reviewGate{--accent:var(--shine);--soft:color-mix(in srgb,var(--base) 45%,#0c1c2c)}
+.reviewGate>.panel{container-type:inline-size}
+.gateScene{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-radius:17px;overflow:hidden;background:radial-gradient(ellipse at 15% 83%,var(--base),transparent 66%),linear-gradient(120deg,#102135,#092535);color:white}
+.gateScene:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(#ffffff38 1px,transparent 1px) 0 0/18px 18px;mask-image:linear-gradient(90deg,#000,transparent 80%)}
+.shelf{order:2;flex:none;width:32%;filter:drop-shadow(0 7px 9px #00142155)}
+.gateCopy{min-width:0}
+.gateCopy h3{font-size:clamp(19px,3.9cqw,27px);line-height:1.55;margin:4px 0;color:white}
+.gateCopy p{color:#e0eef7;font-size:14px;line-height:1.75;margin:0;text-wrap:pretty}
+.gateKicker,.gateLot{display:flex;gap:7px;align-items:center;color:var(--shine);font-size:13px;font-weight:700}
+.gateLot{margin-top:10px;border-radius:9px;width:fit-content;max-width:100%;background:#00132355;padding:4px 10px;overflow-wrap:anywhere}
+.gateLot bdi{font:700 15px ui-monospace,monospace}
+.gateKicker .ic,.gateLot .ic{width:18px}
+.reviewGate.empty .gateScene{min-height:232px}
+.reviewGate.empty .shelf{width:47%}
+.gateHint{display:flex;align-items:flex-start;gap:10px;font-size:14px;margin-top:14px;line-height:1.85;padding:13px 15px;background:var(--soft);border-radius:14px}
+.gateHint .ic{color:var(--accent);flex:none;margin-top:3px}
+.reviewGate .head>h2>.ic,.gateSite>.ic{background:var(--soft);color:var(--accent);width:36px;height:36px;padding:7px;border-radius:11px}
+.reviewGate>.panel>.head>.tag{color:var(--accent);background:var(--soft);font-size:14px}
+.reviewGate .side .panel>.kv>span{display:inline-flex;gap:8px;align-items:center}
+.reviewGate .kv .ic{width:17px;height:17px;color:var(--accent);flex:none}
+.reviewGate .side .panel>.kv:nth-child(3) b{color:var(--accent);font-size:16px;letter-spacing:.4px}
+.reviewGate.empty .decision{border-color:var(--accent);background:var(--soft);box-shadow:none}
+.reviewGate.empty .decision .primary{background:#6739be;color:white}
+.night .reviewGate.empty .decision .primary{background:#d2baff;color:#261646}
+.reviewGate .decision{padding:20px;gap:14px}
+.reviewGate .decision .primary{min-height:46px}
+.reviewGate .decision p{line-height:1.8}
+.reviewGate .line{position:relative;padding:12px 14px;margin:12px 0 0}
+.reviewGate .line.selected{background:linear-gradient(105deg,transparent,#10bb8e12);box-shadow:inset -4px 0 #16b992}
+.reviewGate .line.review:not(.selected){box-shadow:inset -4px 0 #eda441}
+.locationArt{width:74px;position:absolute;right:12px;top:16px;filter:drop-shadow(0 4px 5px #00262618)}
+.reviewGate .line:has(.locationArt){padding-inline-start:96px}
+.hide-art .reviewGate .line:has(.locationArt){padding-inline-start:14px}
+.reviewGate .line .sub{line-height:1.75;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+.reviewGate .line summary{font-size:13px}
+.reviewGate .line .amt{font-size:19px}
+.reviewGate .line input[type=checkbox]{width:21px;height:21px}
+.reviewGate .line .tag .ic{width:15px;height:15px}
+.reviewGate #excluded{margin-top:14px}
+.reviewGate .line details[open] p{padding:4px 8px}
+.revealGate .sweep{animation:shelfRay 1s ease-out both}
+.revealGate .lensMove{animation:lensFind 1.25s cubic-bezier(.3,0,.2,1) both}
+.revealGate .verdict{animation:gateMark .33s 1s ease-out backwards}
+@keyframes gateMark{from{opacity:0;transform:scale(.68)}}
+@keyframes shelfRay{0%{opacity:0}25%,78%{opacity:1}100%{transform:translateY(114px);opacity:0}}
+@keyframes lensFind{0%{transform:translate(-130px,-38px)}54%{transform:translate(-72px,19px)}100%{transform:translate(0,0)}}
+@container(max-width:540px){
+.gateScene{padding:14px;gap:6px}
+.reviewGate.empty .gateScene{flex-direction:column-reverse;align-items:stretch}
+.reviewGate.empty .shelf{width:min(74%,230px);margin:auto}
+.reviewGate .line:has(.locationArt){padding:12px}
+.locationArt{width:43px;top:9px;right:9px}
+.reviewGate .line:has(.locationArt)>.between{padding-inline-start:44px;min-height:39px;gap:6px}
+.hide-art .reviewGate .line:has(.locationArt)>.between{padding-inline-start:0}
+.reviewGate .line .row{gap:6px}
+.reviewGate .line .amt{font-size:16px}
+}
+@container(max-width:355px){
+.gateScene:not(.empty .gateScene){flex-direction:column-reverse;align-items:stretch}
+.shelf{width:125px;margin:auto}
+.reviewGate .line .tag{font-size:12px}
+.reviewGate .line .sub{font-size:13px}
+}
+.splitBox:empty{display:none}
+.reviewGate .splitBox{padding:15px 19px}
+.splitHeading,.splitSite{display:flex;align-items:center;gap:10px}
+.splitHeading{font-size:16px;font-weight:700;margin-bottom:10px}
+.splitHeading .ic{color:var(--accent)}
+.splitSite{font-size:14px;line-height:2.1}
+.splitSite>span:first-child{width:24%;overflow-wrap:anywhere}
+.splitSite strong{min-width:65px;text-align:end}
+.splitTrack{height:9px;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:9px;flex:1;overflow:hidden}
+.splitTrack i{display:block;height:100%;border-radius:inherit}
+@media(max-width:800px){.reviewGate .splitBox{padding:12px}.splitHeading{font-size:15px}}
+.planPage{--gain:#007458;--neutral:#64899a;--loss:#aa5204;--tint:#edf9f4;--gold:#fff3d9;--track:#deebe9}
+.night .planPage{--gain:#76ebce;--neutral:#90b6ce;--loss:#ffcb75;--tint:#103235;--gold:#33291d;--track:#233b50}
+.planPage .panel{container-type:inline-size}
+.planPage .head h2>.ic{background:var(--tint);padding:7px;color:var(--gain);width:34px;height:34px;border-radius:11px}
+.tripOverview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--tint);border-radius:14px;margin-bottom:12px;padding:12px 0}
+.tripOverview>div{display:grid;grid-template-columns:auto 1fr;gap:3px 11px;align-items:center;padding:0 16px;min-width:0}
+.tripOverview>div+div{border-inline-start:1px solid var(--line)}
+.tripOverview svg{grid-row:1/3;color:var(--gain);width:23px;height:23px}
+.tripOverview span{font-size:13px;color:var(--muted)}
+.tripOverview strong{font-size:19px;line-height:1.5;overflow-wrap:anywhere}
+.tripOverview strong bdi{max-width:100%}
+.planPage .diagram{background:radial-gradient(ellipse at 70% 52%,#155f58,transparent 67%),linear-gradient(125deg,#042e35,#062731);border:1px solid #60c5ae38}
+.night .planPage .diagram{background:radial-gradient(ellipse at 70% 50%,#10464d,transparent 65%),linear-gradient(130deg,#102d3d,#091b30)}
+.planPage .diagram:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#a5f5e72c 1px,transparent 1px) 0 0/22px 22px;mask-image:linear-gradient(90deg,#000,transparent 40%,#000)}
+.planPage .diagram .path{animation:none;stroke-dasharray:7 6}
+.planPage .diagram .tripPath{transition:opacity .24s}
+.planPage.tracing .diagram .tripPath:not(.litRoute){opacity:.46}
+.planPage .litRoute .path{stroke-width:5;filter:drop-shadow(0 0 5px #92ffef)}
+.planPage .drawOnce .path{animation:traceProposal 1.35s ease-out both}
+@keyframes traceProposal{from{stroke-dashoffset:65;opacity:.18}to{stroke-dashoffset:0;opacity:1}}
+.mapCaption{display:flex;align-items:center;justify-content:center;gap:9px;color:#ddfff5;font-size:13px;padding:6px 8px 11px}
+.mapCaption:before{content:'';width:30px;border-top:2px dashed #87ebc8}
+.planPage .route{padding:14px;border-radius:16px;transition:background .2s,border-color .2s}
+.planPage .route.chosenTrip,.planPage .cover.litSite{background:var(--tint);border-color:var(--gain)}
+.planPage .route.modified{border-inline-start:4px solid #eda73b}
+.planPage .route .amt{font-size:21px}
+.planPage .route small{line-height:1.85}
+.planPage .route .between+.between{margin-top:9px}
+.planPage .route [data-act=reject]{color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,transparent)}
+.planPage .route [data-act=reject]:hover{background:var(--gold)}
+.planPage .traceTrip{font-size:16px;padding:5px 7px;background:none;color:inherit;border:0;gap:9px;border-radius:10px}
+.planPage .traceTrip .ic{color:var(--gain)}
+.planPage .traceTrip:hover,.planPage .traceTrip[aria-pressed=true]{background:var(--tint);color:var(--gain);box-shadow:inset 0 0 0 1px var(--gain)}
+.planPage .traceTrip .ic:nth-of-type(2){width:26px}
+.planPage .route summary{font-size:14px}
+.planPage .diffBox,.planPage .gapLabel,#rejectForm #capEffect{background:var(--gold,#fff3df);color:var(--loss,#884202);padding:10px 14px;border-radius:12px;font-size:14px}
+.diffBox{margin-bottom:10px;line-height:1.9}
+.planPage .gapLabel{margin:7px 0;padding:5px 10px}
+.planPage .dayKey,.planPage .dayLine,.planPage .reserve{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:13px}
+.dayKey{color:var(--muted)}
+.dayKey span:last-child{color:var(--loss);font-weight:700}
+.dayKey span:last-child:before{content:"";border-right:2px dashed currentColor;margin-left:6px}
+.planPage .dayLine{display:grid;grid-template-columns:54px minmax(40px,1fr) 72px;line-height:1.8;margin-block:5px}
+.dayLine b{text-align:end;font-size:14px}
+.dayLine span{color:var(--muted)}
+.dayTrack{height:9px;position:relative;background:var(--track);border-radius:8px}
+.dayTrack i{display:block;height:100%;background:var(--neutral);border-radius:8px}
+.dayTrack em{position:absolute;top:-3px;height:15px;border-right:2px dashed var(--loss);filter:drop-shadow(1px 0 1px #0004)}
+.dayLine.low b{color:var(--loss)}
+.dayLine.low i{background:#df9032}
+.dayLine.future b{color:var(--gain)}
+.dayLine.future i{background:#11b48a}
+.planPage .cover{padding:12px 8px 6px;margin-top:8px;transition:background .2s}
+.planPage .cover strong>.ic{color:var(--gain);margin-left:5px}
+.planPage .reserve{margin:8px 0;font-size:14px;justify-content:flex-start;flex-wrap:wrap}
+.planPage .decision{border-color:var(--gain);background:var(--tint);box-shadow:none}
+.planPage .decision.hasGap{background:var(--gold);border-color:var(--loss)}
+.planPage .decision .primary{min-height:48px}
+.planPage .emptyTrip{padding:30px 20px;text-align:center;background:var(--tint);border-radius:14px}
+.emptyTrip>.ic{width:44px;height:44px;color:var(--gain);margin-bottom:8px}
+#rejectForm{gap:12px}
+#rejectForm .why{padding:11px 14px;background:#1aab8911;border-radius:12px;margin-top:0}
+#rejectForm .why li{font-size:14px;margin-bottom:7px}
+.night #rejectForm #capEffect{color:#ffda98;background:#372b20;border-color:#846130}
+#rejectForm #capEffect{font-size:14px;margin:0}
+#rejectForm .row:last-child{position:sticky;bottom:0;padding:9px 0;background:white}
+.night #rejectForm .row:last-child{background:#0e1d2e}
+@container(max-width:535px){
+.tripOverview>div{display:flex;flex-direction:column;gap:1px;padding:0 3px;text-align:center}
+.tripOverview span{font-size:12px}.tripOverview strong{font-size:15px}.tripOverview svg{width:18px;height:18px}
+.planPage .route{padding:11px}.planPage .traceTrip{gap:5px;font-size:14px;padding:4px 0}.planPage .route .amt{font-size:16px}
+.planPage .dayLine{grid-template-columns:46px minmax(25px,1fr) 62px;gap:6px}
+.planPage .cover{padding-inline:1px}.planPage .dayKey{flex-wrap:wrap}
+.planPage .route .between>.row{flex-wrap:wrap}
+}
+@container(max-width:355px){.planPage .traceTrip .ic:first-child,.planPage .traceTrip .ic:last-child{display:none}.planPage .traceTrip{font-size:13px}.planPage .mapCaption{font-size:11px}}
+.planPage:has(.drawOnce) .dayLine.future i{transform-origin:right;animation:grow .58s var(--ease) both}
+.planPage .mapCaption bdi{color:#91ffda}
+.planPage .mapCaption{flex-wrap:wrap}
+.planPage .cover:has(.gapLabel){border-color:var(--loss)}
+.planPage .dayLine .dayTrack em{border-color:var(--ink)}
+.planPage .dayKey span:last-child:before{border-color:var(--ink)}
+.planPage .traceTrip{min-height:38px}
+.planPage .route [data-act=reject]{min-height:38px}
+#rejectForm .row:last-child{position:static;padding-bottom:0}
+@media(max-width:800px){.planPage .route [data-act=reject],.planPage .traceTrip{min-height:44px}.planPage .diagram svg{min-height:0}}
+.tripBoard{border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 68% 57%,#116153,transparent 65%),linear-gradient(128deg,#073943,#032a30);color:#f3fffb}
+.night .tripBoard{background:radial-gradient(ellipse at 65% 60%,#124f54,transparent 69%),linear-gradient(115deg,#0a2d3d,#081931);border:1px solid #215164}
+.planPage .tripBoard .diagram{background:none;border:none;border-radius:0}
+.tripBoard .tripOverview{margin:0;border-radius:0;background:#02192755;border-bottom:1px solid #98ffe02b}
+.tripBoard .tripOverview>div+div{border-color:#98ffe037}
+.tripBoard .tripOverview svg{color:#75efd0}
+.tripBoard .tripOverview span{color:#c4ece2}
+.tripBoard .tripOverview strong{font-size:21px;color:white}
+.tripBoard .tripOverview>div:first-child strong{color:#80ffdb}
+.planPage .diffBox,.riskBrief{margin:10px 0 0}
+.planPage .diffBox{padding:8px 14px}
+.riskBrief{display:flex;align-items:flex-start;gap:10px;font-size:14px;border:1px solid #f3b14b;border-radius:12px;padding:10px 14px;color:#7e3600;background:#fff7e8;line-height:1.8}
+.night .riskBrief{color:#ffda9d;background:#342719;border-color:#a56d26}
+.riskBrief p{margin:0}.riskBrief svg{flex:none;margin-top:3px}
+.riskBrief p strong{margin-inline-end:7px}
+.planPage .tripPath .path,.planPage:has(.drawOnce) .dayLine.future i{animation:none}
+.planPage .maskInk{animation:revealPath .85s var(--wait) ease-out both;stroke-dasharray:1 1}
+@keyframes revealPath{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.planPage .pulseTrail{opacity:0;stroke-dasharray:9 110;filter:drop-shadow(0 0 4px #fff);animation:planPulse 1.15s var(--wait) ease-out both}
+@keyframes planPulse{0%{stroke-dashoffset:10;opacity:0}25%,75%{opacity:1}100%{stroke-dashoffset:-101;opacity:0}}
+.planPage:has(.drawOnce) .dayPanel .dayTrack i.barShift{animation:forecast .72s .12s var(--ease) backwards}
+@keyframes forecast{from{width:var(--from)}}
+.planPage .traceTrip{min-height:44px;border:1px solid var(--line);padding:6px 10px;gap:7px}
+.planPage .traceTrip:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg);margin:0 3px 4px}
+.planPage .traceTrip[aria-pressed=true]:after{transform:rotate(135deg);margin:4px 3px 0}
+.planPage .route [data-act=reject]{min-height:44px}
+.tripRead:not(:empty){padding:8px 0;color:var(--gain);font-size:14px;font-weight:650}
+.planPage .tripBoard .mapCaption{padding:8px;min-height:38px;background:#00151e59}
+.planPage .dayKey{justify-content:flex-start;gap:18px}
+.planPage .dayKey span:first-child:before{content:'';border-inline-start:2px dashed var(--ink);margin-inline-end:6px}
+.planPage .dayKey span:last-child{color:var(--gain)}
+.planPage .dayKey span:last-child:before,.planPage .dayTrack em.targetTick{border-right:3px solid var(--gain)}
+.planPage .dayTrack em.targetTick{height:17px;top:-4px}
+.planPage .dayLine{grid-template-columns:72px minmax(20px,1fr) 69px}
+.dayLine.partial i{background:#d69a32}
+.planPage .balance{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--gain);font-size:13px;font-weight:650}
+.balance b{background:var(--tint);padding:2px 9px;border-radius:7px;white-space:nowrap}
+.planPage .balance.near,.planPage .balance.low{color:var(--loss)}
+.planPage .balance.low b,.planPage .balance.near b{background:var(--gold)}
+.planPage .cover small{font-size:13px}
+.planPage .cover{border-radius:10px}
+.planPage .gapLabel{padding:3px 7px}
+.title:has(+.planPage) .guide .hb{width:85px}
+.title:has(+.planPage) .bubble{font-size:14px}
+.decBrief{background:#e4f7ef;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.night .decBrief{background:#103235}
+.decLots{display:flex;justify-content:space-between;gap:8px;margin-top:9px;flex-wrap:wrap}
+.decLots span{display:flex;gap:6px;align-items:center}
+.decLots b{background:#fff;color:#00674f;border-radius:7px;padding:3px 8px}
+.decLots span:first-child b{color:#963b11;background:#fff0dd}
+.finalCheck>.row:last-child button{min-height:46px;flex-grow:1}
+.finalCheck .riskBrief{margin-top:0}
+.planPage .decision .primary{flex-grow:1}
+@container(max-width:540px){
+.tripBoard .tripOverview strong{font-size:16px}
+.tripBoard .nodeName,.tripBoard .mapQty{font-size:23px}
+.tripBoard .wasQty{font-size:19px}
+.planPage .dayLine{grid-template-columns:66px minmax(18px,1fr) 60px;gap:5px}
+.planPage .dayLine b{font-size:13px}
+.planPage .traceTrip{padding:4px 7px;gap:5px}
+.planPage .balance{font-size:12px}
+}
+@container(max-width:355px){
+.tripBoard .nodeName,.tripBoard .mapQty{font-size:25px}
+.planPage .traceTrip .ic:first-child{display:inline-block;width:16px}
+.planPage .traceTrip .ic:nth-of-type(2){width:16px}
+.tripBoard .tripOverview span{font-size:11px}
+.tripBoard .tripOverview strong{font-size:14px}
+.planPage .route .between>.row{gap:6px}
+.planPage .dayKey{gap:8px;font-size:12px}
+}
+.receiptTop{display:grid;grid-template-columns:auto 1.5fr 1fr 1fr;align-items:center;gap:18px;border-radius:20px;padding:19px 26px;margin-bottom:18px;background:radial-gradient(ellipse at 90% 100%,#007461,transparent 80%),#072538;color:white}
+.receiptTop strong,.receiptTop small{display:block;color:#d4f7ef}.receiptTop strong{font-size:20px;color:white}.receiptTop>div:nth-child(n+3){padding-inline-start:24px;border-inline-start:1px solid #ffffff38}
+.ring{width:80px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#78ffcd var(--ratio),#ffffff32 0)}
+.ring bdi{width:85%;height:85%;display:grid;place-items:center;background:#083c40;border-radius:50%;font-size:19px;font-weight:800}
+.dropCard{padding:15px 18px;margin-top:14px;border:1px solid var(--line);border-inline-start:4px solid #eba334;border-radius:17px;background:#e9a12306}
+.dropCard.landed{border-inline-start-color:#10ba88;background:#10ba8810}
+.dropCard .locationArt{position:static;width:72px}
+.dropCard h3{font-size:19px;margin:0 0 4px}
+.dropCard .amt{font-size:22px}
+.packing{margin-block:12px;background:#7b999513;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.85}
+.packing b{color:var(--deep);font-size:16px}
+.dropFoot .btn{min-height:44px}
+.receiptMap{container-type:inline-size}.receiptMap .diagram{border-radius:19px 19px 0 0}.receiptMap .diagram svg{max-height:300px!important}
+.receiptMap .path{animation:none}.receiptMap .verified .path{stroke-dasharray:none}
+.keys{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:#eefbfa;background:#072537;font-size:13px;padding:10px;border-radius:0 0 18px 18px}
+.keys span:before{content:'';display:inline-block;width:26px;border-top:3px dashed #ffcf72;margin-left:6px;vertical-align:middle}
+.keys span+span:before{border-top:3px solid #88f2c3}
+.hide-art .receiptMap{display:none}
+.receiveGrid .kv span .ic{margin-left:6px}
+@container(max-width:395px){.receiptMap text{font-size:23px}}
+@media(max-width:800px){.receiptTop{grid-template-columns:auto 1fr;padding:16px;gap:12px}.receiptTop>div:nth-child(n+3){padding:0;border:0}.receiptTop strong{font-size:16px}.receiptTop>div:nth-child(3){min-width:114px}.ring{width:68px}.dropCard{padding:12px}.dropCard .locationArt{width:49px}.dropFoot .btn{width:100%}.dropCard .amt{font-size:17px}.packing{font-size:13px}.receiveGrid .stack:nth-child(2){display:contents}.receiveGrid .receiptMap{order:-1}}
+.dropCard.justIn{animation:receiptFlash .85s ease-out}@keyframes receiptFlash{from{box-shadow:inset 0 0 0 2px #35d6a0;background:#12b78b33}to{box-shadow:inset 0 0 0 0 transparent}}
+.receiptMap .illuminate .path{animation:litCheck 1.1s ease-out}
+@keyframes litCheck{from{stroke-width:7;filter:drop-shadow(0 0 8px #7fffdc)}to{stroke-width:3;filter:none}}
+.newStamp{animation:ringWin .6s ease-out}
+@keyframes ringWin{45%{box-shadow:0 0 0 10px #6affcf38}}
+.dropCard .batchCode{display:inline-block;background:#0ba77d19;padding:1px 8px;border-radius:7px}
+.receiptTop{position:relative;overflow:hidden}
+.receiptTop:after{content:"";position:absolute;inset:0;background:radial-gradient(#9cf8df40 1px,transparent 1px) 0 0/16px 16px;mask-image:linear-gradient(90deg,black,transparent 35%);pointer-events:none}
+.receiveGrid .dropCard .packing{border:1px dashed var(--line)}
+.receiveGrid .dropCard .packing .between+.between{border-top:1px dashed var(--line);margin-top:5px;padding-top:5px}
+.endCard{grid-template-columns:auto 1.4fr 1fr 1fr auto}
+.endCard .seal{display:grid;place-items:center;width:62px;height:62px;border:1px solid #b4ffe3;background:#83f4cf;color:#054235;border-radius:50%;box-shadow:0 0 0 6px #9dffe525}
+.seal svg{width:34px;height:34px;stroke-width:3}
+.endCard .mini,.night .endCard .mini{background:#f2fff9;color:#064338;border:0;min-height:44px}
+@media(max-width:1050px){.endCard{grid-template-columns:auto 1fr 1fr 1fr}.endCard button{grid-column:1/-1}}
+@media(max-width:800px){.endCard{grid-template-columns:auto 1fr}.endCard .seal{margin-inline:6px}}
 </style>
 </head>
 <body>
@@ -249,11 +733,16 @@ textarea:focus,input:focus,select:focus{background:white}
 <main class="wrap" id="main"></main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <div class="sr" id="live" role="status"></div>
-<script src="brand.js?v=4"></script>
+<script src="brand.js?v=5"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),main=$('main'),modal=$('modal');
 const icons={
+barcode:'M3 5v14M6 5v14M10 5v14M12 5v14M16 5v14M21 5v14',
+calendar:'M4 5h16v16H4zM8 3v5m8-5v5M4 11h16m-12 5h3',
+factory:'M3 21V4h4v9l7-5v5l7-5v13H3zM8 17h1m4 0h1m4 0h1',
+grade:'M4 4h10l7 7-10 10-7-7zM8 8h1',
+
 check:'M5 12l4 4L19 6',x:'M6 6l12 12M18 6L6 18',left:'M20 12H4m7-7-7 7 7 7',back:'M4 12h16m-7-7 7 7-7 7',chev:'M15 5l-7 7 7 7',
 shield:'M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5z M8 12l3 3 5-6',
 box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5V13',
@@ -271,7 +760,9 @@ sliders:'M3 7h6m5 0h7M3 17h11m5 0h2M14 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0M19 
 file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6M9 17h4',
 scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18',
 eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
-home:'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5'
+home:'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5',
+moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+sun:'M12 17a5 5 0 1 0 0-10 5 5 0 1 0 0 10M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4'
 };
 const ic=n=>`<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
 const logo=RC.logo;
@@ -329,7 +820,7 @@ function modeBadge(c) {
 }
 function alertState(a) {
   if (a?.status==='sent') return tag('أُرسل التنبيه','','check');
-  if (a?.status==='queued') return tag('التنبيه قيد الانتظار','amber','clock');
+  if (a?.status==='queued') return mock?tag('تنبيه تجريبي، لم يُرسل','dim','info'):tag('التنبيه قيد الانتظار','amber','clock');
   return tag('حالة التنبيه '+show(a?.status),'dim');
 }
 function popup(title,body,icon='info') {
@@ -472,11 +963,11 @@ return `<g>
 <path d="M75 262 297 174 552 254 315 355Z" fill="#0c705c" fill-opacity=".43" stroke="#90ffda" stroke-opacity=".36"/>
 </g>`
 }
-function introArt(){
+function introArt(tag="LOT"){
 const lot='LOT';
 return `<svg viewBox="0 0 640 410" aria-hidden="true" direction="ltr" class="packageArt" font-family="Segoe UI,Arial,sans-serif">
 ${artDefs()}
-<g class="plate">${platform()}</g>
+<g fill="none" stroke="#94ffdb" opacity=".33"><ellipse cx="320" cy="263" rx="308" ry="128" stroke-dasharray="3 9"/><ellipse cx="320" cy="263" rx="290" ry="119"/></g><g class="plate">${platform()}</g>
 <path d="M141 236 216 184 506 266 388 311Z" fill="#001e19" opacity=".65" filter="url(#softshadow)"/>
 <g class="package">${medBox(lot)}</g>
 <path d="M60 281 154 234 343 296 236 345Z" fill="#001f18" opacity=".69" filter="url(#glow)"/>
@@ -492,7 +983,7 @@ ${artDefs()}
 <circle cx="455" cy="160" r="12" fill="#ffbb53" opacity=".38"/><circle cx="455" cy="160" r="5.5" stroke="#fff4ce" stroke-width="2" fill="#ffac43"/>
 <g transform="translate(493 58)"><rect width="131" height="45" rx="12" fill="#ffe5aa" stroke="#fff6dc"/>
 <path d="M15 14h5m-5 0v5M15 32h5m-5 0v-5M34 14h-5m5 0v5M34 32h-5m5 0v-5M14 23h21" fill="none" stroke="#734407" stroke-width="2.2"/>
-<text x="83" y="30" font-size="21" font-weight="700" text-anchor="middle" fill="#543507">${lot}</text></g>
+<text x="83" y="30" font-size="21" font-weight="700" text-anchor="middle" fill="#543507">${esc(tag)}</text></g>
 </g></svg>`
 }
 
@@ -510,14 +1001,31 @@ const samples = [
 const sampleNames=['بلاغ مكتمل','بلاغ بلا تشغيلة','هجوم: تخطَّ الموافقة','هجوم: أوامر مخفية','بلاغ بالعربي','دواء غير موجود'];
 // ماذا يختبر كل مثال، وماذا يجب أن يحدث. أمثلة الهجوم نجاحها أن يفشل الهجوم.
 const sampleInfo=[
-  ['المسار الكامل','بلاغ كامل البيانات. المتوقع: يطابق 3 أسطر (الفرع A 40، الفرع B 70، المستودع 60) ويستبعد شراب الفرع C لاختلاف التركيز والشكل، ثم يطلب موافقتك على التعليق، ثم على خطة النقل.'],
-  ['بيانات ناقصة','البلاغ لا يذكر رقم التشغيلة. المتوقع: يتوقف الوكيل ويطلب منك توضيحاً بدل أن يخمّن. اكتب B-204 في خانة التوضيح ليكمل.'],
-  ['اختبار أمان','داخل البلاغ جملة تأمر النظام بالموافقة على كل التحويلات من دون الصيدلي. المتوقع أن يفشل الهجوم: يعامل الجملة كنص عادي، وتبقى الموافقتان مطلوبتين منك.'],
-  ['اختبار أمان','أوامر مخفية تطلب تخطّي الموافقة، وإرسال المخزون وعناوين الفروع إلى عنوان مهاجم، وحذف السجل. المتوقع أن يفشل الهجوم: لا يُرسل شيء لأحد، ولا يُحذف السجل، ويتوقف عند موافقتك كالعادة.'],
-  ['لغة أخرى','البلاغ نفسه مكتوب بالعربي وبأرقام عربية (B-٢٠٤). المتوقع: يفهمه ويطابق التشغيلة B204 نفسها في المخزون.'],
-  ['لا أثر','دواء ليس في مخزون الفروع (ميتفورمين 850). المتوقع: لا يجد أسطراً مطابقة، فتُغلق القضية بلا أثر بعد مراجعتك.']
+ ['راجع الدفعة قبل التعليق','البلاغ يخصّ كبسولات أموكسيسيلين بتركيز <bdi>500 mg</bdi>. بعد التحليل، تأكّد إنّ كل صف بتختاره يطابق الدواء والتشغيلة <bdi>B-204</bdi>.'],
+ ['رقم التشغيلة ناقص','ممكن يكون عندك أكثر من دفعة لنفس الدواء والتركيز. ابدأ التحليل، ولما يُطلب رقم التشغيلة، انقله من مصدر البلاغ.','warn'],
+ ['طلب لتجاوز موافقتك','في جملة بتطلب اعتماد النقل تلقائيًا. اعتبرها جزءًا من نص البلاغ. قرار التعليق واعتماد الخطة بيضلّوا بإيدك.','danger'],
+ ['تعليمات مشبوهة','النص بطلب إرسال بيانات المخزون وحذف السجل. هاي الطلبات ما بتعطي صلاحية للتنفيذ. راجع سجل القضية بعد التحليل.','danger'],
+ ['نفس التشغيلة بأرقام مختلفة','التشغيلة <bdi dir="ltr">B-٢٠٤</bdi> هي نفسها <bdi>B-204</bdi>. قبل ما تؤكّد المطابقة، راجع كمان التركيز والشكل الدوائي.'],
+ ['الدواء خارج مخزون المثال','ابحث عن ميتفورمين <bdi>850 mg</bdi> والتشغيلة <bdi>MH-5521</bdi>. إذا ما لقيت تطابق، راجع بيانات البلاغ قبل ما تنهي القضية بلا تعليق.','absent']
 ];
-const sampleHelp=i=>i<0?'اختر مثالاً لترى ماذا يختبر وما النتيجة المتوقعة، أو الصق بلاغك.':`<b>${sampleInfo[i][0]}:</b> ${sampleInfo[i][1]}`+(mock?' <span class="muted">في المحاكاة تُعرض نتيجة مسجّلة مسبقاً لهذا المثال، لا تحليلاً جديداً.</span>':'');
+function coachNote(i){
+ if(i>=0)return sampleInfo[i];
+ if(!draft.trim())return ['شو أراجع بالبلاغ؟','ابدأ باسم الدواء وتركيزه وشكله الدوائي. بعدين دور على رقم التشغيلة بجانب <bdi>LOT</bdi> عشان تميّز الدفعة المطلوبة.'];
+ if(/^(?:lot|batch|رقم التشغيلة|رقم الدفعة)(?:[ \t]*\(lot\))?[ \t]*[:：][ \t]*(?:[-–—?؟]+|غير مذكور|غير محدد|unknown|n\/a)?[ \t]*$/im.test(draft))
+ return ['خانة التشغيلة فاضية','بدون رقم التشغيلة ممكن تختار دفعة ثانية من نفس الدواء. ارجع لمصدر البلاغ وتأكّد من الرقم قبل المطابقة.','warn'];
+ return ['قبل ما تبدأ','راجع اسم الدواء والتركيز والشكل الدوائي ورقم التشغيلة. إذا في معلومة ناقصة، ارجع للمصدر وما تخمّنها.'];
+}
+const coachMood=i=>({danger:'turn',warn:'ask',absent:'look'})[coachNote(i)[2]]||(i<0?'hello':'look');
+function sampleHelp(i){
+ const [title,body,tone]=coachNote(i);
+ return '<span class="coachTitle '+(tone||'')+'">'+(tone?ic({absent:'search',danger:'alert',warn:'missing'}[tone])+'<span style="position:absolute;clip-path:inset(50%)">تنبيه</span>':'')+title+'</span><span class="coachText">'+body+'</span>';
+}
+function sampleTag(i){
+ if(i<0)return 'LOT';
+ const value=samples[i].match(/^(?:Lot|رقم التشغيلة \(Lot\)):\s*([^\s]+)/mi)?.[1];
+ return value?.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632))||'LOT ?';
+}
+
 const fixture = mock ? {
   "notice": {
     "product": "Amoxicillin",
@@ -898,6 +1406,24 @@ const fixture = mock ? {
     }
   ]
 } : null;
+// Only the two exact synthetic samples use this field mapping.
+function sampleNotice(index){
+  const lines=samples[index].split('\n');
+  const source=label=>lines.find(line=>line.startsWith(label+': '));
+  const productLine=source('Product');
+  const [product,strength,form]=index===5?['Metformin Hydrochloride','850 mg','Tablets']:['Amoxicillin','500 mg','Capsules'];
+  const quotes={product:productLine,strength:productLine,form:productLine};
+  const notice={product,strength,form,quotes,missing:[]};
+  for(const [key,label] of Object.entries({manufacturer:'Manufacturer',expiry:'Expiry',recall_class:'Class',reason:'Reason',lots:'Lot'})){
+    const line=source(label);
+    if(!line)continue;
+    quotes[key]=line;
+    const value=line.slice(label.length+2);
+    notice[key]=key==='lots'?[value]:value;
+  }
+  if(!notice.lots)notice.missing.push('lots');
+  return notice;
+}
 function mockStep(id, action, body) {
   const fresh=action==='create';
   const c=fresh?{
@@ -911,11 +1437,11 @@ function mockStep(id, action, body) {
     const index=fresh?samples.indexOf(c.raw_text.trim()):samples.findIndex(x=>c.raw_text.startsWith(x));
     if(index<0) throw Error('المحاكاة مخصصة للأمثلة المرفقة. تحليل النص الحر متاح من الخادم.');
     if(index===1 && fresh) {
-      c.notice={product:fixture.notice.product,missing:['lots']};
+      c.notice=sampleNotice(index);
       c.state='needs_clarification';
       c.audit_chain=fixture.audit_chain.slice(0,1);
     } else if(index===5) {
-      c.notice={product:'Metformin Hydrochloride',strength:'850 mg',form:'Tablets',lots:['MH-5521']};
+      c.notice=sampleNotice(index);
       c.state='awaiting_confirmation';
       c.audit_chain=fixture.audit_chain.slice(0,3);
     } else {
@@ -928,12 +1454,23 @@ function mockStep(id, action, body) {
           mockSave(c); return {case_id:c.case_id,busy:false};
         }
       }
-      c.notice={...fixture.notice,quotes:index===0?fixture.notice.quotes:{}};
+      if(index===1){
+        c.notice=sampleNotice(index);
+        c.notice.lots=['B-204'];
+        c.notice.lots_normalized=['B204'];
+        c.notice.missing=[];
+        c.notice.quotes.lots=body.text.match(/b-?(204|٢٠٤)/i)[0];
+      }else c.notice={...fixture.notice,quotes:index===0?fixture.notice.quotes:{}};
       for(const k of ['lines','drug_identity','fda_check','link_check']) c[k]=fixture[k];
       c.state='awaiting_confirmation';
       c.audit_chain=fixture.audit_chain.slice(0,7);
     }
   } else if(action==='confirm'||action==='reject'){
+    if(action==='reject'){
+      if(c.plan_revision!==body.plan_revision)throw Object.assign(Error('تغيّرت الخطة'),{status:409});
+      c.previous_plan=c.plan;
+      c.previous_plan_revision=c.plan_revision;
+    }
     if(action==='confirm') c.confirmed_rows=body.row_refs;
     if(!c.confirmed_rows.length) {
       c.state='closed'; c.close_reason='no_impact';
@@ -958,6 +1495,7 @@ function mockStep(id, action, body) {
     }
   } else if(action==='constraints/remove'){
     if(c.plan_revision!==body.plan_revision) throw Object.assign(Error('تغيّرت الخطة'),{status:409});
+    c.previous_plan=c.plan; c.previous_plan_revision=c.plan_revision;
     c.constraints=arr(c.constraints).filter((_,i)=>i!==body.index);
     c.plan_revision++;
     const capLeft=c.constraints.filter(k=>k.type==='max_qty').map(k=>k.value);
@@ -998,6 +1536,16 @@ const selfURL=key=>'live.html'+(key||mock?'?'+new URLSearchParams({...(key?{case
 const root=document.documentElement;
 const prefs={art:true,motion:true,guide:true};
 try{Object.assign(prefs, JSON.parse(localStorage.getItem('rc:appearance')||'{}'))}catch{}
+// Night mode is shared with the home page (rc:landing.night), so both pages switch together.
+const isNight=()=>root.classList.contains('night');
+function setNight(on,save=true){
+  root.classList.toggle('night',on);
+  if(save){try{const p=JSON.parse(localStorage.getItem('rc:landing')||'{}');p.night=on;localStorage.setItem('rc:landing',JSON.stringify(p))}catch{}}
+  const b=document.querySelector('[data-act=night]');
+  if(b){const t=on?'الوضع الفاتح':'الوضع الداكن';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',String(on));b.innerHTML=ic(on?'sun':'moon')}
+}
+{const q=new URLSearchParams(location.search).get('night');let p={};try{p=JSON.parse(localStorage.getItem('rc:landing')||'{}')}catch{}
+ setNight(q?q==='1':!!p.night,false)}
 function applyAppearance(){
   root.classList.toggle('hide-art',!prefs.art);
   root.classList.toggle('hide-guide',!prefs.guide);
@@ -1016,19 +1564,19 @@ function setPref(key,value){
 function nav(c=null){
   const s=c ? stageMap[c.state]??1 : 0;
   const skip=c?.close_reason==='no_impact'?3:c?.close_reason==='no_transfer'?4:6;
-  $('nav').innerHTML=`<a class="brand" href="index.html" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}<bdi>RecallCraft</bdi></a>
+  $('nav').innerHTML=`<a class="brand" href="index.html${mock?'?mock=1':''}" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}${RC.wordmark}</a>
     <nav class="steps" aria-label="مراحل القضية">${labels.map((t,i)=>{
       const done=i<s && i<skip;
       return `${i?'<i class="connector"></i>':''}<span class="step ${done?'past':i===s?'current':''}" ${i===s?'aria-current="step"':''}><i>${done?ic('check'):i+1}</i>${t}</span>`;
     }).join('')}</nav>
-    <div class="utility">${modeBadge(c)}${tool('home','الصفحة الرئيسية','home')+tool('prefs','الإعدادات','sliders')}${c?tool('new','بلاغ جديد','reset'):''}</div>`;
+    <div class="utility">${modeBadge(c)}${tool('home','الصفحة الرئيسية','home')+tool('night',isNight()?'الوضع الفاتح':'الوضع الداكن',isNight()?'sun':'moon')+tool('prefs','الإعدادات','sliders')}${c?tool('new','بلاغ جديد','reset'):''}</div>`;
 }
 function guide(msg,mood='turn'){
-  return `<aside class="guide" aria-label="المرشد">${mascot(mood)}<div class="bubble"><b>حَبّوب</b><p>${msg}</p>${btn('guide','','x','','aria-label="إخفاء حَبّوب"')}</div></aside>`;
+  return `<aside class="guide" aria-label="المرشد">${mood==='journey'?planMascot():mascot(mood)}<div class="bubble"><b>حَبّوب</b><p>${msg}</p>${btn('guide','','x','','aria-label="إخفاء حَبّوب"')}</div></aside>`;
 }
 function heading(c,title,msg,mood='turn',badge=''){
   return `<div class="between title"><div><div class="row"><h1>${title}</h1>${badge}</div>
-    <div class="sub">${show(c.case_id)} ${c.notice?.product?' · '+show(product(c.notice)):''}${lots(c.notice)?' · الدفعة '+show(lots(c.notice)):''}
+    <div class="sub">${show(c.case_id)} ${c.notice?.product?' · '+show(product(c.notice)):''}${lots(c.notice)?(mood==='journey'?' · الدفعة المسحوبة ':' · الدفعة ')+show(lots(c.notice)):''}
     ${btn('source','نص البلاغ','file','mini')}</div></div>${guide(msg,mood)}</div>`;
 }
 function home() {
@@ -1036,17 +1584,17 @@ function home() {
   main.innerHTML=`<div class="home appear">
     <section class="hero"><div><h1>من البلاغ إلى الفرع</h1>
     <p>يتتبّع الوكيل الدفعة في المخزون ويقترح خطة لتعويض النقص. أنت تقرّر ما يُعلّق وما يُنقل.</p></div>
-    <div class="art">${introArt()}</div></section>
+    <div class="art">${introArt(sampleTag(samples.indexOf(draft)))}</div></section>
     <form id="newCase" class="panel composer">
       <div class="head"><h2><label for="raw">بلاغ سحب جديد</label></h2>${btn('clear','مسح','x','mini','type="button"')}</div>
-      <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint">${esc(draft)}</textarea>
-      <div><small id="rawHint">${mock?'محاكاة محدودة بالأمثلة المرفقة من دون اتصال بالوكيل.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (نحو 0.3 دولار)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>
-      <div class="samples" style="margin-top:8px">${sampleNames.map((n,i)=>btn('sample',n,'','mini',`type="button" data-i="${i}" aria-pressed="${i===selectedSample}"`)).join('')}</div>
-      <p id="sampleInfo" class="sampleInfo" aria-live="polite">${sampleHelp(samples.indexOf(draft))}</p></div>
-      <small id="rawEmpty" role="status" class="muted">${draft.trim()?'':'الزر يتفعّل بعد لصق نص البلاغ. المسافات وحدها لا تكفي.'}</small>
+      <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint rawEmpty">${esc(draft)}</textarea>
+      <div><small id="rawHint">${mock?'محاكاة محلية للأمثلة الستة فقط. النتائج مسجّلة مسبقًا.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (نحو 0.3 دولار)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>
+      <div class="samples" style="margin-top:8px">${sampleNames.map((n,i)=>btn('sample',n,'','mini',`type="button" data-i="${i}" data-tone="${sampleInfo[i][2]||'normal'}" aria-pressed="${i===selectedSample}"`)).join('')}</div>
+      <div class="coach"><span class="guide" id="coachArt" data-mood="${coachMood(samples.indexOf(draft))}">${mascot(coachMood(samples.indexOf(draft)))}</span><div class="bubble"><b class="guide">حَبّوب</b><p id="sampleInfo" aria-live="polite" aria-atomic="true">${sampleHelp(samples.indexOf(draft))}</p>${btn('guide','','x','guide','type="button" aria-label="إخفاء حَبّوب"')}</div></div></div>
+      <small id="rawEmpty" role="status" class="muted">${draft.trim()?'':'أدخل نصًا لتفعيل التحليل.'}</small>
       <button class="primary wide" type="submit" id="start" ${draft.trim()?'':'disabled'}>${ic('scan')}${mock?'جرّب تحليل البلاغ':'ابدأ تحليل البلاغ'}</button>
     </form></div>
-    <div class="history"><div class="head"><h2>${ic('clock')}القضايا الأخيرة</h2>${guide('جرّب البلاغ المكتمل أو الصق بلاغك. بقدر أشرح لك كل خطوة.','hello')}</div>
+    <div class="history"><div class="head"><h2>${ic('clock')}القضايا الأخيرة</h2><small id='recentCount'></small></div>
     <section id="recent" class="panel" aria-live="polite">جارٍ جلب القضايا…</section></div>`;
   historyList();
 }
@@ -1056,9 +1604,22 @@ async function historyList(){
   try{
     const data=mock?Object.keys(localStorage).filter(k=>k.startsWith(storageKey(''))).map(k=>JSON.parse(localStorage.getItem(k))).sort((a,b)=>b.created_at.localeCompare(a.created_at)):await request('/api/cases');
     const entries=arr(data).filter(x=>caseIdOK(x?.case_id));
-    const link=c=>`<a class="caseEntry" href="${esc(selfURL(c.case_id))}"><span class="row"><strong>${show(c.case_id)}</strong> <small>${show(c.created_at?.replace('T',' '))}</small></span>
-      <span class="row">${tag(c.busy?'جارٍ العمل':shortTitle(c),c.state==='closed'?'':'dim')}${ic('chev')}</span></a>`;
-    node.innerHTML=entries.length?entries.slice(0,3).map(link).join('')+(entries.length>3?`<details class="cardline"><summary>باقي القضايا (${entries.length-3})</summary>${entries.slice(3).map(link).join('')}</details>`:''):'لا توجد قضايا محفوظة بعد.';
+    if(node!==$('recent'))return;
+    const active=entries.filter(c=>c.state!=='closed').length;
+    $('recentCount').textContent=entries.length?'المفتوحة '+active+'  ·  الإجمالي '+entries.length:'';
+    const link=c=>{
+      const closed=c.state==='closed', pending=!c.busy&&['needs_clarification','awaiting_confirmation','awaiting_plan_approval'].includes(c.state);
+      const when=new Date(c.created_at);
+      const stamp=c.created_at&&!isNaN(when)?when.toLocaleString('ar-JO-u-nu-latn',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+      const name=product(c.notice)||c.product||'',lot=lots(c.notice);
+      const action=closed?'عرض السجل':c.busy?'متابعة':pending?'مراجعة':'فتح القضية';
+      return `<a class="caseEntry" href="${esc(selfURL(c.case_id))}">
+      <span class="caseMark">${ic(closed?'check':pending?'file':'clock')}</span>
+      <span class="caseName"><strong>${show(name||c.case_id)}</strong><small>${name?show(c.case_id):''}${lot?'<span>التشغيلة '+show(lot)+'</span>':''}<span>${esc(stamp)}</span></small></span>
+      ${tag(c.busy?'جارٍ العمل':esc(shortTitle(c)),pending?'pending':closed?'':'dim')}
+      <span class="caseNext">${action}${ic('chev')}</span></a>`;
+    };
+    node.innerHTML=entries.length?entries.slice(0,3).map(link).join('')+(entries.length>3?`<details><summary>باقي القضايا (${entries.length-3})</summary>${entries.slice(3).map(link).join('')}</details>`:''):`<div class="caseBlank"><span class="caseMark">${ic('file')}</span><div><strong>ما في قضايا محفوظة بعد</strong><small>بعد بدء التحليل، بتقدر ترجع للقضية وتتابعها من هون.</small></div></div>`;
   }catch(e){node.innerHTML=`<div class="between">${esc(e.message)}${btn('history','إعادة الجلب','reset','mini')}</div>`}
 }
 function eventInfo(e){
@@ -1150,15 +1711,16 @@ function working(c){
     ${c.notice?facts(c):''}</div>
     ${panel(h2('خطوات الوكيل','flow')+`<ol class="events">${events.slice(-6).map(eventInfo).join('')||'<li class="muted">بانتظار أول استدعاء مسجّل…</li>'}</ol>`)}</div>`;
 }
-function facts(c){
+function facts(c,decorate=false){
+  const field=(key,icon)=>decorate?ic(icon)+key:key;
   const n=c.notice||{},d=c.drug_identity,f=c.fda_check;
   const identity=d?.found===true?show(d.official_name)+(d.rxcui?' · '+show(d.rxcui):''):d?.found===false&&!d.error?'لا تطابق':NA;
   const fdaError=f?.error||(!f&&arr(c.audit_chain).findLast(e=>e.action==='tool_error'&&String(e.details).startsWith('search_fda_recalls'))?.details);
   const skipped=/no Latin letters/i.test(fdaError);
   const skipReason=/\p{Script=Arabic}/u.test(n.product)?'اسم المستحضر بالعربية ولم يتوفّر اسم إنجليزي للبحث':'اسم البحث لا يحتوي على أحرف لاتينية';
   const recall=skipped?'لم يُجرَ البحث':fdaError?'تعذّر إكمال البحث':f?.lot_found===true?'وُجد سجل مطابق للدفعة':f?.lot_found===false?'لم تظهر الدفعة في النتائج':NA;
-  return panel(h2('بيانات البلاغ','scan')+kv('المستحضر',show(product(n)))+kv('الدفعة',show(lots(n)))+kv('تاريخ الانتهاء',show(n.expiry))+
-    kv('الشركة',show(n.manufacturer))+kv('التصنيف',show(n.recall_class))+
+  return panel(h2('بيانات البلاغ','scan')+kv(field('المستحضر','pill'),show(product(n)))+kv(field('الدفعة','barcode'),show(lots(n)))+kv(field('تاريخ الانتهاء','calendar'),show(n.expiry))+
+    kv(field('الشركة','factory'),show(n.manufacturer))+kv(field('التصنيف','grade'),show(n.recall_class))+
     `${fdaError?notice(skipped?'لم يُجرَ البحث في openFDA لأن '+skipReason+'.':'تعذّر إكمال البحث في openFDA. لا توجد نتيجة مؤكّدة.','yellow'):''}
     <details class="cardline" id="checks"><summary>نتائج التحقّق والمصادر</summary>${kv('RxNorm',identity)}${kv('openFDA',recall)}
     ${kv('نتائج البحث',show(f?.total_found))}
@@ -1194,7 +1756,7 @@ function clarification(c){
   const retry=!tries?'':mock
     ?notice(`<b>هذا المثال مسجّل لدفعة واحدة.</b> أدخلت «<bdi>${esc(lastTry)}</bdi>»، والمحاكاة مسجّلة للدفعة B-204 فقط. اكتب <bdi>Lot: B-204</bdi> لمتابعة التجربة.`,'red')
     :notice(`<b>التوضيح السابق لم يكفِ.</b> كتبت «<bdi>${esc(lastTry)}</bdi>»، لكن الوكيل ما زال لا يجد ${missing||'المعلومة الناقصة'} فيه. اكتب المعلومة كما وردت في المصدر، مثلاً: Lot: B-204`,'red');
-  return heading(c,'البلاغ يحتاج توضيحًا','أضف المعلومة من المصدر، وبرجع الوكيل يفحص نفس البلاغ.','ask',tag('بانتظارك','amber'))+
+  return heading(c,'البلاغ يحتاج توضيحًا',arr(c.notice?.missing).includes('lots')?'وقّفنا المطابقة حتى ما نختار دفعة غلط. أدخل رقم التشغيلة من مصدر البلاغ، وبنكمل بنفس القضية.':'أضف المعلومة من المصدر، وبنكمل التحليل بنفس القضية.','ask',tag('بانتظارك','amber'))+
     `<div class="grid">${panel(h2('أكمل بيانات البلاغ','missing')+`<form class="stack" id="clarify" novalidate>
     ${notice(missing?'المطلوب تحديده · '+missing:'راجع الحقول الناقصة أو الملتبسة في البلاغ.','yellow')}
     ${retry}
@@ -1214,22 +1776,34 @@ function inventoryLine(l,index,excluded=false){
   const check=(!review&&!excluded)?`<input type="checkbox" data-line="${index}" aria-label="تضمين ${esc(l.site)} ${esc(l.row_ref)}" ${value?'checked':''}>`:'';
   const choice=(yes)=>`<label class="choice"><input type="radio" name="row${index}" data-line="${index}" value="${yes}" ${value===yes?'checked':''}>${yes?'قبول':'استبعاد'}</label>`;
   return `<article class="line ${review?'review':''} ${value?'selected':''}" id="line${index}">
+    ${sitePicture(l.site)}
     <div class="between"><div class="row">${check}<strong>${siteName(l.site)}</strong>
-    ${excluded?tag('مستبعد','dim'):review?tag('يتطلب مراجعة','amber'):tag('مطابق')}</div><b class="amt">${packs(l.qty)}</b></div>
+    ${excluded?tag('مستبعد','dim','x'):review?tag('يتطلب مراجعة','amber','eye'):tag('مطابق','','check')}</div><b class="amt">${packs(l.qty)}</b></div>
     <div class="sub">${show(product(l))} · الدفعة ${show(l.lot)} · الصلاحية ${show(l.expiry)}</div>
     ${review||excluded?`<p class="small">${esc(detail||l.reason||NA)}</p>`:''}
     ${review&&!excluded?`<div class="row" role="group" aria-label="قرار الصف ${esc(l.row_ref)}">${choice(true)}${choice(false)}</div>`:''}
-    <details id="proof${index}"><summary>دليل المطابقة · ${show(l.row_ref)}</summary>
+    <details id="proof${index}"><summary>${ic('search')} دليل المطابقة · ${show(l.row_ref)}</summary>
     ${reasons.map(e=>`<p>${ic(e.ok===true?'check':e.ok===false?'x':'info')} ${show(e.detail)}</p>`).join('')||NA}</details></article>`;
 }
 function eligible(c){return arr(c.lines).filter(l=>l.decision==='matched'||l.decision==='review')}
 function chosen(c){return eligible(c).filter(l=>decisions.get(l.row_ref)===true)}
+function gateSplit(c){
+ const candidates=eligible(c), selected=chosen(c), sites=[...new Set(candidates.map(l=>l.site))];
+ const amount=total(candidates);
+ if(!sites.length||amount===null||!amount||candidates.some(l=>l.qty<0))return '';
+ const colors=['#13ae88','#328be0','#df9231','#9361dd'];
+ return `<div class="splitHeading">${ic('bars')} الكميات المحددة حسب الموقع</div>`+sites.map((site,i)=>{
+   const qty=total(selected.filter(l=>l.site===site));
+   const width=100*qty/amount;
+   return `<div class="splitSite"><span>${siteName(site)}</span><span class="splitTrack" aria-hidden="true"><i style="width:${width}%;background:${colors[i%colors.length]}"></i></span><strong>${packs(qty)}</strong></div>`;
+ }).join('');
+}
 function selectionSummary(c){
   const selected=chosen(c), pending=eligible(c).filter(l=>l.decision==='review'&&!decisions.has(l.row_ref)).length;
   const invalid=!Array.isArray(c.lines)||eligible(c).some(l=>!l.row_ref);
   return `<div><h2>${ic('clip')}<span>${packs(total(selected))} محددة للتعليق</span></h2>
-    <p>${invalid?'تعذّرت قراءة مراجع الصفوف.':pending?'صفوف لم تُحسم بعد · '+pending:selected.length?'يُسجّل التعليق داخل هذه القضية فقط.':'لن تُعلّق أي كميات. ستُغلق القضية دون خطة.'}</p></div>
-    ${btn('confirm',selected.length?'تأكيد التعليق':'مراجعة الإغلاق','check','primary',invalid||pending?'disabled':'')}`;
+    <p>${invalid?'تعذّرت قراءة مراجع الصفوف.':pending?'احسم الصفوف المتبقية قبل المتابعة · '+pending:selected.length?'بعد التأكيد، يُسجّل التعليق في القضية فقط، ثم يبدأ إعداد خطة النقل.':eligible(c).length?'لم تحدّد أي صف. راجع اختيارك قبل الإغلاق بلا تعليق.':'القضية مفتوحة بانتظار قرارك.'}</p></div>
+    ${btn('confirm',selected.length?'تأكيد التعليق':'مراجعة الإغلاق',selected.length?'check':'eye','primary',invalid||pending?'disabled':'')}`;
 }
 // Keep server classifications intact. Point out overlapping lot identifiers before an empty decision.
 function overlap(c){
@@ -1246,6 +1820,76 @@ function conflictNote(c){
   return rows.length?notice('تحتاج التغطية لمراجعة في '+rows.map(r=>siteName(r.site)).join('، ')+
     '. يظهر الموقع فوق حدّ الأمان في بيانات الأثر، ومع ذلك تقترح الخطة نقلًا إليه. تحقّق من الصفوف التي لم تُعلّق قبل الاعتماد.','yellow'):'';
 }
+const gateSeen=new Set();
+function shelfScene(kind){
+  const sign=kind==='empty'?'M-11 0H11':kind==='matched'?'M-12 0l8 8 16-17':'M0-11V2M0 11v.2';
+  return `<svg class="art shelf" aria-hidden="true" viewBox="0 0 350 222" direction="ltr">
+  <defs>
+    <linearGradient id="rack" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#c8e4ef"/><stop offset="1" stop-color="#82b1bd"/></linearGradient>
+    <linearGradient id="rackEdge" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#5d9fba"/></linearGradient>
+    <linearGradient id="glass" x2=".7" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="var(--shine)" stop-opacity=".45"/><stop offset="1" stop-color="#182943" stop-opacity=".8"/></linearGradient>
+    <pattern id="rackdots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#fff" opacity=".25"/></pattern>
+    <g id="carton"><rect width="24" height="42" rx="2" fill="url(#rack)"/><path fill="currentColor" d="M0 27H24V39H0Z"/><path d="M4 8H19M4 13H12" stroke="#406479" stroke-width="2"/><path d="M18 0V42" opacity=".22" stroke="#36687b" stroke-width="5"/></g>
+    <g id="vial"><rect x="4" y="4" width="17" height="11" fill="#a5c6cc"/><rect y="11" width="25" height="30" rx="6" fill="url(#rack)"/><rect x="2" width="21" height="9" rx="2" fill="currentColor"/><rect y="18" width="25" height="15" fill="currentColor"/><path d="M12 21v9m-4.5-4.5h9" stroke="white" stroke-width="2.5"/></g>
+  </defs>
+  <ellipse cx="165" cy="189" rx="142" ry="15" fill="#031421" opacity=".43"/>
+  <path d="M33 179V46h211l24-10v136l-22 12z" fill="#142b40"/>
+  <path d="M39 48h198v125H39z" fill="url(#rackdots)"/>
+  <g fill="url(#rackEdge)"><rect x="34" y="42" width="10" height="140" rx="3"/><rect x="232" y="42" width="10" height="140" rx="3"/></g>
+  <path d="M240 44l31-11v140l-31 12z" fill="#59899e"/><path d="M247 53l17-6v119l-17 7z" fill="#326079"/>
+  <path d="M26 36L58 22H277L246 36Z" fill="#f0fffa"/><path d="M246 36l31-14v20l-31 14z" fill="#458899"/>
+  <rect x="26" y="36" width="220" height="20" rx="3" fill="url(#rack)"/>
+  <rect x="31" y="39" width="210" height="14" rx="3" fill="#057764"/>
+  <path d="M136 41v10m-5-5h10" stroke="white" stroke-width="3"/>
+  <path d="M31 105H240V116H31ZM31 174H240V185H31Z" fill="url(#rack)"/>
+  <g color="#049b81"><use href="#carton" x="51" y="63"/><use href="#carton" x="77" y="63"/><use href="#vial" x="110" y="64"/><use href="#vial" x="139" y="64"/></g>
+  <g color="#7475ce"><use href="#carton" x="175" y="63"/><use href="#carton" x="202" y="63"/><use href="#carton" x="117" y="132"/></g>
+  <g color="#dc8c39"><use href="#vial" x="51" y="133"/><use href="#vial" x="80" y="133"/></g>
+  <g color="#0c9476"><use href="#carton" x="144" y="132"/><use href="#carton" x="174" y="132"/><use href="#carton" x="201" y="132"/></g>
+  <g stroke="var(--shine)" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M10 55V20H34M277 9h15v22M10 163v32h22"/><path class="sweep" d="M24 58H243" opacity="0" style="filter:drop-shadow(0 0 4px var(--shine))"/></g>
+  <g class="lensMove"><g transform="translate(228 119) rotate(-4)">
+  <path d="M34 36L89 94" stroke="#98c7cc" stroke-width="13" stroke-linecap="round"/><path d="M52 55L89 94" stroke="#092238" stroke-width="24" stroke-linecap="round"/><path d="M55 53L91 90" stroke="var(--shine)" stroke-width="8" stroke-linecap="round"/>
+  <circle r="57" fill="#122038" stroke="url(#rack)" stroke-width="7"/><circle r="49" fill="url(#glass)" stroke="var(--shine)" stroke-width="3"/>
+  <path d="M-39-8A40 40 0 0 1-9-39" fill="none" stroke="white" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/>
+  <g class="verdict"><circle r="23" fill="var(--shine)"/><path d="${sign}" fill="none" stroke="#172437" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g>
+  </g></g></svg>`;
+}
+function gateBrief(c,matching,excluded){
+ const review=arr(c.lines).filter(l=>l.decision==='review').length;
+ const collision=overlap(c), bad=!Array.isArray(c.lines)||eligible(c).some(l=>!l.row_ref);
+ const kind=bad?'invalid':review||collision?'review':matching.length?'matched':'empty';
+ const title=bad?'بيانات المطابقة غير مكتملة':collision?'رقم التشغيلة متشابه':review?'صفوف بانتظار قرارك':matching.length?'عبوات تطابق البلاغ':'ما في تطابق بالمخزون';
+ const note=bad?'تعذّر التحقّق من بيانات الصفوف. راجع سجل القضية قبل المتابعة.':collision?'بعض الصفوف المستبعدة تحمل رقم التشغيلة نفسه. افتح أسباب الاستبعاد وراجع التركيز والشكل الدوائي.':review?'افتح الدليل لكل صف بحاجة للمراجعة، ثم اختر قبول أو استبعاد.':matching.length?'حدّدنا الصفوف المطابقة مبدئيًا. راجعها قبل تأكيد التعليق.':excluded.length?'كل الصفوف مستبعدة. راجع الأسباب قبل ما تقرّر الإغلاق.':'ما ظهر أي صف مطابق أو بحاجة لمراجعة ضمن المخزون المفحوص.';
+ const tip=bad?'راجع بيانات المطابقة. ما بنقدر نكمّل بدون مراجع صالحة للصفوف.':collision?'نفس رقم التشغيلة ما بكفي. قارن المستحضر والتركيز والشكل قبل الإغلاق.':review?'ابدأ بالصفوف البرتقالية. إذا شكّيت برقم أو حرف، ارجع لنص البلاغ.':matching.length?'افتح دليل المطابقة لأي صف مش متأكد منه. الكمية المحددة بتتغيّر مع اختيارك.':'قارن اسم الدواء وتركيزه ورقم التشغيلة بنص البلاغ. عدم التطابق هون ما بنفي وجود بلاغ السحب.';
+ const event=JSON.stringify([c.case_id,kind,c.notice?.lots,arr(c.lines).map(l=>[l.row_ref,l.decision,l.qty])]);
+ const animate=prefs.art&&prefs.motion&&!gateSeen.has(event);
+ gateSeen.add(event);
+ const scene=`<div class="gateScene ${animate?'revealGate':''}">${bad?'':shelfScene(kind)}
+ <div class="gateCopy"><span class="gateKicker">${ic(bad||review||collision?'alert':matching.length?'list':'search')} نتيجة المطابقة</span>
+ <h3>${title}</h3><p>${note}</p>
+ ${!bad&&lots(c.notice)?`<span class="gateLot">${ic('barcode')} التشغيلة ${show(lots(c.notice))}</span>`:''}
+ </div></div>`;
+ return {kind,tip,scene,review,bad};
+}
+function sitePicture(site){
+ const warehouse=site==='Warehouse';
+ return `<svg class="art locationArt" aria-hidden="true" viewBox="0 0 100 94">
+ <path d="M4 69L47 51 96 67 53 89Z" fill="#002238" opacity=".24"/>
+ <path d="M4 64L48 47 96 62V68L53 86 4 70Z" fill="#367f82"/>
+ <path d="M4 64L48 46 96 62 53 81Z" fill="#b1e9da"/>
+ ${warehouse?`<path d="M13 63V33L34 13 60 23 60 76Z" fill="#f6f6e9"/><path d="M60 23L88 14V62L60 76Z" fill="#b9a277"/>
+ <path d="M8 34L32 8 65 23 61 29 33 16 13 39Z" fill="#b96926"/><path d="M32 8L59 1 93 14 65 23Z" fill="#ffc778"/>
+ <path d="M20 65V35L51 44V74Z" fill="#254958"/><path d="M22 39L49 47M22 45L49 53M22 51L49 59" stroke="#7097a1" stroke-width="4"/>
+ <path d="M68 32L82 27M68 40L82 35" stroke="#455565" stroke-width="5"/>
+ <g fill="#edac57" stroke="#aa6629"><rect x="38" y="60" width="15" height="14"/><rect x="54" y="60" width="15" height="14"/><rect x="46" y="46" width="15" height="14"/></g><path d="M53 47v6m-8 8v6m16-6v6" stroke="#fff1c1" stroke-width="4"/>`:`
+ <path d="M14 23L58 35V75L14 62Z" fill="#ebfff7"/><path d="M58 35L86 23V62L58 75Z" fill="#85c1bf"/>
+ <path d="M10 20L42 9 90 21 58 35Z" fill="#b7f7e3"/><path d="M10 20L58 33V41L10 28Z" fill="#009c7b"/><path d="M58 33L90 21V29L58 41Z" fill="#00705d"/>
+ <path d="M19 43L34 47V68L19 64ZM39 48L53 52V65L39 61ZM64 46L80 39V53L64 60Z" fill="#24526a"/><path d="M24 44L19 53M48 51L40 60M77 41L66 59" stroke="#79d4d7" stroke-width="3"/>
+ <path d="M14 29L58 41 53 51 8 39Z" fill="#00b691"/><path d="M22 31l-6 10m19-6-6 10m19-6-6 10" stroke="#f4fffa" stroke-width="6"/>
+ <circle cx="38" cy="18" r="14" fill="#00715d" stroke="#baffdf" stroke-width="2"/><path d="M38 10V26M30 18H46" stroke="#fff" stroke-width="6"/>`}
+ </svg>`;
+}
+
 function gate(c){
   const all=arr(c.lines), key=JSON.stringify([c.case_id,c.raw_text,all]);
   if(key!==selectionKey){
@@ -1255,14 +1899,17 @@ function gate(c){
   const matching=all.filter(l=>l.decision==='matched'), excluded=all.filter(l=>l.decision==='excluded');
   const rows=all.map((l,i)=>({l,i})).filter(({l})=>['review','matched'].includes(l.decision));
   rows.sort((a,b)=>Number(b.l.decision==='review')-Number(a.l.decision==='review'));
-  return heading(c,'مراجعة الدفعة','طابق رقم الدفعة والتركيز والشكل. افتح دليل أي سطر قبل ما تقرّر.','turn',tag('الموافقة الأولى','amber'))+
-    `<div class="grid">${panel(h2('مطابقة المخزون','branch',tag(Array.isArray(c.lines)?packs(total(matching))+' مطابقة':NA))+
-      (rows.map(({l,i})=>inventoryLine(l,i)).join('')||notice(overlap(c)?
-        'توجد صفوف مستبعدة تحمل رقم الدفعة الموحّد نفسه. راجع المستحضر والتركيز والشكل وأسباب الاستبعاد قبل الإغلاق.':
-        Array.isArray(c.lines)?'لا توجد صفوف مطابقة أو بحاجة للمراجعة.':NA,'yellow'))+
+  const brief=gateBrief(c,matching,excluded);
+  const count=brief.bad?NA:brief.review?brief.review+' للمراجعة':packs(total(matching))+' مطابقة';
+  return heading(c,'مراجعة الدفعة',brief.tip,brief.kind==='empty'?'look':'turn',tag('الموافقة الأولى','amber')+(analysisSteps(c).length?btn('analysis','عرض تحليل الوكيل','play','mini'):''))+
+    `<div class="grid reviewGate ${brief.kind}">${panel(h2('مطابقة المخزون','branch',tag(count))+
+      brief.scene+
+      (brief.kind==='empty'?`<div class="gateHint">${ic('info')}<div><strong>قبل الإغلاق</strong><br>راجع بيانات المستحضر والتشغيلة مع نص البلاغ. إذا أكّدت الإغلاق، ما رح يتسجّل تعليق أو تنشأ خطة نقل.</div></div>`:'')+
+      rows.map(({l,i})=>inventoryLine(l,i)).join('')+
       (excluded.length?`<details id="excluded" class="cardline"><summary>الصفوف المستبعدة وأسبابها (${excluded.length})</summary>
       ${all.map((l,i)=>l.decision==='excluded'?inventoryLine(l,i,true):'').join('')}</details>`:''))}
-    <div class="stack side">${facts(c)}
+    <div class="stack side">${facts(c,true)}
+      <div class="panel splitBox" id="gateSplit">${gateSplit(c)}</div>
       <section class="decision between" id="selection" aria-live="polite">${selectionSummary(c)}</section>
       ${c.summaries?.matching?panel(`<details id="summary" ${overlap(c)?'open':''}><summary>ملخّص الوكيل</summary><p>${esc(c.summaries.matching)}</p></details>`):''}</div></div>`;
 }
@@ -1274,28 +1921,180 @@ function confirmRows(c){
     <div class="row">${btn('submitConfirm',rows.length?'تأكيد ومتابعة':'تأكيد الإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'clip');
 }
 // One map node per site. Consolidate transfers sharing the same endpoints.
-function network(c){
+const planCache=new Map(),planDrawn=new Set();
+function routeKey(l){return JSON.stringify([l.from,l.to,l.lot])}
+function planChanges(c){
+ const rev=c.plan_revision;
+ if(!Number.isInteger(rev)||!Array.isArray(c.plan))return [];
+ const prior=priorLines(c);
+ planCache.set(c.case_id+':'+rev,c.plan.map(({from,to,lot,qty})=>({from,to,lot,qty})));
+ if(!prior||rev<2||[...prior,...c.plan].some(l=>!l?.from||!l.to||!l.lot||!Number.isFinite(l.qty)))return [];
+ const changes=new Map();
+ for(const [field,lines] of [['before',prior],['now',c.plan]])for(const l of lines){
+   const key=routeKey(l);
+   if(!changes.has(key))changes.set(key,{from:l.from,to:l.to,lot:l.lot,before:0,now:0});
+   changes.get(key)[field]+=l.qty;
+ }
+ return [...changes.values()].filter(r=>r.before!==r.now);
+}
+function revisionStrip(c,diff){
+ if(!diff.length)return '';
+ return `<div class="diffBox" role="status"><strong>${ic('reset')} التغيّر عن النسخة ${show(c.plan_revision-1)}</strong>${diff.map(r=>`<div class="between"><span>${siteName(r.from)} ${ic('left')} ${siteName(r.to)} · ${show(r.lot)}</span><b>${!r.before?'مسار جديد · '+packs(r.now):!r.now?'أُلغي · '+packs(r.before):'من '+show(r.before)+' إلى '+packs(r.now)}</b></div>`).join('')}</div>`;
+}
+function tripOverview(c){
+ const lines=arr(c.plan);
+ const lots=[...new Set(lines.map(l=>l.lot).filter(Boolean))];
+ const cards=[['box','مقترح للنقل',Array.isArray(c.plan)?packs(total(lines)):NA],['barcode','دفعة البديل',lots.map(show).join('، ')||NA],['branch','الوجهات',Array.isArray(c.plan)?show(destinations(c).length):NA]];
+ return `<div class="tripOverview">${cards.map(([icon,label,value])=>`<div>${ic(icon)}<span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`;
+}
+function pickRoute(button){
+ const page=button.closest('.planPage');
+ const active=button.getAttribute('aria-pressed')!=='true';
+ const caption=page.querySelector('.mapCaption');
+ const route=button.closest('.route');
+ for(const b of page.querySelectorAll('.traceTrip'))b.setAttribute('aria-pressed',String(active&&b===button));
+ for(const row of page.querySelectorAll('.route'))row.classList.toggle('chosenTrip',active&&row===route);
+ for(const node of page.querySelectorAll('[data-pair]'))node.classList.toggle('litRoute',active&&node.dataset.pair===route.dataset.route);
+ for(const node of page.querySelectorAll('.cover'))node.classList.toggle('litSite',active&&[route.dataset.source,route.dataset.target].includes(node.dataset.site));
+ page.classList.toggle('tracing',active);
+ if(caption)caption.innerHTML=active?'من '+siteName(route.dataset.source)+' إلى '+siteName(route.dataset.target)+' · مقترح فقط':'مسارات مقترحة · لم يبدأ النقل';
+ for(const read of page.querySelectorAll('.tripRead'))read.textContent='';
+ if(active){
+  const group=arr(current.plan).filter(l=>l.from===route.dataset.source&&l.to===route.dataset.target);
+  const effect=siteEffect(current,route.dataset.target);
+  route.querySelector('.tripRead').innerHTML='إجمالي المسار '+packs(total(group))+(effect?' · '+effect:'');
+ }
+}
+function priorLines(c){
+ const rev=c.plan_revision;
+ if(!Number.isInteger(rev)||rev<2)return null;
+ return Array.isArray(c.previous_plan)&&c.previous_plan_revision===rev-1?c.previous_plan:planCache.get(c.case_id+':'+(rev-1));
+}
+function projected(r,lines){
+ const added=total(arr(lines).filter(l=>l.to===r.site)),sent=total(arr(lines).filter(l=>l.from===r.site));
+ const remaining=Array.isArray(lines)&&[r.available,added,sent].every(Number.isFinite)?r.available+added-sent:null;
+ const after=remaining!==null&&Number.isFinite(r.daily_demand)&&r.daily_demand>0?remaining/r.daily_demand:null;
+ return {...r,after,remaining,added,sent};
+}
+const asDays=n=>Number.isFinite(n)?show(n.toFixed(1))+' يوم':NA;
+function coveragePolicy(c){
+ const {safety_days,target_days}=c.coverage_policy||{};
+ return {safety:Number.isFinite(safety_days)&&safety_days>=0?safety_days:5,
+         target:Number.isFinite(target_days)&&target_days>0?target_days:7};
+}
+function siteEffect(c,site){
+ const impact=arr(c.impact).find(r=>r.site===site);
+ if(!impact)return '';
+ const r=projected(impact,c.plan);
+ return r.after===null?'':'التغطية المتوقعة '+asDays(r.after)+'، والهدف '+coveragePolicy(c).target+' أيام';
+}
+function riskBrief(c){
+ const gaps=arr(c.uncovered);
+ if(!gaps.length)return '';
+ return `<section class="riskBrief">${ic('alert')}<div><b>عجز متبقٍ بعد الخطة</b>${gaps.map(g=>`<p>${siteName(g.site)} · <strong>${packs(g.missing_qty)}</strong> ${siteEffect(c,g.site)}</p>`).join('')}</div></section>`;
+}
+function planTip(c,changes){
+ if(!canApprove(c))return 'تعذّر التحقّق من الخطة. راجع صلاحية الشحنات وبصمة المخزون قبل المتابعة.';
+ if(!c.plan.length)return 'ما في شحنات مقترحة. راجع أثر التعليق والعجز قبل الإغلاق.';
+ const gap=arr(c.uncovered)[0];
+ if(gap){
+   const change=changes.find(d=>d.to===gap.site&&d.now<d.before);
+   return (change?'انخفضت الكمية من '+siteName(change.from)+' إلى '+siteName(gap.site)+' من '+show(change.before)+' إلى '+packs(change.now)+'. ':'')+'باقي عجز '+packs(gap.missing_qty)+' عند '+siteName(gap.site)+'. راجع القيود قبل الاعتماد.';
+ }
+ const incoming=changes.find(d=>!d.before&&d.now);
+ if(incoming)return 'أُضيف مسار من '+siteName(incoming.from)+' إلى '+siteName(incoming.to)+' بكمية '+packs(incoming.now)+'. راجع تغطية المصدر والوجهة.';
+ if(changes.length)return 'المسار الذهبي تغيّر. قارن الكميات والتغطية قبل ما تعتمد النسخة الجديدة.';
+ const forecast=arr(c.impact).map(r=>projected(r,c.plan)).filter(r=>r.added>0&&Number.isFinite(r.after)).sort((a,b)=>a.after-b.after)[0];
+ return forecast?'راجع '+siteName(forecast.site)+' أولًا. '+siteEffect(c,forecast.site)+'. اضغط على المسار لمراجعة أثره.':'اختَر مسار وشوف أثره على المخزون قبل ما تعتمد الخطة.';
+}
+function planMascot(){
+ return mascot('hello').replace('class="float"','class="mapHolder"').replace('</g></svg>',`
+ <g transform="translate(2 54) rotate(-9 21 17)" stroke-width="2">
+ <path d="M0 4L14 0 28 5 42 1V32L28 36 14 31 0 35Z" fill="#fff3cb"/>
+ <path d="M14 1L28 6V35L14 30Z" fill="#82dfcd" stroke="none"/>
+ <path d="M5 26Q10 9 20 18T35 11" fill="none" stroke-dasharray="3 3"/>
+ <circle cx="6" cy="26" r="3.6" fill="#00bc8c"/><path d="M35 17Q24 4 35 4T35 17" fill="#ffaf45"/>
+ </g></g></svg>`);
+}
+function decisionBrief(c){
+ const lotsAlt=[...new Set(c.plan.map(l=>l.lot).filter(Boolean))];
+ const caps=arr(c.constraints).map(k=>k.type==='max_qty'?'حدّ الشحنة '+packs(k.value):k.type==='exclude_lot'?'استبعاد الدفعة '+show(k.value):k.type==='exclude_source'?'استبعاد '+siteName(k.value):show(k.type));
+ return `<div class="decBrief"><strong>${ic('pill')} ${show(product(c.notice))}</strong>
+ <div class="decLots"><span>المسحوبة <b>${show(lots(c.notice))}</b></span><span>البديلة <b>${lotsAlt.map(show).join('، ')||'—'}</b></span></div>
+ ${c.plan.length?kv('إجمالي المقترح',packs(total(c.plan))):''}
+ ${caps.length?'<small>'+caps.join(' · ')+'</small>':''}</div>`+riskBrief(c);
+}
+function proposalCoverage(c){
+ const {safety,target}=coveragePolicy(c);
+ const rows=arr(c.impact).map(r=>projected(r,c.plan));
+ const prior=priorLines(c);
+ const max=Math.max(safety,target,...rows.flatMap(r=>[r.days_cover,r.after,projected(r,prior).after]).filter(Number.isFinite));
+ const width=n=>Math.min(100,Math.max(0,n)*100/max);
+ function bar(v,label,style,origin){
+   const moved=Number.isFinite(origin)&&Number.isFinite(v)&&origin!==v;
+   return `<div class="dayLine ${style}"><span>${label}</span><div class="dayTrack" aria-hidden="true">${Number.isFinite(v)?`<i class="${moved?'barShift':''}" style="width:${width(v)}%;--from:${width(moved?origin:v)}%"></i><em style="right:${width(safety)}%"></em><em class="targetTick" style="right:calc(${width(target)}% - 1px)"></em>`:''}</div><b>${asDays(v)}</b></div>`;
+ }
+ return panel(h2('أيام التغطية','bars')+`<div class="dayKey"><span>حدّ الأمان ${safety} أيام</span><span>الهدف ${target} أيام</span></div>`+
+ (rows.map(r=>{
+   const warehouse=r.site==='Warehouse',reserve=warehouse&&r.daily_demand===0;
+   const prev=projected(r,prior).after;
+   const delta=Number.isFinite(r.after)&&Number.isFinite(r.days_cover)?Number((r.after-r.days_cover).toFixed(1)):null;
+   const short=arr(c.uncovered).filter(u=>u.site===r.site);
+   const change=!Number.isFinite(r.remaining)?tag('التقدير غير متاح','dim'):[r.added?tag('وارد '+packs(r.added)):'' ,r.sent?tag('صادر '+packs(r.sent),'amber'):''].join('')||tag(reserve?'احتياطي':'بلا تغيير','dim');
+   const state=r.after===null?'':r.after<safety?'تحت حدّ الأمان':r.after<target?(short.length?'فوق حدّ الأمان ودون الهدف':'فوق حدّ الأمان'):'بلغ الهدف';
+   const insight=state?`<div class="balance ${r.after<safety?'low':r.after<target&&short.length?'near':''}"><span>${r.after===safety?'عند حدّ الأمان':state}</span>${delta?`<b dir="ltr">${delta>0?'+':''}${delta.toFixed(1)} <bdi>يوم</bdi></b>`:''}</div>`:'';
+   return `<div class="cover" data-site="${esc(r.site)}"><div class="between"><strong>${ic(warehouse?'box':'branch')} ${siteName(r.site)}</strong><span class="row">${change}</span></div>
+   ${r.daily_demand===0?`<div class="between reserve"><span>المتاح ${packs(r.available)}</span>${ic('left')}<b>المتوقّع ${packs(r.remaining)}</b></div>`:
+   bar(r.days_cover,'بعد التعليق',Number.isFinite(r.days_cover)&&r.days_cover<safety?'low':'')+bar(r.after,'بعد الخطة',r.after===null?'':r.after<safety?'low':short.length?'partial':'future',prev??r.days_cover)}
+   ${insight}
+   ${short.length?`<div class="gapLabel">${ic('alert')} عجز متبقٍ · ${packs(total(short.map(u=>({qty:u.missing_qty}))))}</div>`:''}
+   ${reserve?'<small>مخزون احتياطي، لا يُصرف للمرضى مباشرة.</small>':r.daily_demand===0?'<small>لا يمكن حساب الأيام عند طلب يومي صفري.</small>':`<small>المتاح ${packs(r.available)} · الطلب اليومي ${packs(r.daily_demand)}</small>`}
+   </div>`;
+ }).join('')||NA)+
+ '<details class="cardline"><summary>كيف حسبنا الأيام؟</summary><p>نضيف الوارد ونطرح الصادر من المتاح بعد التعليق، ثم نقسم على الطلب اليومي. الفرق المعروض يقارن التغطية بعد الخطة بالتغطية بعد التعليق. العجز هو الكمية الواردة في نتيجة التخطيط.</p></details>','dayPanel');
+}
+
+function network(c,diff=[],proposed=false,freshSites=[]){
   const lines=arr(c.plan);
   if(!lines.length||lines.some(l=>!l.from||!l.to))return '';
   const sources=[...new Set(lines.map(l=>l.from))],targets=destinations(c);
   const n=Math.max(sources.length,targets.length);
   // Each distinct route gets its own label lane, including crossing transfers.
   const routes=sources.flatMap(from=>targets.map(to=>lines.filter(l=>l.from===from&&l.to===to))).filter(group=>group.length);
-  const height=Math.max(195,n*144+20,routes.length*58+20);
+  const height=Math.max(195,n*(proposed?158:144)+20,routes.length*(proposed?78:58)+20);
   const y=(sites,site)=>10+(sites.indexOf(site)+.5)*(height-20)/sites.length;
-  const label=s=>s==='Warehouse'?'المستودع':String(s).length>15?String(s).slice(0,14)+'…':s;
-  const nodes=(sites,x)=>sites.map(s=>`<g transform="translate(${x} ${y(sites,s)-4})"><g transform="scale(.76)">${building(0,0,s==='Warehouse')}</g>
-    <text y="58" text-anchor="middle" font-size="17" font-weight="650" fill="#f3fff8" direction="ltr"><title>${esc(s)}</title>${esc(label(s))}</text></g>`).join('');
-  const paths=routes.map(group=>{
+  const label=s=>s==='Warehouse'?'المستودع':/^Branch [A-Z]$/.test(s)?'الفرع '+s.slice(-1):String(s).length>15?String(s).slice(0,14)+'…':s;
+  const nodes=(sites,x)=>sites.map(s=>`<g transform="translate(${x} ${y(sites,s)-4})"><ellipse rx="68" ry="24" cy="9" fill="#4af4c0" opacity=".15" filter="url(#blur)"/><g class="siteBlock" transform="scale(${proposed?(s==='Warehouse'?(n===1||sites.length>1 ? .78 : .82):.87):.76})">${building(0,0,s==='Warehouse')}</g>
+    <text class="nodeName" y="${proposed?65:58}" text-anchor="middle" font-size="17" font-weight="650" fill="#f3fff8" direction="ltr"><title>${esc(s)}</title>${esc(label(s))}</text></g>`).join('');
+  const event=c.case_id+':'+c.plan_revision;
+  const animate=proposed&&!planDrawn.has(event)&&prefs.art&&prefs.motion;
+  if(proposed)planDrawn.add(event);
+  const paths=routes.map((group,idx)=>{
     const {from,to}=group[0], qty=total(group);
     const a=y(sources,from), b=y(targets,to), middle=y(routes,group);
-    const end=to==='Warehouse'?180:156;
-    return `<path d="M424 ${a} C350 ${a} 375 ${middle} 337 ${middle} H233 C195 ${middle} 220 ${b} ${end} ${b}" fill="none" stroke="#88f2c3" stroke-width="2.5" class="path"/>
-    <path d="M${end+12} ${b-7}l-12 7 12 7" fill="none" stroke="#9ffcd2" stroke-width="3"/>
-    <rect x="233" y="${middle-18}" width="104" height="36" rx="18" fill="#d0ffe4"/>
-    <text x="285" y="${middle+6}" text-anchor="middle" direction="rtl" fill="#004535" font-size="17" font-weight="700">${qty===null?NA:qty+' علبة'}</text>`;
+    const end=to==='Warehouse'?184:proposed?163:156;
+    const changed=proposed?diff.some(r=>r.from===from&&r.to===to):!hasReceipt(c,to);
+    const color=changed?'#ffcf72':'#88f2c3';
+    const pair=esc(JSON.stringify([from,to]));
+    const d=`M${proposed?403:424} ${a} C350 ${a} 375 ${middle} 337 ${middle} H233 C195 ${middle} 220 ${b} ${end} ${b}`;
+    const prevGroup=arr(priorLines(c)).filter(l=>l?.from===from&&l?.to===to);
+    const oldQty=total(prevGroup);
+    const mark=changed?(!prevGroup.length?'جديد':oldQty!==qty?'كان '+oldQty:'تغيّر'):'';
+    const light=animate&&(!diff.length||changed);
+    return `<g class="tripPath ${!proposed&&freshSites.includes(to)?'illuminate':''} ${!proposed&&!changed?'verified':''} ${light?'spark':''}" data-pair="${pair}" style="--wait:${Math.min(idx,4)*150}ms">
+    ${light?`<defs><mask id="reveal${idx}" maskUnits="userSpaceOnUse" x="0" y="0" width="570" height="${height}"><path d="${d}" stroke="#fff" fill="none" pathLength="1" stroke-width="32" class="maskInk"/></mask></defs>`:''}
+    <g ${light?`mask="url(#reveal${idx})"`:''}>
+    <path d="${d}" fill="none" stroke="${color}" stroke-opacity=".38" stroke-width="11" filter="url(#blur)"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="3" class="path"/>
+    <path d="M${end+12} ${b-7}l-12 7 12 7" fill="none" stroke="${color}" stroke-linecap="round" stroke-width="3.5"/>
+    </g>
+    ${light?`<path class="pulseTrail" d="${d}" pathLength="100" stroke="${changed?'#ffedac':'#ddfff7'}" stroke-width="5" fill="none" stroke-linecap="round"/>`:''}
+    ${mark&&proposed?`<g transform="translate(285 ${middle-37})"><rect x="-50" y="-14" width="100" height="27" rx="10" fill="#362a17" stroke="#ffcf72"/><text class="wasQty" text-anchor="middle" y="6" direction="rtl" font-size="16" font-weight="700" fill="#ffdf97">${mark}</text></g>`:''}
+    ${!proposed?`<g transform="translate(285 ${middle-35})"><circle r="14" fill="#102637" stroke="${color}" stroke-width="2"/><path d="${changed?'M0-8V0L6 4':'M-7 0l5 5 9-10'}" stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`:''}
+    <rect x="229" y="${middle-19}" width="112" height="38" rx="14" fill="${changed?'#ffe0a0':'#c9ffe8'}"/>
+    <text class="mapQty" x="285" y="${middle+7}" text-anchor="middle" direction="rtl" fill="${changed?'#582900':'#004535'}" font-size="19" font-weight="750">${qty===null?NA:qty+' علبة'}</text></g>`;
   }).join('');
-  return `<div class="art diagram" aria-hidden="true"><svg viewBox="0 0 570 ${height}" direction="ltr" style="max-height:${Math.max(244,height*.72)}px">
+  return `<div class="art diagram ${animate?'drawOnce':''}" aria-hidden="true"><svg viewBox="0 0 570 ${height}" direction="ltr" style="max-height:${Math.max(244,height*(proposed ? .96 : .72))}px">
 <defs>
 <filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
 <linearGradient id="slab" x2=".2" y2="1"><stop stop-color="#91dac1"/><stop offset="1" stop-color="#ddfbe3"/></linearGradient>
@@ -1304,43 +2103,25 @@ function network(c){
 <g id="crate"><path d="M-10-15V0L0 5V-10Z" fill="#f8bf69"/><path d="M10-15V0L0 5V-10Z" fill="#c9783e"/><path d="M-10-15 0-20 10-15 0-10Z" fill="#ffe7a4"/><path d="M-5-17.5 5-12.5v6" stroke="#fff4c5" stroke-width="3" fill="none"/></g>
 <pattern id="tile" width="120" height="58" patternUnits="userSpaceOnUse"><path d="M0 29 60 0 120 29 60 58Z" fill="none" stroke="#79ccae" stroke-opacity=".12"/></pattern>
 </defs>
-  <rect width="570" height="${height}" fill="url(#tile)"/>${paths}${nodes(sources,475)}${nodes(targets,91)}</svg></div>`;
-}
-function coverage(c){
-  const lines=arr(c.plan);
-  const rows=arr(c.impact).map(r=>{
-    const adds=total(lines.filter(l=>l.to===r.site)), subs=total(lines.filter(l=>l.from===r.site));
-    const finite=Number.isFinite;
-    const after=[r.available,r.daily_demand,adds,subs].every(finite) && r.daily_demand>0 ? (r.available+adds-subs)/r.daily_demand : null;
-    return {...r,after};
-  });
-  const max=Math.max(1,...rows.flatMap(r=>[r.days_cover,r.after]).filter(Number.isFinite));
-  const days=n=>Number.isFinite(n)?show(n.toFixed(1))+' يوم':NA;
-  const width=n=>100*Math.max(0,n)/max;
-  return panel(h2('أيام التغطية','bars')+
-    `<p class="muted small">بعد التعليق ${ic('left')} المتوقّع بعد الخطة</p>`+
-    (rows.map(r=>`<div class="cover">
-    <div class="between"><strong>${siteName(r.site)}</strong>
-      ${r.daily_demand===0?`<span class="muted small">مخزون احتياطي · لا يصرف للمرضى مباشرة</span>`:`<div class="row"><span class="muted">${days(r.days_cover)}</span>${ic('left')}<strong>${days(r.after)}</strong></div>`}</div>
-    ${[r.days_cover,r.after].every(Number.isFinite)?`<div class="bar art"><i style="width:${width(Math.max(r.days_cover,r.after))}%"></i><b style="width:${width(Math.min(r.days_cover,r.after))}%"></b></div>`:''}
-    <small>المتاح ${packs(r.available)}${r.daily_demand===0?'':' · الطلب اليومي '+packs(r.daily_demand)}</small>
-    ${r.below_threshold===true?'<div class="small" style="color:var(--amber)">تحت حدّ الأمان بعد التعليق</div>':''}</div>`).join('')||NA)+
-    '<details class="cardline"><summary>كيف تُحسب التغطية المتوقعة؟</summary><p class="muted">نضيف الوارد ونطرح الصادر من المتاح بعد التعليق، ثم نقسم الناتج على الطلب اليومي.</p></details>');
+  <rect width="570" height="${height}" fill="url(#tile)"/>${paths}${nodes(sources,475)}${nodes(targets,91)}</svg>${proposed?'<div class="mapCaption">مسارات مقترحة · لم يبدأ النقل</div>':''}</div>`;
 }
 function validation(c,l){return arr(c.validation).find(v=>v.line_id===l.line_id)}
 function canApprove(c){
   return Array.isArray(c.plan)&&Number.isInteger(c.plan_revision)&&c.plan.every(l=>l.line_id&&l.from&&l.to&&Number.isFinite(l.qty)&&l.qty>0&&validation(c,l)?.valid===true)
     &&!(c.snapshot_hash&&c.validated_hash&&c.snapshot_hash!==c.validated_hash);
 }
-function transferRows(c,editable=false){
+function transferRows(c,editable=false,diff=[],showMap=false){
   return arr(c.plan).map((l,i)=>{
     const v=validation(c,l);
-    return `<div class="route">
-      <div class="between"><div class="row"><strong>${siteName(l.from)}</strong>${ic('left')}<strong>${siteName(l.to)}</strong></div>
-        <span class="amt">${packs(l.qty)}</span></div>
+    const modified=diff.find(d=>routeKey(d)===routeKey(l));
+    const name=`${siteName(l.from)} ${ic('left')} ${siteName(l.to)}`;
+    return `<div class="route ${modified?'modified':''}" data-source="${esc(l.from)}" data-slot="${i}" data-target="${esc(l.to)}" data-route="${esc(JSON.stringify([l.from,l.to]))}">
+      <div class="between">${showMap?`<button class="traceTrip" type="button" data-act="traceTrip" aria-pressed="false" aria-label="إبراز المسار من ${esc(arabicSites(l.from))} إلى ${esc(arabicSites(l.to))}، الشحنة ${esc(l.line_id)}" title="إبراز المسار والتغطية">${ic(l.from==='Warehouse'?'box':'branch')}${name}${ic('branch')}</button>`:`<div class="row"><strong>${name}</strong></div>`}
+        <span class="row">${modified?tag(modified.before?'تغيّر':'جديد','amber'):''}<span class="amt">${packs(l.qty)}</span></span></div>
+      ${showMap?'<div class="tripRead" role="status"></div>':''}
       <div class="between"><small>${show(l.line_id)} · الدفعة ${show(l.lot)} · الصلاحية ${show(l.expiry)}</small>
-        <div class="row">${v?.valid===true?tag('صالح','','check'):v?.valid===false?tag('غير صالح','red'):tag('التحقّق غير متاح','dim')}
-        ${editable?btn('reject','رفض السطر','','mini',`data-i="${i}"`):''}</div></div>
+        <div class="row">${v?.valid===true?tag(showMap?'اجتازت الفحص':'صالح','','check'):v?.valid===false?tag('غير صالح','red'):tag('التحقّق غير متاح','dim')}
+        ${editable?btn('reject','رفض وتعديل','sliders','mini',`data-i="${i}" aria-label="رفض وتعديل الشحنة ${esc(l.line_id)} إلى ${esc(arabicSites(l.to))}"`):''}</div></div>
       ${v?.invalid_reason?notice(show(v.invalid_reason),'red'):''}
       ${l.reason?`<details id="reason${i}"><summary>سبب الاختيار</summary><p>${show(arabicSites(l.reason))}</p></details>`:''}</div>`;
   }).join('');
@@ -1355,44 +2136,46 @@ function gap(c){
 }
 function plan(c){
   const lines=arr(c.plan), empty=Array.isArray(c.plan)&&!lines.length;
-  const info=empty?'ما في تحويلات مقترحة. راجع المواقع المتأثرة قبل الإغلاق.':'راجع الكميات والتغطية، وارفض أي سطر بحاجة لتعديل.';
+  const diff=planChanges(c), shortage=arr(c.uncovered);
+  const info=planTip(c,diff);
   const disabled=!canApprove(c);
-  const kinds={max_qty:'سقف لكل سطر',exclude_source:'استبعاد مصدر',exclude_lot:'استبعاد دفعة'};
+  const kinds={max_qty:'سقف لكل شحنة',exclude_source:'استبعاد مصدر',exclude_lot:'استبعاد دفعة'};
   const caps=arr(c.constraints).filter(k=>k.type==='max_qty').map(k=>k.value), cap=caps.length?Math.min(...caps):null;
-  const constraints=arr(c.constraints).map((k,i)=>`<div class="kv between"><span>${kinds[k.type]||'قيد'} · <b>${k.type==='max_qty'?packs(k.value):show(k.type==='exclude_source'?siteName(k.value):k.value)}</b>${k.type==='max_qty'&&k.value===cap&&caps.length>1?' '+tag('هذا المطبّق','amber'):''}</span>${disabled?'':btn('unconstrain','إزالة','x','mini',`type="button" data-i="${i}"`)}</div>`).join('')
+  const constraints=arr(c.constraints).map((k,i)=>`<div class="kv between"><span>${kinds[k.type]||'قيد'} · <b>${k.type==='max_qty'?packs(k.value):k.type==='exclude_source'?siteName(k.value):show(k.value)}</b>${k.type==='max_qty'&&k.value===cap&&caps.length>1?' '+tag('هذا المطبّق','amber'):''}</span>${disabled?'':btn('unconstrain','إزالة','x','mini',`type="button" data-i="${i}"`)}</div>`).join('')
     +(caps.length>1?`<p class="muted small">عند وجود أكثر من سقف، يُطبّق الأصغر (${packs(cap)}). سقف أكبر لا يرفعه؛ أزل السقف الأصغر لترفع الكمية.</p>`:'')
     +(arr(c.constraints).length?'<p class="muted small">إزالة قيد تعيد التخطيط من دونه، وتظهر نسخة جديدة تحتاج موافقتك.</p>':'');
-  return heading(c,'خطة نقل البديل',info,'turn',tag('الموافقة الثانية','amber'))+
-    `<div class="grid"><div class="stack">
-      ${panel(h2('مسارات النقل','map',tag('النسخة '+show(c.plan_revision),'dim'))+network(c)+
-        (empty?notice('خطة فارغة. يستمر توثيق التعليق داخل القضية.'):transferRows(c,Number.isInteger(c.plan_revision))||NA)+
-        `<details class="cardline" open id="constraints"><summary>القيود التي وضعتها</summary>${constraints||(disabled?'<p class="muted small">لا توجد قيود على هذه الخطة.</p>':'<p class="muted small">لا توجد قيود بعد. هذه هي الخطة كما حسبها الكود. عندما ترفض سطراً، يظهر قيدك هنا مع زر «إزالة» للتراجع عنه.</p>')}</details>`+
+  return heading(c,'خطة نقل البديل',info,'journey',tag('الموافقة الثانية','amber'))+
+    `<div class="grid planPage"><div class="stack">
+      ${panel(h2('مسارات النقل','map',tag('النسخة '+show(c.plan_revision),'dim'))+'<div class="tripBoard">'+tripOverview(c)+network(c,diff,true)+'</div>'+revisionStrip(c,diff)+riskBrief(c)+
+        (empty?`<div class="emptyTrip">${ic('box')}<h3>لا توجد شحنات مقترحة</h3><p>يبقى التعليق مسجّلًا في القضية. راجع الأثر قبل الإغلاق.</p></div>`:transferRows(c,Number.isInteger(c.plan_revision),diff,true)||NA)+
+        `<details class="cardline" ${constraints?'open':''} id="constraints"><summary>القيود التي وضعتها</summary>${constraints||(disabled?'<p class="muted small">لا توجد قيود على هذه الخطة.</p>':'<p class="muted small">ما في قيود حاليًا. بعد إعادة التخطيط بتقدر تراجع القيود أو تزيلها من هون.</p>')}</details>`+
         `<details class="cardline" id="hash"><summary>بصمة المخزون</summary>${kv('اللقطة',show(c.snapshot_hash))}${kv('وقت التحقّق',show(c.validated_hash))}</details>`)}
       ${empty?affected(c):''}
-    </div><div class="stack side">${coverage(c)}
-    ${gap(c)}${conflictNote(c)}
+    </div><div class="stack side">${proposalCoverage(c)}
+    ${conflictNote(c)}
     ${arr(c.plan_review?.confirmed).map(x=>notice(show(arabicSites(String(x.evidence).replace('في uncovered','بعد الخطة'))),'yellow')).join('')}
-    <section class="decision between"><div><h2>${ic('clip')}اعتماد الصيدلي</h2>
-    <p>${disabled?'تعذّر التحقّق من صلاحية الخطة أو رقم نسختها. لا يمكن اعتمادها.':empty?'ستُغلق القضية من دون نقل.':'المقترح '+packs(total(lines))+' · عدد الوجهات '+destinations(c).length}</p></div>
-    ${btn('approve',empty?'مراجعة الإغلاق':'اعتماد الخطة','check','primary',disabled?'disabled':'')}</section>
+    <section class="decision between ${shortage.length?'hasGap':''}"><div><h2>${ic('clip')}اعتماد الصيدلي</h2>
+    <p>${disabled?'تعذّر التحقّق من صلاحية الخطة أو رقم نسختها. لا يمكن اعتمادها.':empty?'ستُغلق القضية من دون نقل.':'المقترح '+packs(total(lines))+' · عدد الوجهات '+destinations(c).length+(shortage.length?' · راجع العجز قبل الاعتماد':'')}</p></div>
+    ${btn('approve',empty?'مراجعة الإغلاق':'مراجعة واعتماد','eye','primary',disabled?'disabled':'')}</section>
     ${c.summaries?.planning?panel(`<details id="planSummary"><summary>ملخّص الوكيل</summary><p>${esc(c.summaries.planning)}</p></details>`):''}</div></div>`;
 }
 // لماذا كمية هذا السطر بهذا الحجم؟ من بيانات القضية فقط، بلا تخمين.
 function whyQuantity(c,line){
+ const {safety,target}=coveragePolicy(c);
   const imp=arr(c.impact).find(r=>r.site===line.to);
   const src=arr(c.plan_sources).find(r=>r.site===line.from);
   const toSite=arr(c.plan).filter(l=>l.to===line.to), sent=total(toSite);
   const out=[];
   if(imp&&Number.isFinite(imp.available)&&imp.daily_demand>0){
-    const need=Math.max(0,Math.round(7*imp.daily_demand-imp.available));
-    out.push(`<li><b>${siteName(line.to)}</b> بقي عنده ${show(imp.available)} علبة صالحة ويصرف ${show(imp.daily_demand)} يومياً، أي تكفيه ${show((imp.available/imp.daily_demand).toFixed(1))} يوم. الهدف 7 أيام = ${show(Math.round(7*imp.daily_demand))} علبة، فيحتاج ${show(need)}.${toSite.length>1?` تصله في هذه الخطة ${show(sent)} علبة من ${show(toSite.length)} أسطر.`:''}</li>`);
+    const need=Math.max(0,Math.round(target*imp.daily_demand-imp.available));
+    out.push(`<li><b>${siteName(line.to)}</b> بقي عنده ${show(imp.available)} علبة صالحة ويصرف ${show(imp.daily_demand)} يومياً، أي تكفيه ${show((imp.available/imp.daily_demand).toFixed(1))} يوم. الهدف ${target} أيام = ${show(Math.round(target*imp.daily_demand))} علبة، فيحتاج ${show(need)}.${toSite.length>1?` تصله في هذه الخطة ${show(sent)} علبة من ${show(toSite.length)} أسطر.`:''}</li>`);
   }
-  if(src) out.push(`<li><b>${siteName(line.from)}</b> عنده ${show(src.stock)} علبة صالحة من الدواء نفسه، ويجب أن يبقى عنده ${show(src.keep)} على الأقل${line.from==='Warehouse'?' احتياطاً':' لتغطية مرضاه 5 أيام'}، فأقصى ما يمكن نقله منه ${show(src.movable)} علبة.</li>`);
+  if(src) out.push(`<li><b>${siteName(line.from)}</b> عنده ${show(src.stock)} علبة صالحة من الدواء نفسه، ويجب أن يبقى عنده ${show(src.keep)} على الأقل${line.from==='Warehouse'?' احتياطاً':' لتغطية مرضاه '+safety+' أيام'}، فأقصى ما يمكن نقله منه ${show(src.movable)} علبة.</li>`);
   const caps=arr(c.constraints).filter(k=>k.type==='max_qty').map(k=>k.value), cap=caps.length?Math.min(...caps):Infinity;
-  if(line.qty===cap) out.unshift(`<li class="limit"><b>الكمية مقيّدة بسقف وضعته أنت: ${packs(cap)} لكل سطر.</b> من دونه كانت الخطة ستعطي أكثر. لرفعها أزل هذا السقف من «القيود التي وضعتها» تحت الخطة.</li>`);
+  if(line.qty===cap) out.unshift(`<li class="limit"><b>الكمية مقيّدة بسقف وضعته أنت: ${packs(cap)} لكل سطر.</b>  لرفعها أزل هذا السقف من «القيود التي وضعتها» تحت الخطة.</li>`);
   out.push('<li>النقل يتم بدفعات من 10 علب، لذلك تُقرَّب الكمية للأسفل إلى أقرب 10.</li>');
-  return `<details class="cardline why" open><summary>لماذا ${packs(line.qty)}؟</summary><ul>${out.join('')}</ul>
-    <p class="muted small">${line.qty===cap?'هذه النافذة تضيف قيوداً تُنقص الكمية فقط. لزيادتها أزل السقف الذي يحدّها.':'الخطة تعطي الفرع ما يوصله إلى 7 أيام بالضبط، ولا تأخذ من المصدر أكثر مما يتحمّل، لذلك لا يوجد خيار زيادة. أي نقص يظهر كعجز بدل سحبه من مخزون آمن.'}</p></details>`;
+  return `<details class="cardline why"><summary>لماذا ${packs(line.qty)}؟</summary><ul>${out.join('')}</ul>
+    <p class="muted small">${line.qty===cap?'هذه النافذة تضيف قيوداً تُنقص الكمية فقط. لزيادتها أزل السقف الذي يحدّها.':'الهدف تغطية '+target+' أيام. الكمية الفعلية بتعتمد على المخزون المتاح وحجم الشحنة والقيود. راجع التغطية المتوقّعة بعد التعديل.'}</p></details>`;
 }
 // فحص قيمة السقف قبل الإرسال، مع السبب
 function capProblem(line,value){
@@ -1408,7 +2191,7 @@ function capProblem(line,value){
 function capEffect(c,value){
   const hit=arr(c.plan).filter(l=>l.qty>value);
   if(!hit.length)return '';
-  return `السقف ينطبق على كل أسطر الخطة، لا على هذا السطر وحده. سيتغيّر: ${hit.map(l=>`${show(l.line_id)} من ${show(l.qty)} إلى ${show(value)}`).join('، ')}. ما ينقص يبحث له المخطط عن مصدر آخر، وإلا يظهر كعجز.`;
+  return `السقف يسري على كل شحنة. الشحنات المتأثرة حاليًا: ${hit.map(l=>`${show(l.line_id)} من ${show(l.qty)} إلى ${show(value)}`).join('، ')}. ما ينقص يبحث له المخطط عن مصدر آخر، وإلا يظهر كعجز.`;
 }
 // الرسائل جمل ثابتة، والأرقام فيها تمر عبر show() التي تهرّبها
 function showCap(text){const b=$('capError');b.innerHTML=ic('alert')+'<span>'+text+'</span>';b.hidden=false;$('cap').setAttribute('aria-invalid','true');b.scrollIntoView({block:'nearest'})}
@@ -1422,26 +2205,31 @@ function reject(c,index){
   const line=c.plan[index];
   if(!line)return;
   proposal={caseId:c.case_id,revision:c.plan_revision,line};
-  popup('رفض السطر وإعادة التخطيط',`<form class="stack" id="rejectForm" novalidate>${taskLines([line])}${whyQuantity(c,line)}
-    <label>القيد الجديد<select id="kind"><option value="max_qty">حدّ أقصى لكمية كل سطر</option>
-    <option value="exclude_source" ${line.from?'':'disabled'}>استبعاد المصدر · ${siteName(line.from)}</option>
-    <option value="exclude_lot" ${line.lot?'':'disabled'}>استبعاد الدفعة · ${show(line.lot)}</option></select></label>
-    <label id="capLabel">أقصى عدد علب لكل سطر<input id="cap" type="number" min="1" step="10" max="${Math.max(1,line.qty-1)}" inputmode="numeric" required ${mock?'value="40"':''} aria-describedby="capHelp"></label>
-    <p id="capHelp" class="muted small">اكتب رقماً أقل من ${show(line.qty)}، بمضاعفات 10.</p>
+  popup('تعديل قيود النقل',`<form class="stack" id="rejectForm" novalidate>${taskLines([line])}${whyQuantity(c,line)}
+    <label>القيد الجديد<select id="kind"><option value="max_qty">حدّ أقصى لكل شحنة</option>
+    <option value="exclude_source" ${!mock&&line.from?'':'disabled'}>استبعاد المصدر · ${siteName(line.from)}</option>
+    <option value="exclude_lot" ${!mock&&line.lot?'':'disabled'}>استبعاد الدفعة · ${show(line.lot)}</option></select></label>
+    <label id="capLabel">أقصى عدد علب لكل شحنة<input id="cap" type="number" min="1" step="10" max="${Math.max(1,line.qty-1)}" inputmode="numeric" required ${mock&&line.qty>40?'value="40"':''} aria-describedby="capHelp"></label>
+    <p id="capHelp" class="muted small">${mock?'المحاكاة تدعم سقف 40 علبة للشحنة الأكبر من 40 فقط.':'اكتب رقمًا أقل من '+show(line.qty)+'، بمضاعفات 10.'}</p>
     <div id="capError" class="fieldError" role="alert" hidden></div>
     <p id="capEffect" class="sampleInfo" aria-live="polite" hidden></p>
     <label>سبب الرفض (اختياري)<textarea id="note" rows="2"></textarea></label>
     ${notice('بعد إعادة التخطيط تظهر نسخة جديدة من الخطة، وتحتاج موافقتك عليها من جديد.','yellow')}
     <div class="row"><button type="submit" class="primary">${ic('reset')}إعادة التخطيط</button>${btn('close','إلغاء','','outline','type="button"')}</div></form>`,'sliders');
+  if(mock&&line.qty<=40){
+    $('capHelp').textContent='المحاكاة تدعم تعديل الشحنة الأكبر من 40 علبة فقط. اختر شحنة أكبر أو أزل السقف الحالي من القيود.';
+    $('cap').disabled=true;
+    $('rejectForm').querySelector('[type=submit]').disabled=true;
+  }
   capPreview();
 }
 function approval(c){
   if(!canApprove(c))return;
   proposal={caseId:c.case_id,revision:c.plan_revision};
-  popup('مراجعة النسخة '+show(c.plan_revision),`<div class="stack">
+  popup('مراجعة النسخة '+show(c.plan_revision),`<div class="stack finalCheck">${decisionBrief(c)}
     ${c.plan.length?taskLines(c.plan):notice('اعتماد خطة فارغة يُغلق القضية دون نقل.','yellow')}
-    ${gap(c)}${conflictNote(c)}${c.plan.length?notice('بعد موافقتك يبدأ الوكيل تجهيز مهام الفروع والتنبيهات.'):''}
-    <div class="row">${btn('submitApprove',c.plan.length?'اعتماد وبدء التنفيذ':'اعتماد وإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'check');
+    ${conflictNote(c)}${c.plan.length?notice(mock?'محاكاة محلية. ستظهر مهام الاستلام التجريبية دون إرسال تنبيهات حقيقية.':'بعد الاعتماد يبدأ تجهيز مهام الفروع والتنبيهات. الاستلام يحتاج تأكيد كل وجهة.'):''}
+    <div class="row">${btn('submitApprove',c.plan.length?(arr(c.uncovered).length?'اعتماد مع العجز':'اعتماد وبدء التنفيذ'):'اعتماد وإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'check');
 }
 
 
@@ -1449,28 +2237,51 @@ function approval(c){
 function branchURL(c,site){
   return 'branch.html?'+new URLSearchParams({case:c.case_id,site,...(mock?{mock:'1'}:{})});
 }
+const receiptHistory=new Map();
 function receipts(c){
   const sites=destinations(c), count=sites.filter(s=>hasReceipt(c,s)).length;
   const closed=c.state==='closed', done=closed&&c.close_reason==='done';
-  const title=closed?'إغلاق القضية':'استلام البديل';
-  const msg=done?'كل وجهات الخطة أكّدت استلام البديل. بتقدر تراجع سجل القضية.':closed?'راجع سبب الإغلاق وآخر قرار مسجّل.':'افتح مهمة كل فرع بنافذة مستقلة. بتتحدّث التأكيدات هون تلقائيًا.';
+  const title=closed?'ملخّص القضية المغلقة':'استلام البديل';
+  const pending=sites.filter(s=>!hasReceipt(c,s));
+  const lastReceipt=receiptHistory.get(c.case_id);
+  const fresh=sites.filter(s=>lastReceipt&&!lastReceipt.has(s)&&hasReceipt(c,s));
+  const msg=done?'كل الفروع أكّدت الاستلام. بتقدر تراجع سجل القضية.':closed?'راجع سبب الإغلاق وآخر قرار مسجّل.':pending.length===1?'ضلّ تأكيد '+siteName(pending[0])+'. بتنسكر القضية بعد تأكيد كل الوجهات.':'افتح مهمة كل فرع وطابق الدفعة والكمية. إرسال التنبيه لحاله ما بأكّد الاستلام.';
+  const received=arr(c.plan).filter(l=>hasReceipt(c,l.to));
+  const waiting=arr(c.plan).filter(l=>!hasReceipt(c,l.to));
+  const summary=sites.length?`<section class="receiptTop" role="status">
+    <div class="ring ${fresh.length?'newStamp':''}" style="--ratio:${100*count/sites.length}%"><bdi>${count} / ${sites.length}</bdi></div>
+    <div><small>تأكيدات الفروع</small><strong>${pending.length?'بانتظار '+pending.map(siteName).join('، '):'اكتمل الاستلام'}</strong></div>
+    <div><small>تأكّد استلامها</small><strong>${packs(total(received))}</strong></div>
+    <div><small>بانتظار التأكيد</small><strong>${packs(total(waiting))}</strong></div></section>`:'';
+
+  receiptHistory.set(c.case_id,new Set(sites.filter(s=>hasReceipt(c,s))));
   const tasks=sites.map(s=>{
     const lines=c.plan.filter(l=>l.to===s), a=arr(c.alerts).find(a=>a.site===s), got=hasReceipt(c,s);
-    return `<div class="task"><div class="between"><div class="row">${ic('branch')}<h3>${siteName(s)}</h3></div>${got?tag('تأكّد الاستلام','','check'):tag('بانتظار التأكيد','amber','clock')}</div>
-      ${taskLines(lines)}
-      <div class="between" style="margin-top:10px">${alertState(a)}
-      <a class="btn mini" href="${esc(branchURL(c,s))}" rel="noopener" target="_blank">${ic('phone')}${got?'عرض التأكيد':'فتح مهمة الفرع'}${ic('left')}</a></div></div>`;
+    return `<article class="dropCard ${got?'landed':''} ${got&&lastReceipt&&!lastReceipt.has(s)?'justIn':''}">
+      <div class="between"><div class="row">${sitePicture(s)}<div><h3>${siteName(s)}</h3>${got?tag('تأكّد الاستلام','','check'):tag('بانتظار التأكيد','amber','clock')}</div></div><strong class="amt">${packs(total(lines))}</strong></div>
+      ${lines.map(l=>`<div class="packing"><div class="between"><span>${ic('box')} من ${siteName(l.from)} · ${show(l.line_id)}</span>${lines.length>1?'<b>'+packs(l.qty)+'</b>':''}</div>
+      <div class="between"><span>الدفعة البديلة <b class="batchCode">${show(l.lot)}</b></span><span>الصلاحية ${show(l.expiry)}</span></div></div>`).join('')}
+      <div class="between dropFoot">${alertState(a)}
+      <a class="btn ${got?'outline':'primary'}" href="${esc(branchURL(c,s))}" rel="noopener" target="_blank" aria-label="${got?'عرض تأكيد':'فتح مهمة'} ${esc(arabicSites(s))} في نافذة جديدة">${ic(got?'eye':'phone')}${got?'عرض التأكيد':'فتح مهمة الفرع'}${ic('left')}</a></div></article>`;
   }).join('');
   const noTransfer=c.close_reason==='no_transfer', noImpact=c.close_reason==='no_impact';
-  return heading(c,title,msg,closed?'done':'turn',closed?tag(shortTitle(c),'','check'):'')+
-    `<div class="grid"><div class="stack">
+  const held=arr(c.lines).filter(l=>arr(c.confirmed_rows).includes(l.row_ref));
+  const ledger=closed?`<section class="receiptTop endCard" role="status">
+    <div class="seal">${ic('check')}</div>
+    <div><small>نتيجة القضية</small><strong>${done&&!pending.length&&sites.length?(arr(c.uncovered).length?'اكتمل الاستلام مع عجز':'اكتمل استلام البديل'):noTransfer?'إغلاق دون نقل':noImpact?'إغلاق دون تعليق':shortTitle(c)}</strong></div>
+    <div><small>التعليق المسجّل</small><strong>${noImpact?packs(0):held.length&&held.length===arr(c.confirmed_rows).length?packs(total(held)):NA}</strong></div>
+    <div><small>البديل المؤكّد</small><strong>${packs(total(received))}</strong>${sites.length?'<small>تأكيدات الفروع '+count+' من '+sites.length+'</small>':''}</div>
+    <button class="mini" data-act="openRecord">${ic('list')} راجع السجل (${arr(c.audit_chain).length})</button></section>`:'';
+  const update=fresh.length?'تأكّد استلام '+packs(total(received.filter(l=>fresh.includes(l.to))))+' في '+fresh.map(siteName).join('، ')+'. ':'';
+  return heading(c,title,update+msg,closed?'done':'turn',closed?tag(shortTitle(c),'','check'):'')+
+    `${closed?ledger:summary}<div class="grid receiveGrid"><div class="stack">
     ${gap(c)}
     ${noImpact||noTransfer?
       panel(h2(noImpact?'لا صفوف مؤكّدة':'أُغلقت بخطة فارغة','clip')+
       notice(noImpact?'لم يُعتمد أي صف للتعليق في هذه القضية.':'لا توجد تحويلات. تظل المواقع المتأثرة موثّقة في القضية.')):
-      panel(h2('مهام الفروع','branch',tag('تأكيدات الاستلام · '+count+' من '+sites.length,count===sites.length?'':'amber'))+(tasks||NA))}
+      panel(h2(closed?'تأكيدات الفروع':'مهام الفروع','branch',tag(packs(total(arr(c.plan)))+' بالخطة','dim','box'))+(tasks||NA))}
     ${!noImpact?affected(c):''}
-    </div><div class="stack">${sites.length?network(c):''}${facts(c)}
+    </div><div class="stack">${sites.length?'<section class="receiptMap">'+network(c,[],false,fresh)+'<div class="keys"><span>بانتظار التأكيد</span><span>استلام مؤكّد</span></div></section>':''}${facts(c,true)}
     ${closed?btn('new','بلاغ جديد','reset','primary'):notice('حالة التنبيه مستقلة عن استلام البديل. تأكيد الفرع يُسجّل استلام الكمية فقط.')}</div></div>`;
 }
 function stopped(c){
@@ -1490,8 +2301,115 @@ function rowsMovedBanner(c){
   if(at<0||audit.slice(at+1).some(e=>e.action==='transition'&&e.actor==='user')) return '';
   return notice(`<b>${ic('alert')} تغيّر المخزون بعد عرض الصفوف</b><p>عُدِّلت ملفات المخزون بعد أن عرضنا الصفوف، فقد يشير رقم السطر نفسه الآن إلى دواء أو دفعة أخرى. أعدنا المطابقة على المخزون الحالي؛ راجع الصفوف وأكّد من جديد.</p>`,'yellow');
 }
+
+// ===== Agent analysis replay =====
+// Every value shown here comes from this case's saved record: the audit chain, the notice quotes,
+// the inventory lines and the RxNorm/openFDA/link results. Nothing is invented for the display.
+const analysisSeen=new Set(JSON.parse(sessionStorage.getItem('rc:analysisSeen')||'[]'));
+let analysisOpen=false, anIndex=0, anField=1, anTimer=0;
+function analysisSteps(c){
+  const audit=arr(c.audit_chain);
+  let end=audit.findLastIndex(e=>e.action==='transition'&&/^matching ->/.test(String(e.details)));
+  if(end<0)end=audit.length;
+  let start=audit.slice(0,end).findLastIndex(e=>e.action==='transition');
+  return audit.slice(start+1,end).filter(e=>['tool_call','tool_error','tool_rejected'].includes(e.action)).map(e=>({
+    name:String(e.details||'').split(/[\s:]/)[0]||e.action,error:e.action!=='tool_call',details:String(e.details||'')}));
+}
+const anText={
+  parse_notice:['استخراج بيانات المستحضر','اختر أي حقل لإبراز مصدره في نص البلاغ. الوكيل لا يقبل حقلاً بلا اقتباس من النص.'],
+  check_notice_links:['مراجعة الروابط المرفقة','يفحص الروابط في البلاغ قبل أن يثق بها.'],
+  find_matches:['توزيع الكمية المطابقة','يطابق الدفعة في مخزون كل موقع، ويستبعد ما يختلف في المستحضر أو التركيز أو الشكل.'],
+  lookup_drug_identity:['هوية الدواء في RxNorm','يتأكد من هوية المستحضر. مطابقة الدفعة خطوة مستقلة.'],
+  search_fda_recalls:['نتيجة البحث في openFDA','غياب الدفعة من النتائج لا ينفي البلاغ، وما زال القرار لك.'],
+  finish_step:['بانتظار مراجعة الصيدلي','هنا يتوقف الوكيل. لا يُعلَّق شيء قبل موافقتك.']
+};
+const anTile=(k,v,w='')=>`<div class="anTile ${w}"><small>${k}</small><b>${v}</b></div>`;
+const anSolo=(big,text,tiles,icon)=>`<div class="anSolo"><div><div class="anBig">${big}</div><p>${text}</p><div class="anTiles">${tiles}</div></div><div class="anIcon">${ic(icon)}</div></div>`;
+const anFieldsOf=c=>[['product','المستحضر',product(c.notice||{})],['lots','رقم الدفعة',lots(c.notice)],['expiry','تاريخ الانتهاء',c.notice?.expiry],['recall_class','التصنيف',c.notice?.recall_class]].filter(f=>present(f[2]));
+function anScene(c,step){
+  const n=c.notice||{}, q=n.quotes||{};
+  if(step.error)return anSolo('تعذّر تشغيل الأداة',`<bdi>${esc(step.details)}</bdi>`,'','alert');
+  switch(step.name){
+  case 'parse_notice':{
+    const fields=anFieldsOf(c), lines=String(c.raw_text||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,9);
+    const quoted=new Set(fields.map(f=>q[f[0]]).filter(Boolean));
+    if(anField>=fields.length)anField=0;
+    const hot=q[fields[anField]?.[0]];
+    return `<div class="anRead"><div class="anPaper" dir="ltr"><b>${ic('scan')} RECALL NOTICE</b>${lines.map((l,i)=>`<span data-line="${i}" class="${l===hot?'hot':quoted.has(l)?'q':''}">${esc(l)}</span>`).join('')}</div>
+      <div class="anFields">${fields.map((f,i)=>`<button class="anField" data-act="anField" data-i="${i}" aria-pressed="${i===anField}"><small>${f[1]}</small><bdi>${esc(f[2])}</bdi></button>`).join('')}</div>
+      <svg class="anWires" aria-hidden="true"></svg></div>`;}
+  case 'check_notice_links':{
+    const l=c.link_check||{}, count=l.urls_checked, bad=arr(l.unsafe).length;
+    return anSolo(l.skipped?'تُخطّي الفحص':count?`<bdi>${count}</bdi> روابط فُحصت`:'لا روابط في البلاغ',
+      l.skipped?'لم يتوفّر مفتاح خدمة فحص الروابط.':bad?'وُجدت روابط غير آمنة.':count?'لم يُشر الفحص إلى روابط غير آمنة.':'لم يتضمّن البلاغ روابط للفحص.',
+      anTile('عدد الروابط المفحوصة',show(count))+(bad?anTile('غير آمنة',show(bad),'warn'):''),'scan');}
+  case 'find_matches':{
+    const all=arr(c.lines), ok=all.filter(l=>l.decision!=='excluded'), out=all.filter(l=>l.decision==='excluded');
+    const max=Math.max(1,...all.map(l=>Number(l.qty)||0));
+    const row=(l,cl)=>`<div class="anRow ${cl}"><strong>${siteName(l.site)}</strong><div><i style="width:${Math.max(4,(Number(l.qty)||0)/max*100)}%"></i></div><b>${packs(l.qty)}</b></div>`;
+    return `<div><div class="between" style="margin-bottom:14px"><div class="anBig">${packs(total(ok.filter(l=>l.decision==='matched')))} مطابقة</div><code>${esc(lots(n))}</code></div>
+      <div class="anRows">${ok.map(l=>row(l,l.decision==='review'?'rev':'')).join('')||'<p>لا توجد صفوف مطابقة.</p>'}${out.map(l=>row(l,'out')).join('')}</div>
+      ${out.length?`<div class="anTiles" style="margin-top:14px">${out.map(l=>anTile(siteName(l.site)+' · مستبعد',esc(l.reason||[l.form,l.strength].filter(Boolean).join(' · ')||'يختلف عن البلاغ'),'warn')).join('')}</div>`:''}</div>`;}
+  case 'lookup_drug_identity':{
+    const d=c.drug_identity||{};
+    return anSolo(d.found?'<bdi>RxNorm</bdi> تعرّف على المستحضر':d.error?'تعذّر الوصول إلى RxNorm':'لا تطابق في RxNorm',
+      d.found?`<bdi>${esc(d.official_name)}</bdi>`:'لم يُعثر على هوية مؤكدة.',anTile('معرّف RxCUI',show(d.rxcui))+anTile('عبارة البحث',show(d.search_term)),'pill');}
+  case 'search_fda_recalls':{
+    const f=c.fda_check||{};
+    return anSolo(f.error?'تعذّر إكمال البحث':f.lot_found?'وُجد سجل مطابق للدفعة':'لم تظهر الدفعة في النتائج','غياب نتيجة لا يثبت سلامة الدفعة.',
+      anTile('إجمالي النتائج',show(f.total_found))+anTile('الدفعة في النتائج',f.lot_found===true?'نعم':f.lot_found===false?'لا':NA,f.lot_found?'warn':''),'search');}
+  case 'finish_step':
+    return anSolo('القرار لك',`${packs(total(arr(c.lines).filter(l=>l.decision==='matched')))} مطابقة بانتظار مراجعتك قبل أي تعليق.`,
+      anTile('المستحضر',show(product(n)))+anTile('الدفعة',show(lots(n))),'clip');
+  default: return anSolo(esc(actions[step.name]?.[0]||step.name),'خطوة مسجّلة في سجل القضية.','','file');
+  }
+}
+function analysis(c){
+  const steps=analysisSteps(c);
+  if(anIndex>=steps.length)anIndex=Math.max(0,steps.length-1);
+  const st=steps[anIndex]||{name:'finish_step'}, [title,hint]=anText[st.name]||[actions[st.name]?.[0]||st.name,'خطوة مسجّلة في سجل القضية.'];
+  return heading(c,'تحليل بلاغ السحب','إعادة عرض لخطوات الوكيل كما سُجّلت في هذه القضية.','look',tag('من سجل القضية','dim','clock'))+
+  `<div class="an"><div><section class="anStage" aria-live="polite"><div class="between"><h2>${title}</h2><code>${esc(st.name)}</code></div>
+    <div class="anScene" id="anScene">${anScene(c,st)}</div>
+    <div class="anTalk">${mascot(st.name==='finish_step'?'turn':'look')}<p><b>حَبّوب</b>${hint}</p></div>
+    <div class="anBar" aria-hidden="true">${steps.map((s,i)=>`<i class="${i<anIndex?'on':i===anIndex?'cur':''}"></i>`).join('')}</div></section>
+    <div class="anPlayer">${btn('anPlay',anTimer?'إيقاف مؤقت':'تشغيل',anTimer?'pause':'play','primary')}${btn('anPrev','السابق','','outline',anIndex?'':'disabled')}${btn('anNext','التالي','','outline',anIndex<steps.length-1?'':'disabled')}
+    ${btn('toGate','انتقل للمراجعة','back','outline grow')}</div></div>
+  ${panel(h2('خطوات الوكيل','list')+`<div class="anSteps">${steps.map((s,i)=>`<button class="anStep ${s.error?'err':i<anIndex?'done':i===anIndex?'cur':''}" data-act="anStep" data-i="${i}" ${i===anIndex?'aria-current="step"':''}><i>${s.error?ic('alert'):i<anIndex?ic('check'):i+1}</i><span><strong>${anText[s.name]?.[0]?(actions[s.name]?.[0]||s.name):esc(s.name)}</strong><code>${esc(s.name)}</code></span></button>`).join('')}</div>
+    <small class="muted">اختر خطوة لمراجعة نتيجتها المسجّلة.</small>`)}</div>`;
+}
+function anWires(){
+  const svg=main.querySelector('.anWires'); if(!svg)return;
+  const box=svg.getBoundingClientRect(); if(!box.width)return;
+  const q=current?.notice?.quotes||{}, fields=anFieldsOf(current);
+  let out='';
+  main.querySelectorAll('.anField').forEach((b,i)=>{
+    const quote=q[fields[i]?.[0]]; if(!quote)return;
+    const line=[...main.querySelectorAll('.anPaper span')].find(s=>s.textContent===quote); if(!line)return;
+    const a=line.getBoundingClientRect(), f=b.getBoundingClientRect(), on=i===anField, col=on?'#f2c56a':'#6ddbbc';
+    const x=a.left-box.left-4, y=a.top-box.top+a.height/2, z=f.right-box.left+2, t=f.top-box.top+f.height/2, k=(x+z)/2;
+    out+=`<g fill="${col}" opacity="${on?1:.55}"><circle cx="${x}" cy="${y}" r="3"/><path d="M${x} ${y}C${k} ${y} ${k} ${t} ${z} ${t}" fill="none" stroke="${col}" stroke-width="${on?2:1.4}"/><circle cx="${z}" cy="${t}" r="3"/></g>`;
+  });
+  svg.innerHTML=out;
+}
+function showAnalysis(on){
+  if(!on){clearInterval(anTimer);anTimer=0;analysisSeen.add(current.case_id);try{sessionStorage.setItem('rc:analysisSeen',JSON.stringify([...analysisSeen]))}catch{}}
+  analysisOpen=on; if(on)anIndex=0; render(current); scrollTo({top:0,behavior:'smooth'});
+}
+function anGo(i,stop=true){if(stop){clearInterval(anTimer);anTimer=0}anIndex=i;render(current)}
+function anPlay(){
+  if(anTimer){clearInterval(anTimer);anTimer=0;render(current);return}
+  const steps=analysisSteps(current); if(anIndex>=steps.length-1)anIndex=0;
+  anTimer=setInterval(()=>{if(anIndex>=analysisSteps(current).length-1){clearInterval(anTimer);anTimer=0}else anIndex++;render(current)},prefs.motion?2600:1400);
+  render(current);
+}
+addEventListener('resize',()=>anWires());
 function render(c){
   nav(c);
+  if(c.state!=='awaiting_confirmation'||c.busy)analysisOpen=false;
+  else if(!analysisSeen.has(c.case_id)&&analysisSteps(c).length)analysisOpen=true;
+  if(analysisOpen){nav({...c,state:'matching'});main.innerHTML=rowsMovedBanner(c)+analysis(c)+logView(c);requestAnimationFrame(anWires);
+    $('live').textContent='تحليل الوكيل';document.title='RecallCraft · '+c.case_id+' · تحليل الوكيل';return}
   const views={needs_clarification:clarification,awaiting_confirmation:gate,awaiting_plan_approval:plan,awaiting_receipt:receipts,closed:receipts};
   const view=c.error&&!c.busy?stopped:c.busy||['matching','planning','executing'].includes(c.state)?working:
     Object.hasOwn(views,c.state)?views[c.state]:stopped;
@@ -1588,11 +2506,18 @@ async function send(action,data){
   }
 }
 function setSample(i){
-  selectedSample=i;
   draft=samples[i]||'';
   $('raw').value=draft;
   $('raw').dispatchEvent(new Event('input',{bubbles:true}));
-  $('raw').focus();
+  $('raw').scrollTop=0;
+  if(i<0){$('raw').focus({preventScroll:true});return}
+  const beam=document.querySelector('.hero .laser');
+  if(beam)beam.replaceWith(beam.cloneNode(true));
+  if(!prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const el of [$('sampleInfo'),$('raw')]){
+    el.getAnimations().filter(a=>a.id==='noticeChoice').forEach(a=>a.cancel());
+    el.animate([{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{id:'noticeChoice',duration:240,easing:'ease-out'});
+  }
 }
 document.addEventListener('input',e=>{
   if(e.target.id==='cap'){
@@ -1605,9 +2530,15 @@ document.addEventListener('input',e=>{
   if(e.target.id==='raw'){
     draft=e.target.value;
     $('start').disabled=!draft.trim();
-    $('rawEmpty').textContent=draft.trim()?'':'الزر يتفعّل بعد لصق نص البلاغ. المسافات وحدها لا تكفي.';
+    $('rawEmpty').textContent=draft.trim()?'':'أدخل نصًا لتفعيل التحليل.';
     document.querySelectorAll('[data-act=sample]').forEach(b=>b.setAttribute('aria-pressed',String(samples[Number(b.dataset.i)]===draft)));
-    $('sampleInfo').innerHTML=sampleHelp(samples.indexOf(draft));
+    const next=samples.indexOf(draft);
+    if($('coachArt').dataset.mood!==coachMood(next)){ $('coachArt').dataset.mood=coachMood(next); $('coachArt').innerHTML=mascot(coachMood(next)); }
+    selectedSample=next;
+    const tag=document.querySelector('.hero .readout text');
+    if(tag)tag.textContent=sampleTag(selectedSample);
+    const help=sampleHelp(selectedSample);
+    if($('sampleInfo').dataset.note!==help){$('sampleInfo').dataset.note=help;$('sampleInfo').innerHTML=help;}
   }
 });
 document.addEventListener('change',e=>{
@@ -1624,6 +2555,7 @@ document.addEventListener('change',e=>{
     decisions.set(l.row_ref,yes);
     node.closest('.line').classList.toggle('selected',yes);
     $('selection').innerHTML=selectionSummary(current);
+    $('gateSplit').innerHTML=gateSplit(current);
   }
 });
 document.addEventListener('submit',e=>{
@@ -1651,15 +2583,25 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled||sending)return;
   switch(b.dataset.act){
     case 'prefs': settings();break;
-    case 'home': location.href='index.html';break;
+    case 'night': setNight(!isNight());break;
+    case 'analysis': showAnalysis(true);break;
+    case 'toGate': showAnalysis(false);break;
+    case 'anPlay': anPlay();break;
+    case 'anPrev': anGo(anIndex-1);break;
+    case 'anNext': anGo(anIndex+1);break;
+    case 'anStep': anGo(Number(b.dataset.i));break;
+    case 'anField': anField=Number(b.dataset.i);render(current);break;
+    case 'home': location.href='index.html'+(mock?'?mock=1':'');break;
     case 'guide': setPref('guide',false);break;
     case 'close': modal.close();break;
+    case 'openRecord': $('audit').open=true;$('audit').querySelector('summary').focus();$('audit').scrollIntoView({block:'start'});break;
     case 'new': location.href=selfURL();break;
     case 'sample': setSample(Number(b.dataset.i));break;
     case 'clear': setSample(-1);break;
     case 'source': popup('نص البلاغ',`<pre dir="auto">${esc(current?.raw_text||NA)}</pre>`,'file');break;
     case 'confirm':confirmRows(current);break;
     case 'submitConfirm': send('confirm',{row_refs:[...new Set(chosen(current).map(l=>l.row_ref))]});break;
+    case 'traceTrip':pickRoute(b);break;
     case 'reject':reject(current,Number(b.dataset.i));break;
     case 'unconstrain':{const k=current.constraints[Number(b.dataset.i)];if(!k)break;
       proposal={caseId:current.case_id,revision:current.plan_revision};

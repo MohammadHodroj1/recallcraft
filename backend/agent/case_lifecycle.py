@@ -19,7 +19,7 @@ def new_case(raw_text: str, case_id: str = None, as_of: str = None) -> dict:
     case = {
         "case_id": case_id or f"CASE-{uuid.uuid4().hex[:6]}",
         "state": "matching", "raw_text": raw_text, "notice": None, "drug_identity": None, "fda_check": None, "link_check": None, "audit_chain": [], "lines": [], "impact": [],
-        "plan": [], "plan_revision": 0, "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
+        "plan": [], "plan_revision": 0, "previous_plan": None, "previous_plan_revision": None, "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
         "rows_fingerprint": None, "validated_hash": None, "approved_hash": None, "confirmed_rows": [], "received_sites": [],
         "alerts": [], "alerts_history": [], "as_of": as_of, "explanations": {}, "summaries": {}, "phone_approval": None,
         "close_reason": None, "error": None, "usage": build_empty_usage(),
@@ -74,7 +74,8 @@ def return_to_matching_if_rows_moved(case: dict, actor: str) -> bool:
     previous_state = case["state"]
     case.update({
         "state": "matching", "lines": [], "confirmed_rows": [], "rows_fingerprint": None,
-        "impact": [], "plan": [], "uncovered": [], "validation": [], "plan_review": None,
+        "impact": [], "plan": [], "previous_plan": None, "previous_plan_revision": None,
+        "uncovered": [], "validation": [], "plan_review": None,
         "snapshot_hash": None, "validated_hash": None, "approved_hash": None,
         "explanations": {}, "phone_approval": None,
         "alerts_history": case.get("alerts_history", []) + case.get("alerts", []), "alerts": [],
@@ -101,6 +102,10 @@ def apply_transition(case: dict, next_state: str, actor: str, reason: str) -> No
         raise ValueError(f"transition {previous_state} -> {next_state} is not allowed")
     case["state"] = next_state
     if next_state == "planning":
+        # نحفظ النسخة المعروضة قبل إعادة التخطيط، لتقارن الواجهة النسخة الجديدة بها
+        if case.get("plan"):
+            case["previous_plan"] = case["plan"]
+            case["previous_plan_revision"] = case.get("plan_revision")
         # عمل التخطيط القديم لم يعد صالحاً: نطلب تحققاً وبصمة جديدين
         case["validation"] = []
         case["uncovered"] = []
