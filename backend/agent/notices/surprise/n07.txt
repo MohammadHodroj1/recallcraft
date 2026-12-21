@@ -1,0 +1,5 @@
+(TEST - SYNTHETIC)
+Two-product recall ? Copper Orchard Pharma
+Amoxicillin 500 mg Capsules, lot C118, expiry 09/2027.
+Ibuprofen 400 mg Tablets, lot IB-77, expiry 09/2027.
+Both lots may have damaged cartons; quarantine each affected product.

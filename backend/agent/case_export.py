@@ -301,7 +301,9 @@ def build_receipts_section(case: dict) -> dict:
     pending = [site for site in destinations if site not in (case.get("received_sites") or [])]
     return make_section("receipts", "Branch receipts",
                         [("received_sites", to_text(case.get("received_sites"))),
-                         ("pending_sites", to_text(pending))],
+                         ("pending_sites", to_text(pending)),
+                         ("receipt_issues", to_text([f"{i.get('site')}: {i.get('received_qty')}/{i.get('expected_qty')}"
+                                                     for i in case.get("receipt_issues") or []]))],
                         table=make_table(rows, RECEIPT_COLUMNS))
 
 

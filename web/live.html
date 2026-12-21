@@ -762,6 +762,13 @@ textarea:focus,input:focus,select:focus{background:white}
 .attn.hasDanger .attnBody>.notice{border-top-color:#e39b9466}
 .night .attnBody>.notice{border-top-color:#8a6a3566}
 @media(prefers-reduced-motion:reduce){.attn>summary:after{transition:none}}
+/* الرجوع للدليل: السطر المقتبس داخل نص البلاغ */
+.srcText{display:grid;gap:2px;max-height:60dvh;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:12px;font:14px/1.7 "Segoe UI",Tahoma,sans-serif}
+.srcText span{display:block;padding:2px 8px;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.srcText .q{background:#e8f6f0}.srcText .focus{background:#fff1c7;outline:2px solid #d99a1e;outline-offset:-2px;font-weight:650}
+.night .srcText .q{background:#12322b}.night .srcText .focus{background:#3d3012;outline-color:#f2b84b}
+.cite{min-height:32px;padding:2px 8px;font-size:12.5px;margin-inline-start:6px;vertical-align:middle}
+.proofItem{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 /* 7) لوحة التغطية: شريط واحد لكل موقع */
 .coverFrom{font-size:12.5px;color:var(--muted)}.coverFrom.low{color:#b3261e;font-weight:650}.night .coverFrom.low{color:#ff9d9d}
 /* 8) طلب التعديل رابط ثانوي، مش زر بجانب كل شحنة */
@@ -1843,8 +1850,9 @@ function facts(c,decorate=false){
   const skipped=/no Latin letters/i.test(fdaError);
   const skipReason=/\p{Script=Arabic}/u.test(n.product)?'اسم المستحضر بالعربية ولم يتوفّر اسم إنجليزي للبحث':'اسم البحث لا يحتوي على أحرف لاتينية';
   const recall=skipped?'لم يُجرَ البحث':fdaError?'تعذّر إكمال البحث':f?.lot_found===true?'وُجد سجل مطابق للدفعة':f?.lot_found===false?'لم تظهر الدفعة في النتائج':NA;
-  return panel(h2('بيانات البلاغ','scan')+kv(field('المستحضر','pill'),show(product(n)))+kv(field('الدفعة','barcode'),show(lots(n)))+kv(field('تاريخ الانتهاء','calendar'),show(n.expiry))+
-    kv(field('الشركة','factory'),show(n.manufacturer))+kv(field('التصنيف','grade'),show(n.recall_class))+
+  const v=(value,key)=>show(value)+cite(c,key);
+  return panel(h2('بيانات البلاغ','scan')+kv(field('المستحضر','pill'),v(product(n),'product'))+kv(field('الدفعة','barcode'),v(lots(n),'lots'))+kv(field('تاريخ الانتهاء','calendar'),v(n.expiry,'expiry'))+
+    kv(field('الشركة','factory'),v(n.manufacturer,'manufacturer'))+kv(field('التصنيف','grade'),v(n.recall_class,'recall_class'))+
     `${fdaError?notice(skipped?'لم يُجرَ البحث في openFDA لأن '+skipReason+'.':'تعذّر إكمال البحث في openFDA. لا توجد نتيجة مؤكّدة.','yellow'):''}
     <details class="cardline" id="checks"><summary>نتائج التحقّق والمصادر</summary>${kv('RxNorm',identity)}${kv('openFDA',recall)}
     ${kv('نتائج البحث',show(f?.total_found))}
@@ -1933,6 +1941,25 @@ const evText=d=>{
   const t=String(d).replace(/^(product|strength|form):\s*/,(m,k)=>EV_FIELD[k]+': ');
   return t.split(/([A-Za-z0-9][A-Za-z0-9.\-\/]*(?:\s+[A-Za-z0-9][A-Za-z0-9.\-\/]*)*)/).map((x,i)=>i%2?`<bdi>${esc(x)}</bdi>`:esc(x)).join('');
 };
+// كل قيمة تعرض زراً يفتح نص البلاغ على السطر الذي أخذها الوكيل منه
+const QUOTE_KEY={lot:'lots',lots:'lots',product:'product',strength:'strength',form:'form',expiry:'expiry',manufacturer:'manufacturer',recall_class:'recall_class',reason:'reason'};
+const quoteOf=(c,key)=>c?.notice?.quotes?.[QUOTE_KEY[key]]||'';
+const QUOTE_NAME={lots:'الدفعة',product:'المستحضر',strength:'التركيز',form:'الشكل',expiry:'تاريخ الانتهاء',manufacturer:'الشركة',recall_class:'التصنيف',reason:'السبب'};
+const cite=(c,key)=>quoteOf(c,key)?btn('cite','في البلاغ','file','mini outline cite',`data-k="${esc(QUOTE_KEY[key])}" aria-label="اعرض سطر ${QUOTE_NAME[QUOTE_KEY[key]]} في نص البلاغ"`):'';
+function sourceView(c,key){
+  const raw=String(c?.raw_text||''); if(!raw.trim())return `<p>${NA}</p>`;
+  const norm=t=>String(t||'').replace(/\s+/g,' ').trim();
+  const all=Object.values(c.notice?.quotes||{}).map(norm).filter(Boolean), focus=norm(quoteOf(c,key));
+  const hit=(line,q)=>q&&line&&(line.includes(q)||q.includes(line)&&line.length>=8);
+  let found=false;
+  const lines=raw.split(/\r?\n/).map(line=>{const t=norm(line);
+    const cls=hit(t,focus)?'focus':all.some(q=>hit(t,q))?'q':'';
+    const first=cls==='focus'&&!found; if(first)found=true;
+    return `<span class="${cls}" ${first?'id="srcFocus"':''}>${esc(line)||'&nbsp;'}</span>`;});
+  return `${key&&!found?notice('ما لقينا السطر المقتبس حرفياً بالنص. ارجع لمصدر البلاغ الأصلي.','yellow'):''}
+    <p class="small">${key?'السطر المحدد هو اللي أخذ منه الوكيل القيمة. الأسطر الخضراء اقتباسات ثانية.':'الأسطر الخضراء هي اللي اقتبسها الوكيل.'}</p>
+    <div class="srcText" dir="auto">${lines.join('')}</div>`;
+}
 function inventoryLine(l,index,excluded=false){
   const review=l.decision==='review', value=decisions.get(l.row_ref);
   const reasons=arr(l.evidence);
@@ -1947,7 +1974,7 @@ function inventoryLine(l,index,excluded=false){
     ${review||excluded?`<p class="small">${detail||esc(l.reason||NA)}</p>`:''}
     ${review&&!excluded?`<div class="row" role="group" aria-label="قرار ${esc(rowPlain(l.row_ref))}">${choice(true)}${choice(false)}</div>`:''}
     <details id="proof${index}"><summary>${ic('search')} دليل المطابقة · ${rowLabel(l.row_ref)}</summary>
-    ${reasons.map(e=>`<p>${ic(e.ok===true?'check':e.ok===false?'x':'info')} ${evText(e.detail)}</p>`).join('')||NA}</details></article>`;
+    ${reasons.map(e=>`<p class="proofItem"><span>${ic(e.ok===true?'check':e.ok===false?'x':'info')} ${evText(e.detail)}</span>${e.ok!==true||e.check==='lot'?cite(current,e.check):''}</p>`).join('')||NA}</details></article>`;
 }
 function eligible(c){return arr(c.lines).filter(l=>l.decision==='matched'||l.decision==='review')}
 function chosen(c){return eligible(c).filter(l=>decisions.get(l.row_ref)===true)}
@@ -2398,10 +2425,32 @@ function approval(c){
 
 
 
+// روابط الفروع الموقّعة تأتي من الخادم لكل نسخة خطة، ولا تُحفظ في القضية
+const signedLinks=new Map(), linkFailedAt=new Map();
+const linkKey=c=>c.case_id+'|'+c.plan_revision;
+async function loadBranchLinks(c){
+  const key=linkKey(c);
+  if(mock||!['executing','awaiting_receipt','closed'].includes(c.state)||signedLinks.has(key))return;
+  if(Date.now()-(linkFailedAt.get(key)||0)<15000)return;  // فشل قريب: لا نطلب كل ثانية
+  try{signedLinks.set(key,Object.fromEntries(arr(await request(apiPath(c.case_id)+'/branch-links')).map(l=>[l.site,l.url])))}
+  catch{linkFailedAt.set(key,Date.now())}
+}
 function branchURL(c,site){
-  return 'branch.html?'+new URLSearchParams({case:c.case_id,site,...(mock?{mock:'1'}:{})});
+  const signed=signedLinks.get(linkKey(c))?.[site];
+  return signed||'branch.html?'+new URLSearchParams({case:c.case_id,site,...(mock?{mock:'1'}:{})});
 }
 const receiptHistory=new Map();
+// نقص أبلغ عنه الفرع: لا يُحسب استلاماً، والقرار التالي للصيدلي
+const ISSUE_KIND={short:'نقص بالعدد',wrong_lot:'دفعة أو صلاحية مختلفة',damaged:'علب تالفة'};
+const siteIssue=(c,s)=>arr(c.receipt_issues).filter(x=>x.site===s).at(-1);
+function issueLine(c,s,got){
+  const i=siteIssue(c,s); if(!i)return '';
+  const kind=i.kind||'short', gap=i.expected_qty-i.received_qty;
+  const act=kind==='short'?'الناقص '+packs(gap)+'. رتّب الباقي مع المصدر أو الفرع.':kind==='wrong_lot'?'تأكّد إن الواصل مش من الدفعة المسحوبة قبل ما يتوزّع.':'رتّب بديل للعلب التالفة.';
+  return notice(`<strong>${ic('alert')}${siteName(s)} سجّل مشكلة: ${ISSUE_KIND[kind]} · وصل ${packs(i.received_qty)} من ${packs(i.expected_qty)}</strong>
+    ${i.note?`<p>ملاحظة الفرع: «${esc(i.note)}»</p>`:''}
+    <p>${got?'بعدها أكّد الفرع الاستلام الكامل.':act+' القضية ما بتنسكر قبل تأكيد الاستلام الكامل.'}</p>`,got?'':'red');
+}
 function receipts(c){
   const sites=destinations(c), count=sites.filter(s=>hasReceipt(c,s)).length;
   const closed=c.state==='closed', done=closed&&c.close_reason==='done';
@@ -2409,7 +2458,8 @@ function receipts(c){
   const pending=sites.filter(s=>!hasReceipt(c,s));
   const lastReceipt=receiptHistory.get(c.case_id);
   const fresh=sites.filter(s=>lastReceipt&&!lastReceipt.has(s)&&hasReceipt(c,s));
-  const msg=done?'كل الفروع أكّدت الاستلام. بتقدر تراجع سجل القضية.':closed?'راجع سبب الإغلاق وآخر قرار مسجّل.':pending.length===1?'ضلّ تأكيد '+siteName(pending[0])+'. بتنسكر القضية بعد تأكيد كل الوجهات.':'افتح مهمة كل فرع وطابق الدفعة والكمية. إرسال التنبيه لحاله ما بأكّد الاستلام.';
+  const short=pending.filter(s=>arr(c.receipt_issues).some(i=>i.site===s));
+  const msg=short.length&&!closed?'في مشكلة مسجّلة عند '+short.map(siteName).join('، ')+'. راجعها قبل ما تستنى باقي التأكيدات.':done?'كل الفروع أكّدت الاستلام. بتقدر تراجع سجل القضية.':closed?'راجع سبب الإغلاق وآخر قرار مسجّل.':pending.length===1?'ضلّ تأكيد '+siteName(pending[0])+'. بتنسكر القضية بعد تأكيد كل الوجهات.':'افتح مهمة كل فرع وطابق الدفعة والكمية. إرسال التنبيه لحاله ما بأكّد الاستلام.';
   const received=arr(c.plan).filter(l=>hasReceipt(c,l.to));
   const waiting=arr(c.plan).filter(l=>!hasReceipt(c,l.to));
   const summary=sites.length?`<section class="receiptTop" role="status">
@@ -2422,9 +2472,10 @@ function receipts(c){
   const tasks=sites.map(s=>{
     const lines=c.plan.filter(l=>l.to===s), a=arr(c.alerts).find(a=>a.site===s), got=hasReceipt(c,s);
     return `<article class="dropCard ${got?'landed':''} ${got&&lastReceipt&&!lastReceipt.has(s)?'justIn':''}">
-      <div class="between"><div class="row">${sitePicture(s)}<div><h3>${siteName(s)}</h3>${got?tag('تأكّد الاستلام','','check'):tag('بانتظار التأكيد','amber','clock')}</div></div><strong class="amt">${packs(total(lines))}</strong></div>
+      <div class="between"><div class="row">${sitePicture(s)}<div><h3>${siteName(s)}</h3>${got?tag('تأكّد الاستلام','','check'):siteIssue(c,s)?tag('مشكلة مسجّلة','red','alert'):tag('بانتظار التأكيد','amber','clock')}</div></div><strong class="amt">${packs(total(lines))}</strong></div>
       ${lines.map(l=>`<div class="packing"><div class="between"><span>${ic('box')} من ${siteName(l.from)} · ${shipName(l.line_id)}</span>${lines.length>1?'<b>'+packs(l.qty)+'</b>':''}</div>
       <div class="between"><span>الدفعة البديلة <b class="batchCode">${show(l.lot)}</b></span><span>الصلاحية ${show(l.expiry)}</span></div></div>`).join('')}
+      ${issueLine(c,s,got)}
       <div class="between dropFoot">${alertState(a)}
       <a class="btn ${got?'outline':'primary'}" href="${esc(branchURL(c,s))}" rel="noopener" target="_blank" aria-label="${got?'عرض تأكيد':'فتح مهمة'} ${esc(arabicSites(s))} في نافذة جديدة">${ic(got?'eye':'phone')}${got?'عرض التأكيد':'فتح مهمة الفرع'}${ic('left')}</a></div></article>`;
   }).join('');
@@ -2621,10 +2672,12 @@ async function refresh(){
     if(!caseIdOK(id))throw Object.assign(Error('معرّف القضية غير صالح.'),{status:404});
     const c=mock?mockRead(id):await request(apiPath(id));
     if(tick!==epoch)return;
+    if(c?.case_id===id)await loadBranchLinks(c);
+    if(tick!==epoch)return;
     if(!c||c.case_id!==id)throw Object.assign(Error('تعذّر العثور على هذه القضية.'),{status:404});
     if($('message').querySelector('[data-act=retry]'))feedback();
     again=c.busy||(!c.error&&c.state!=='closed');
-    const version=JSON.stringify(c);
+    const version=JSON.stringify(c)+signedLinks.has(linkKey(c));  // وصول الروابط الموقّعة يعيد الرسم
     const changed=lastView!==version;
     if(changed){
       const moved=current&&(c.state!==current.state||current.plan_revision!==c.plan_revision||c.busy!==current.busy);
@@ -2779,7 +2832,8 @@ document.addEventListener('click',e=>{
     case 'new': location.href=selfURL();break;
     case 'sample': setSample(Number(b.dataset.i));break;
     case 'clear': setSample(-1);break;
-    case 'source': popup('نص البلاغ',`<pre dir="auto">${esc(current?.raw_text||NA)}</pre>`,'file');break;
+    case 'source': popup('نص البلاغ',sourceView(current,''),'file');break;
+    case 'cite': popup('من أين جاءت هذه القيمة',sourceView(current,b.dataset.k),'file');document.getElementById('srcFocus')?.scrollIntoView({block:'center'});break;
     case 'confirm':confirmRows(current);break;
     case 'submitConfirm': send('confirm',{row_refs:[...new Set(chosen(current).map(l=>l.row_ref))]});break;
     case 'traceTrip':pickRoute(b);break;

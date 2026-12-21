@@ -81,12 +81,19 @@
 
 #### `POST /cases/{case_id}/reject-line`
 رفض سطر من الخطة مع السبب.
-**جسد الطلب (باراميترات स्ट्रमين):** `line_id` و`reason`.
+**جسد الطلب:** `line_id` و`reason`.
 **الانتقال:** `awaiting_plan_approval → planning` (يُضاف السبب إلى `constraints` ويُعاد الاقتراح).
 
 #### `POST /tasks/{task_id}/confirm`
 تأكيد استلام مهمة من شاشة الفرع.
 **الانتقال:** `awaiting_receipt → closed` مع `close_reason=done` عند تأكيد كل المهام.
+
+#### روابط الفروع والاستلام في الخادم الحي (`backend/api/live_app.py`)
+- `GET /api/cases/{case_id}/branch-links` → `[{site, url}]` لوجهات نسخة الخطة الحالية (فارغة قبل الاعتماد). الرابط فيه `token` موقّع: فرع واحد، `plan_revision` واحدة، صالح 72 ساعة. لا يُحفظ الرمز في القضية. يمنع خطأ الفرع والرابط القديم، ولا يمنع مهاجماً لأن الواجهة بلا تسجيل دخول في نسخة العرض. ضع `RECALLCRAFT_LINK_SECRET` حتى تبقى الروابط صالحة بعد إعادة تشغيل الخادم.
+- `POST /api/cases/{case_id}/receipt` بجسد `{site, token}`. رمز ناقص أو لفرع آخر أو لخطة قديمة أو منتهي = 403 بلا تسجيل في السجل.
+- `POST /api/cases/{case_id}/receipt-issue` بجسد `{site, token, kind, received_qty, note}` حيث `kind ∈ {short, wrong_lot, damaged}`؛ مع `short` يكون `0 ≤ received_qty < المطلوب`، ومع غيره حتى المطلوب و`note` حتى 300 حرف. يُضاف إلى `receipt_issues[]` (`{site, kind, expected_qty, received_qty, note, at}`) وحدث `receipt_issue`. لا يُحسب استلاماً ولا يغيّر الحالة، ويبقى الاستلام الكامل ممكناً بعده. يُصفَّر مع `received_sites` عند إعادة التخطيط.
+- إيميل التنبيه يضيف الكود رابط الفرع الموقّع وقت الإرسال فقط، إن عُرف عنوان الموقع (`RECALLCRAFT_PUBLIC_URL` أو `RENDER_EXTERNAL_URL`).
+- `phone_approval.nonce` لا يظهر في `GET /api/cases/{case_id}`.
 
 #### `GET /alerts`
 إرجاع كل التنبيهات المسجلة (`{alert_id, to, subject, channel, status, case_id}`) للواجهة والتدقيق.

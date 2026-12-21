@@ -6,6 +6,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+from backend.agent import branch_links
 from backend.api import live_app
 from tests.fake_claude import ScriptedClient
 from tests.test_agent import AS_OF, EXECUTING_SCRIPT, MATCHING_SCRIPT, PLANNING_SCRIPT, RAW
@@ -34,6 +35,12 @@ class LiveAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 202)
         return response.json()["case_id"]
 
+    def branch_tokens(self, case_id):
+        """الرمز من رابط كل وجهة كما يعطيه الخادم لصفحة الصيدلي."""
+        from urllib.parse import parse_qs, urlparse
+        links = self.http.get(f"/api/cases/{case_id}/branch-links").json()
+        return {link["site"]: parse_qs(urlparse(link["url"]).query)["token"][0] for link in links}
+
     def get(self, case_id):
         return self.http.get(f"/api/cases/{case_id}").json()
 
@@ -58,13 +65,17 @@ class LiveAppTests(unittest.TestCase):
         self.assertEqual(self.get(case_id)["state"], "awaiting_receipt")
 
         receipt = f"/api/cases/{case_id}/receipt"
-        self.assertEqual(self.http.post(receipt, json={"site": "Branch B"}).json()["received_sites"],
+        tokens = self.branch_tokens(case_id)
+        self.assertEqual(sorted(tokens), ["Branch A", "Branch B"])
+        body = lambda site, token=None: {"site": site, "token": token or tokens.get(site)}
+        self.assertEqual(self.http.post(receipt, json=body("Branch B")).json()["received_sites"],
                          ["Branch B"])
-        again = self.http.post(receipt, json={"site": "Branch B"}).json()  # التكرار لا يغير شيئاً
+        again = self.http.post(receipt, json=body("Branch B")).json()  # التكرار لا يغير شيئاً
         self.assertEqual(again["received_sites"], ["Branch B"])
         self.assertEqual(again["state"], "awaiting_receipt")
-        self.assertEqual(self.http.post(receipt, json={"site": "Branch C"}).status_code, 409)
-        done = self.http.post(receipt, json={"site": "Branch A"}).json()
+        # موقع ليس وجهة: لا رابط له، فرابط فرع آخر يُرفض قبل أي شيء
+        self.assertEqual(self.http.post(receipt, json=body("Branch C", tokens["Branch A"])).status_code, 403)
+        done = self.http.post(receipt, json=body("Branch A")).json()
         self.assertEqual((done["state"], done["close_reason"]), ("closed", "done"))
 
     def test_second_case_does_not_change_first(self):
@@ -178,6 +189,123 @@ class LiveAppTests(unittest.TestCase):
     def test_unknown_case_is_404(self):
         self.assertEqual(self.http.get("/api/cases/CASE-nope").status_code, 404)
         self.assertEqual(self.http.get("/api/cases/..%2Fx").status_code, 404)
+
+
+    # --- روابط الفروع الموقّعة ---
+    def to_receipt(self):
+        case_id, case = self.to_plan_approval()
+        live_app.CLIENT = ScriptedClient(EXECUTING_SCRIPT)
+        self.http.post(f"/api/cases/{case_id}/approve", json={"plan_revision": case["plan_revision"]})
+        return case_id
+
+    def test_receipt_without_or_with_wrong_token_is_refused_and_not_logged(self):
+        case_id = self.to_receipt()
+        before = len(self.get(case_id)["audit_chain"])
+        receipt = f"/api/cases/{case_id}/receipt"
+        tokens = self.branch_tokens(case_id)
+        no_token = self.http.post(receipt, json={"site": "Branch B"})
+        self.assertEqual(no_token.status_code, 403)
+        self.assertIn("بلا توقيع", no_token.json()["detail"])
+        other_branch = self.http.post(receipt, json={"site": "Branch B", "token": tokens["Branch A"]})
+        self.assertEqual(other_branch.status_code, 403)
+        case = self.get(case_id)
+        self.assertEqual(case["received_sites"], [])
+        self.assertEqual(len(case["audit_chain"]), before)
+
+    def test_link_from_old_plan_revision_is_refused(self):
+        case_id = self.to_receipt()
+        revision = self.get(case_id)["plan_revision"]
+        stale = branch_links.make_token(case_id, "Branch B", revision - 1)
+        response = self.http.post(f"/api/cases/{case_id}/receipt", json={"site": "Branch B", "token": stale})
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("قديمة", response.json()["detail"])
+
+    def test_tokens_never_stored_in_case_or_shown_in_view(self):
+        case_id = self.to_receipt()
+        tokens = self.branch_tokens(case_id)
+        text = self.http.get(f"/api/cases/{case_id}").text
+        for token in tokens.values():
+            self.assertNotIn(token.split(".")[1], text)
+
+    def test_links_empty_before_approval(self):
+        case_id, _ = self.to_plan_approval()
+        self.assertEqual(self.http.get(f"/api/cases/{case_id}/branch-links").json(), [])
+
+    def test_phone_nonce_is_hidden_from_view(self):
+        case_id, _ = self.to_plan_approval()
+        path = os.path.join(os.environ["RECALLCRAFT_CASES_DIR"], f"{case_id}.json")
+        from backend.agent import case_store
+        case = case_store.load_case(case_id)
+        case["phone_approval"] = {"nonce": "secret123", "state": case["state"]}
+        case_store.save_case(case)
+        view = self.get(case_id)
+        self.assertNotIn("nonce", view["phone_approval"])
+        self.assertEqual(case_store.load_case(case_id)["phone_approval"]["nonce"], "secret123")
+
+
+    # --- النقص عند الاستلام ---
+    def test_shortfall_is_recorded_but_not_counted_as_receipt(self):
+        case_id = self.to_receipt()
+        tokens = self.branch_tokens(case_id)
+        path = f"/api/cases/{case_id}/receipt-issue"
+        expected = sum(l["qty"] for l in self.get(case_id)["plan"] if l["to"] == "Branch B")
+        body = {"site": "Branch B", "token": tokens["Branch B"], "received_qty": expected - 10, "note": " كرتونة   ناقصة "}
+        case = self.http.post(path, json=body).json()
+        self.assertEqual(case["state"], "awaiting_receipt")
+        self.assertEqual(case["received_sites"], [])
+        issue = case["receipt_issues"][-1]
+        self.assertEqual((issue["received_qty"], issue["expected_qty"], issue["note"]), (expected - 10, expected, "كرتونة ناقصة"))
+        self.assertEqual(case["audit_chain"][-1]["action"], "receipt_issue")
+        # الباقي وصل: التأكيد الكامل ما زال ممكناً، والنقص يبقى في السجل
+        full = self.http.post(f"/api/cases/{case_id}/receipt", json={"site": "Branch B", "token": tokens["Branch B"]}).json()
+        self.assertEqual(full["received_sites"], ["Branch B"])
+        self.assertEqual(len(full["receipt_issues"]), 1)
+        # بعد التأكيد الكامل لا نقبل نقصاً جديداً لنفس الفرع
+        self.assertEqual(self.http.post(path, json=body).status_code, 409)
+
+    def test_shortfall_bounds_and_token(self):
+        case_id = self.to_receipt()
+        tokens = self.branch_tokens(case_id)
+        path = f"/api/cases/{case_id}/receipt-issue"
+        expected = sum(l["qty"] for l in self.get(case_id)["plan"] if l["to"] == "Branch A")
+        ok = lambda qty: self.http.post(path, json={"site": "Branch A", "token": tokens["Branch A"], "received_qty": qty}).status_code
+        self.assertEqual(ok(expected), 409)  # وصل كله: هذا استلام كامل لا نقص
+        self.assertEqual(ok(-1), 409)
+        self.assertEqual(ok(0), 200)  # لم يصل شيء: حد صالح
+        wrong = self.http.post(path, json={"site": "Branch A", "token": tokens["Branch B"], "received_qty": 1})
+        self.assertEqual(wrong.status_code, 403)
+        long_note = self.http.post(path, json={"site": "Branch A", "token": tokens["Branch A"], "received_qty": 1, "note": "x" * 301})
+        self.assertEqual(long_note.status_code, 422)
+
+
+    def test_issue_kinds_and_report_cap(self):
+        case_id = self.to_receipt()
+        tokens = self.branch_tokens(case_id)
+        path = f"/api/cases/{case_id}/receipt-issue"
+        expected = sum(l["qty"] for l in self.get(case_id)["plan"] if l["to"] == "Branch A")
+        post = lambda **extra: self.http.post(path, json={"site": "Branch A", "token": tokens["Branch A"], **extra})
+        # دفعة خطأ قد تصل بالعدد الكامل: هذا ليس استلاماً
+        wrong = post(kind="wrong_lot", received_qty=expected)
+        self.assertEqual(wrong.status_code, 200)
+        self.assertEqual(wrong.json()["receipt_issues"][-1]["kind"], "wrong_lot")
+        self.assertEqual(wrong.json()["received_sites"], [])
+        self.assertEqual(post(kind="damaged", received_qty=expected + 1).status_code, 409)
+        self.assertEqual(post(kind="stolen", received_qty=1).status_code, 409)
+        for _ in range(4):
+            self.assertEqual(post(kind="short", received_qty=1).status_code, 200)
+        self.assertEqual(post(kind="short", received_qty=1).status_code, 409)  # السادس يُرفض
+        self.assertEqual(len(self.get(case_id)["receipt_issues"]), 5)
+
+    def test_issue_quantity_must_be_a_real_integer(self):
+        case_id = self.to_receipt()
+        tokens = self.branch_tokens(case_id)
+        path = f"/api/cases/{case_id}/receipt-issue"
+        for qty in (True, False, "5", 5.0):
+            response = self.http.post(path, json={"site": "Branch A", "token": tokens["Branch A"], "received_qty": qty})
+            self.assertEqual(response.status_code, 422, qty)
+        note = self.http.post(path, json={"site": "Branch A", "token": tokens["Branch A"], "received_qty": 1,
+                                          "note": "رابطي " + tokens["Branch A"]}).json()["receipt_issues"][-1]["note"]
+        self.assertNotIn(tokens["Branch A"].split(".")[1], note)
 
 
 if __name__ == "__main__":

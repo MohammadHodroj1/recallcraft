@@ -2,6 +2,7 @@
 import json
 import os
 
+from backend.agent import branch_links
 from backend.agent.alert_guard import build_alert_arguments
 from backend.agent.case_lifecycle import (
     apply_transition,
@@ -134,6 +135,16 @@ def build_tool_arguments(case: dict, request, client) -> dict:
     return {**agent_arguments, **build_forced_arguments(case, request.name, client)}
 
 
+def add_branch_link(case: dict, arguments: dict) -> str:
+    """الكود يضيف رابط الفرع الموقّع لنص الإيميل وقت الإرسال فقط، فلا يُحفظ في القضية ولا يكتبه Claude."""
+    body = arguments["body"]
+    base = branch_links.public_base()
+    if not base or arguments.get("channel") != "email":
+        return body
+    url = branch_links.branch_url(case["case_id"], arguments["site"], case.get("plan_revision"), base=base)
+    return f"{body}\n\nرابط تأكيد الاستلام لهذا الفرع (صالح 72 ساعة):\n{url}"
+
+
 def execute_tool_request(case: dict, request, client, tools_called: set) -> tuple:
     """ينفذ أداة مسموحة بوسائط يفرضها الكود. الاستثناء يصبح خطأ للنموذج لا انهياراً."""
     try:
@@ -141,6 +152,8 @@ def execute_tool_request(case: dict, request, client, tools_called: set) -> tupl
         if request.name in ("parse_notice", "review_plan"):  # أدوات تنادي Claude بنفسها: نعد استهلاكها
             arguments["client"] = UsageCountingClient(arguments["client"], case, request.name)
         call_arguments = {name: value for name, value in arguments.items() if name != "site"}
+        if request.name == "send_alert":
+            call_arguments["body"] = add_branch_link(case, arguments)
         result = call_tool(request.name, **call_arguments)
         arguments.pop("client", None)
         store_tool_result(case, request.name, arguments, result)

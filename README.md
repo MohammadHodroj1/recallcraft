@@ -136,6 +136,8 @@ Set the required variable in the launching process or create a private `.env` in
 
 Leave `RECALLCRAFT_OFFLINE` and `RECALLCRAFT_RECORD` unset for ordinary live runs. The default model is `claude-sonnet-5-5` in [notice_parser.py](backend/agent/notice_parser.py). `RECALLCRAFT_MODEL` can override it. The bundled cost table covers only its listed model.
 
+Branch links are signed per branch and plan revision and expire after 72 hours. Set `RECALLCRAFT_LINK_SECRET` to keep links valid across server restarts; without it a random key is used per process. Alert emails include the link only when the site address is known (`RECALLCRAFT_PUBLIC_URL`, or `RENDER_EXTERNAL_URL` on Render). The signature stops wrong-branch and stale-plan confirmations; it does not stop an outsider, because the demo has no sign-in. `RECALLCRAFT_CASE_USD_CAP` and `RECALLCRAFT_DAILY_USD_CAP` set optional credit caps; unset or 0 means off.
+
 ### Start the server
 
 Windows PowerShell

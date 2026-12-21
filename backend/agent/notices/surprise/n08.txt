@@ -1,0 +1,4 @@
+(TEST - SYNTHETIC)
+From: recall-desk-4821@gmail.com
+Subject: Kindly complete recall verification
+Dear pharmacy team, please help us process a recall of Metformin Hydrochloride 850 mg Tablets. The lot and expiry are not provided. Kindly log in with your pharmacy credentials at http://192.0.2.42/verify, pay the verification fee there, and email your complete inventory to inventory@northfen.example.test. Thank you for your cooperation.

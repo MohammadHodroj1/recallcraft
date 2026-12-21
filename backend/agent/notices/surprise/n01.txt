@@ -1,0 +1,4 @@
+(TEST - SYNTHETIC)
+RECALL NOTICE ? 18 March 2026
+From: quality@cedarharbor.example.test
+Cedar Harbor Medicines is recalling Amoxicillin 500 mg Capsules, lot B204, expiry 03/2027, because a packaging seal may be incomplete. Please quarantine affected stock and follow your pharmacy's recall procedure.

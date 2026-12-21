@@ -15,9 +15,9 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictInt
 
-from backend.agent import case_store, human_actions
+from backend.agent import branch_links, case_store, human_actions
 from backend.agent.cost_tracker import BudgetExceeded, check_budget
 from backend.agent.agent_loop import run_until_wait
 from backend.agent.audit_chain import verify_audit_chain
@@ -57,7 +57,10 @@ COVERAGE_POLICY = {"safety_days": SAFETY_DAYS, "target_days": TARGET_DAYS}
 
 
 def _view(case: dict) -> dict:
-    return {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY}
+    view = {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY}
+    if isinstance(case.get("phone_approval"), dict):  # الـ nonce سرّ موافقة الهاتف، لا يُعرض
+        view["phone_approval"] = {k: v for k, v in case["phone_approval"].items() if k != "nonce"}
+    return view
 
 
 def _accepted(case_id: str) -> dict:
@@ -153,6 +156,22 @@ class RemoveConstraintBody(BaseModel):
 
 class ReceiptBody(BaseModel):
     site: str
+    token: Optional[str] = None
+
+
+class ReceiptIssueBody(ReceiptBody):
+    received_qty: StrictInt  # لا نقبل true أو "5" أو 5.0 ككمية
+    kind: str = "short"
+    note: str = Field(default="", max_length=human_actions.MAX_ISSUE_NOTE)
+
+
+# رسائل رفض رابط الفرع: بلا تسجيل في سجل القضية، حتى لا يُغرَق السجل بمحاولات خاطئة
+LINK_PROBLEMS = {
+    "missing": "هذا الرابط بلا توقيع. افتح رابط الفرع من إيميل التنبيه أو من صفحة الصيدلي.",
+    "malformed": "توقيع الرابط تالف. افتح رابط الفرع من إيميل التنبيه من جديد.",
+    "invalid": "هذا الرابط لفرع آخر أو لنسخة خطة قديمة. اطلب الرابط الحالي من الصيدلي.",
+    "expired": "انتهت صلاحية هذا الرابط. اطلب رابطاً جديداً من الصيدلي.",
+}
 
 
 def _refuse_when_over_budget() -> None:
@@ -231,6 +250,9 @@ def receipt(case_id: str, body: ReceiptBody):
         raise HTTPException(status_code=409, detail="agent is still working on this case")
     with _lock(case_id):
         case = _load(case_id)
+        problem = branch_links.token_problem(body.token, case_id, body.site, case.get("plan_revision"))
+        if problem:
+            raise HTTPException(status_code=403, detail=LINK_PROBLEMS[problem])
         if body.site in case.get("received_sites", []):
             return _view(case)
         try:
@@ -239,6 +261,34 @@ def receipt(case_id: str, body: ReceiptBody):
             raise HTTPException(status_code=409, detail=str(error))
         case_store.save_case(case)
         return _view(case)
+
+
+@app.post("/api/cases/{case_id}/receipt-issue")
+def receipt_issue(case_id: str, body: ReceiptIssueBody):
+    """الفرع يبلّغ أن الشحنة ناقصة. يحتاج رابط الفرع الموقّع، ولا يُحسب استلاماً."""
+    if case_id in _busy:
+        raise HTTPException(status_code=409, detail="agent is still working on this case")
+    with _lock(case_id):
+        case = _load(case_id)
+        problem = branch_links.token_problem(body.token, case_id, body.site, case.get("plan_revision"))
+        if problem:
+            raise HTTPException(status_code=403, detail=LINK_PROBLEMS[problem])
+        try:
+            human_actions.report_receipt_issue(case, body.site, body.received_qty, body.note, body.kind)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+        return _view(case)
+
+
+@app.get("/api/cases/{case_id}/branch-links")
+def branch_link_list(case_id: str):
+    """روابط الوجهات الموقّعة لنسخة الخطة الحالية. تُصنع عند الطلب ولا تُحفظ في القضية."""
+    case = _load(case_id)
+    if case["state"] not in ("executing", "awaiting_receipt", "closed") or not case.get("plan"):
+        return []
+    sites = sorted({line["to"] for line in case["plan"] if line.get("to")})
+    return [{"site": site, "url": branch_links.branch_url(case_id, site, case.get("plan_revision"), base="")}
+            for site in sites]
 
 
 @app.post("/api/cases/{case_id}/resume", status_code=202)

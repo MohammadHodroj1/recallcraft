@@ -1,0 +1,5 @@
+(TEST - SYNTHETIC)
+Pine Lantern Pharmaceuticals ? recall list
+Product | Strength | Form | Affected lots | Expiry
+Amoxicillin | 500 mg | Capsules | B204, B311, C118 | 03/2027
+Reason: Possible damaged blister seals. Quarantine affected stock under your usual procedure.

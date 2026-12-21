@@ -155,6 +155,13 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 .parcel strong,.labels b{color:#00654d}.night .parcel strong,.night .labels b{color:#84ffdd}
 #issue{color:var(--ink);text-decoration:underline;background:none;padding:3px 0;min-height:44px}
 #hold{background:#fff0d7;color:#723900;border-radius:10px;padding:12px;margin-bottom:12px}
+#hold:not([hidden]){display:grid;gap:8px}#hold p{margin:0}
+#hold .kinds{border:0;padding:0;margin:0;display:grid;gap:4px}#hold legend{font-weight:650;color:var(--ink);margin-bottom:4px}
+#hold .field{display:grid;gap:4px;font-weight:650;color:var(--ink)}
+#hold input,#hold textarea{font:inherit;border:1px solid #d9b98a;border-radius:10px;padding:10px;background:#fff;color:#1d2b26;min-height:44px}
+#hold input[aria-invalid=true]{border-color:#b3261e}
+.fieldError{background:#fdecea;border:1px solid #f1b8b2;color:#8c1d18;border-radius:10px;padding:8px 10px}
+.night #hold{background:#3a2a12;color:#ffd9a3}.night #hold input,.night #hold textarea{background:#0e1d2e;color:var(--ink);border-color:#6b5330}
 .checkpoint:has(#ack:checked){border-color:#0bb58d;background:#14b38a0d}
 .checkpoint .choice{min-height:44px}
 .alertFoot{border:1px solid var(--line)}
@@ -321,7 +328,7 @@ function applyMotion(){
 }
 applyMotion();
 window.addEventListener('storage',e=>{if(e.key==='rc:appearance')applyMotion()});
-const id=query.get('case'), site=query.get('site');
+const id=query.get('case'), site=query.get('site'), token=query.get('token');
 let current=null, sending=false, timer=0, version='', epoch=0;
 function invalid(msg){
   main.innerHTML=panel(h2('مهمة الفرع غير متاحة','alert')+notice(esc(msg),'yellow')+
@@ -330,6 +337,13 @@ function invalid(msg){
 function eligible(c){
   return c.case_id===id && destinations(c).includes(site) && !c.error && !c.busy &&
     c.state==='awaiting_receipt' && !hasReceipt(c,site);
+}
+// آخر نقص سجّله هذا الفرع في نسخة الخطة الحالية
+const lastIssue=c=>arr(c.receipt_issues).filter(i=>i.site===site).at(-1);
+const ISSUE_KIND={short:'وصل عدد أقل',wrong_lot:'دفعة أو صلاحية مختلفة',damaged:'علب تالفة'};
+function issueNote(c){
+  const i=lastIssue(c); if(!i)return '';
+  return `<div role="status" tabindex="-1" id="issueSaved">${notice(`<h2>${ic('alert')}انحفظت المشكلة بالقضية: ${ISSUE_KIND[i.kind]||ISSUE_KIND.short}</h2><p>وصل <b>${packs(i.received_qty)}</b> من ${packs(i.expected_qty)}.${i.note?' ملاحظتك: «'+esc(i.note)+'».':''} بتظهر للصيدلي على شاشة الاستلام. ما انبعث أي تنبيه، فتواصل معه إذا الأمر مستعجل، ولا توزّع العلب لحد ما يرد. ${hasReceipt(c,site)?'وبعدها تأكّد الاستلام الكامل.':'أكّد الاستلام الكامل من تحت فقط إذا انحلّت المشكلة ووصل كل شي صحيح.'}</p>`,'yellow')}</div>`;
 }
 function render(c){
   $('mode').innerHTML=modeBadge(c);
@@ -347,11 +361,21 @@ function render(c){
       <p>${received?'تأكّد استلام':'المطلوب استلامه'} · <b>${packs(total(lines))}</b></p>
     </section>
     ${panel(h2(received?'سجل الشحنة':'طابق الشحنة','box')+`<div class="productName">${show(product(c.notice))}</div><div class="avoidLot">الدفعة المسحوبة · ليست البديل <b>${show(lots(c.notice))}</b></div>`+taskLines(lines))}
+    ${issueNote(c)}
     ${received?notice(`<h2>${ic('check')}تم تسجيل استلام البديل</h2><p>سُجّل تأكيد ${siteName(site)} في القضية ${show(id)}. الكمية المؤكّدة ${packs(total(lines))}. يمكنك إغلاق الصفحة.</p>`):
       ready?`<form id="receive" class="checkpoint"><p class="verify">طابق رقم الدفعة البديلة والصلاحية وعدد العلب مع الشحنة. </p>
         <button type="button" id="issue" aria-expanded="false" aria-controls="hold">في نقص أو اختلاف؟</button>
-        <div id="hold" hidden role="status">توقّف عن التأكيد وراجع الشحنة مع المسؤول. هالصفحة بتسجّل الاستلام الكامل فقط. ما انرسل أي بلاغ.</div><label class="choice">
-        <input type="checkbox" id="ack" required><span>أؤكد أن ${siteName(site)} استلم كل الكميات البديلة المبيّنة أعلاه.</span></label>
+        <div id="hold" hidden><p>لا تؤكّد الاستلام ولا توزّع العلب. سجّل شو صار، وبيظهر للصيدلي المسؤول على شاشة الاستلام.</p>
+          <fieldset class="kinds"><legend>شو المشكلة؟</legend>
+            <label class="choice"><input type="radio" name="kind" value="short" checked>وصل عدد أقل</label>
+            <label class="choice"><input type="radio" name="kind" value="wrong_lot">دفعة أو صلاحية غير المكتوبة فوق</label>
+            <label class="choice"><input type="radio" name="kind" value="damaged">علب تالفة</label></fieldset>
+          <label class="field">كم علبة وصلت فعلاً؟<input id="gotQty" type="number" min="0" max="${total(lines)-1}" step="1" inputmode="numeric" aria-describedby="gotHelp"></label>
+          <small id="gotHelp">المطلوب ${packs(total(lines))}. مع «عدد أقل» من 0 إلى ${total(lines)-1}.</small>
+          <label class="field">ملاحظة للصيدلي (اختياري)<textarea id="gotNote" rows="2" maxlength="300" placeholder="مثلاً: كرتونة ناقصة، أو دفعة مختلفة"></textarea></label>
+          <div id="gotError" class="fieldError" role="alert" hidden></div>
+          <button type="button" class="outline" id="reportShort">${ic('alert')}سجّل المشكلة بالقضية</button></div><label class="choice">
+        <input type="checkbox" id="ack" required><span>أؤكد أن ${siteName(site)} استلم كل الكميات البديلة المبيّنة أعلاه${lastIssue(c)?'، وأن المشكلة المسجّلة انحلّت':''}.</span></label>
         <button class="primary" type="submit" id="confirm" disabled>${ic('check')}تأكيد استلام ${packs(total(lines))}</button><small class="ackHint">يتفعّل الزر بعد تعليم المربع أعلاه.</small></form>`:
       notice(c.busy?'جارٍ تجهيز المهمة. انتظر تحديث الحالة.':'لا تقبل القضية تأكيد استلام حاليًا.','yellow')}
     <div class="between alertFoot">${alertState(alert)}<small>التنبيه مستقل عن تأكيد الاستلام.</small></div>
@@ -363,7 +387,7 @@ function sync(c){
   if(!c || c.case_id!==id)throw Object.assign(Error('تعذّر العثور على القضية في هذا المتصفح.'),{status:404});
   // Another branch's receipt must not clear this branch's pending confirmation.
   const next=JSON.stringify([c.case_id,c.state,c.busy,c.error,c.plan_revision,
-    arr(c.plan).filter(l=>l.to===site),hasReceipt(c,site),arr(c.alerts).filter(a=>a.site===site),c.notice]);
+    arr(c.plan).filter(l=>l.to===site),hasReceipt(c,site),arr(c.alerts).filter(a=>a.site===site),c.notice,lastIssue(c)]);
   current=c;
   if(version!==next){
     render(c);
@@ -401,6 +425,36 @@ async function refresh(){
     if(again&&epoch===tick)timer=setTimeout(refresh,1000);
   }
 }
+function mockIssue(qty,note,kind){
+  const c=mockRead(id);
+  if(!eligible(c))throw Object.assign(Error('تغيّرت حالة العينة.'),{status:409});
+  const expected=total(c.plan.filter(l=>l.to===site));
+  (c.receipt_issues=arr(c.receipt_issues)).push({site,kind,expected_qty:expected,received_qty:qty,note,at:new Date().toISOString().slice(0,19)});
+  c.audit_chain.push({actor:'user',action:'receipt_issue',details:site+': '+kind+' '+qty+'/'+expected});
+  mockSave(c);
+  return c;
+}
+async function reportShort(){
+  if(sending||!eligible(current))return;
+  const kind=document.querySelector('input[name=kind]:checked')?.value||'short';
+  const expected=total(current.plan.filter(l=>l.to===site)), top=kind==='short'?expected-1:expected, raw=$('gotQty').value.trim(), qty=Number(raw);
+  const bad=raw===''||!Number.isInteger(qty)||qty<0||qty>top;
+  $('gotError').hidden=!bad; $('gotQty').setAttribute('aria-invalid',String(bad));
+  if(bad){$('gotError').textContent='اكتب عدداً صحيحاً من 0 إلى '+top+'.'+(kind==='short'?' إذا العدد كامل بس في اختلاف، اختار نوع الاختلاف فوق.':'');$('gotQty').focus();return}
+  const note=$('gotNote').value.trim().slice(0,300);
+  sending=true;clearTimeout(timer);++epoch;main.inert=true;feedback();
+  try{
+    sync(mock?mockIssue(qty,note,kind):await request(apiPath(id)+'/receipt-issue',{site,token,kind,received_qty:qty,note}));
+    $('issueSaved')?.focus();
+    sending=false;
+    timer=setTimeout(refresh,1000);  // نكمل متابعة القضية: الصيدلي قد يعيد التخطيط أو يغلق
+  }catch(e){
+    version='';
+    feedback(connectionConflict(e),![403,409].includes(e.status));
+    sending=false;
+    await refresh();
+  }finally{sending=false}
+}
 function mockReceipt(){
   const c=mockRead(id);
   if(!c||!destinations(c).includes(site))throw Error('المهمة غير متاحة.');
@@ -425,6 +479,8 @@ document.addEventListener('click',e=>{
     $('issue').textContent=stop?'العودة لمطابقة الشحنة':'في نقص أو اختلاف؟';
     $('ack').disabled=stop;$('ack').checked=false;$('confirm').disabled=true;const hint=document.querySelector('.ackHint');if(hint)hint.textContent=stop?'الاستلام موقوف لحين تسجيل النقص أو الاختلاف.':'يتفعّل الزر بعد تعليم المربع أعلاه.';
   }
+  if(e.target.closest('#reportShort'))reportShort();
+  if(e.target.name==='kind'&&current){const n=total(current.plan.filter(l=>l.to===site));$('gotQty').max=e.target.value==='short'?n-1:n;}
   if(e.target.closest('[data-act=retry]'))refresh();
 });
 document.addEventListener('submit',async e=>{
@@ -435,18 +491,20 @@ document.addEventListener('submit',async e=>{
   $('confirm').textContent='جارٍ تسجيل الاستلام…';
   feedback();
   try{
-    const c=mock?mockReceipt():await request(apiPath(id)+'/receipt',{site});
+    const c=mock?mockReceipt():await request(apiPath(id)+'/receipt',{site,token});
     if(!c?.state||!hasReceipt(c,site))throw Error('تعذّر التحقّق من تسجيل الاستلام.');
     sync(c);
   }catch(e){
     version='';
-    feedback(connectionConflict(e),e.status!==409);
+    feedback(connectionConflict(e),![403,409].includes(e.status));
     $('message').scrollIntoView({block:'nearest'});
     sending=false;
     await refresh();
   }finally{sending=false}
 });
 channel?.addEventListener('message',e=>{if(e.data?.id===id)refresh()});
+// رابط بلا توقيع لن يقبله الخادم: نقول ذلك قبل أن يحاول الفرع
+if(!mock&&id&&!token)setTimeout(()=>{if(!$('message').textContent)feedback('هذا الرابط بلا توقيع، فلن يُقبل تأكيد الاستلام منه. افتح رابط الفرع من إيميل التنبيه أو من صفحة الصيدلي.')},1500);
 $('nav').innerHTML=`<a class="brand" href="index.html${mock?'?mock=1':''}" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">${logo}${RC.wordmark}</a><div class="utility" id="mode">${modeBadge(null)}</div>`;
 main.innerHTML=panel(h2('جارٍ جلب مهمة الفرع','clock'));
 refresh();

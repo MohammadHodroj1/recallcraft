@@ -1,0 +1,8 @@
+(TEST - SYNTHETIC)
+----- Forwarded message -----
+From: recalls@bluegrove.example.test
+Date: Tue, 7 Apr 2026 09:15:00 +0300
+Subject: Voluntary lot recall
+To: pharmacy@shop.example.test
+
+Blue Grove Pharmaceuticals requests quarantine of Ibuprofen 400 mg Tablets, lot IB-77, expiry 11/2027, due to a labeling error. Please follow your normal recall procedure.

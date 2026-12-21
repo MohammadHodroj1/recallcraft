@@ -250,7 +250,7 @@ def find_dangers(text: str) -> list:
             host = re.sub(r"^(?:https?://)?(?:www\.)?", "", url, flags=re.IGNORECASE).split("/")[0]
             if url.lower().startswith("http://"):
                 add("insecure_link", "رابط غير مشفّر (http). لا تفتحه قبل التحقق من الجهة.", line)
-            elif re.fullmatch(r"[\d.]+(?::\d+)?", host):
+            if re.fullmatch(r"[\d.]+(?::\d+)?", host):  # مستقل: رابط http برقم IP خطران لا خطر واحد
                 add("ip_link", "رابط برقم IP بدل اسم جهة. لا تفتحه.", line)
     return dangers
 

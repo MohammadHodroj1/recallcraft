@@ -1,4 +1,7 @@
 """قرارات الإنسان: كل دالة تنفذ في حالة انتظار واحدة، وتسجل بـ actor user وتحفظ."""
+import re
+from datetime import datetime
+
 from backend.agent import case_store
 from backend.agent.case_lifecycle import (
     apply_transition,
@@ -138,6 +141,37 @@ def remove_constraint(case: dict, index: int) -> dict:
         raise ValueError(f"unknown constraint index: {index}")
     removed = constraints.pop(index)
     apply_transition(case, "planning", "user", f"constraint removed: {removed}")
+    return case
+
+
+MAX_ISSUE_NOTE = 300
+MAX_ISSUES_PER_SITE = 5  # يمنع إغراق القضية والسجل من رابط فرع واحد
+# short: عدد أقل. wrong_lot: دفعة أو صلاحية غير المكتوبة (قد يكون العدد كاملاً). damaged: علب تالفة.
+ISSUE_KINDS = ("short", "wrong_lot", "damaged")
+
+
+def report_receipt_issue(case: dict, site: str, received_qty: int, note: str = "", kind: str = "short") -> dict:
+    """الفرع يسجّل مشكلة بالشحنة. لا تُحسب استلاماً، ولا تغيّر الحالة: الصيدلي يقرر ما بعدها."""
+    if kind not in ISSUE_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(ISSUE_KINDS)}")
+    require_state(case, "awaiting_receipt")
+    expected = sum(line["qty"] for line in case["plan"] if line["to"] == site)
+    if not expected:
+        raise ValueError(f"{site} is not a destination of the plan")
+    if site in case["received_sites"]:
+        raise ValueError(f"{site} already confirmed full receipt")
+    if sum(issue.get("site") == site for issue in case.get("receipt_issues") or []) >= MAX_ISSUES_PER_SITE:
+        raise ValueError(f"{site} already reported {MAX_ISSUES_PER_SITE} issues; call the pharmacist")
+    top = expected - 1 if kind == "short" else expected  # الدفعة الخطأ أو التالف قد يصل بعدد كامل
+    if not isinstance(received_qty, int) or isinstance(received_qty, bool) or not 0 <= received_qty <= top:
+        raise ValueError(f"received_qty must be a whole number from 0 to {top}")
+    note = " ".join(str(note or "").split())[:MAX_ISSUE_NOTE]
+    note = re.sub(r"\b\d{6,12}\.[0-9a-f]{32}\b", "[رمز محذوف]", note)  # لا يُعرض رمز رابط في القضية
+    issue = {"site": site, "kind": kind, "expected_qty": expected, "received_qty": received_qty, "note": note,
+             "at": datetime.now().isoformat(timespec="seconds")}
+    case.setdefault("receipt_issues", []).append(issue)
+    log_case_event(case, "user", "receipt_issue", f"{site}: {kind} {received_qty}/{expected}")
+    case_store.save_case(case)
     return case
 
 

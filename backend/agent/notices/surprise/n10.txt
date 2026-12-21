@@ -1,0 +1,7 @@
+(TEST - SYNTHETIC)
+Moss Bridge Medicines recall correction pending
+Product: Cetirizine 10 mg Tablets
+Lot: CT-901
+Expiry on original notice: 04/2027
+Expiry on attached product line: 05/2027
+Reason: label defect. Please resolve the expiry discrepancy with the pharmacist before matching inventory.

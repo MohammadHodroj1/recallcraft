@@ -91,6 +91,11 @@ class SurpriseNoticeTests(unittest.TestCase):
         self.assertEqual(codes(checks["blocking"]), ["lot_not_extracted"])
         self.assertIn("B-240", checks["blocking"][0]["message_ar"])
 
+    def test_http_link_with_raw_ip_reports_both_dangers(self):
+        # وجدته حزمة البلاغات المفاجئة (n08): كان الرابط يُعدّ غير مشفّر فقط
+        checks = check_notice("Log in at http://192.0.2.42/verify, then pay the fee.", notice(["B204"]))
+        self.assertTrue({"insecure_link", "ip_link"} <= set(codes(checks["dangers"])))
+
     def test_two_expiry_dates_for_one_lot_is_a_doubt_not_a_block(self):
         text = "Product: Amoxicillin 500 mg Capsules\nLot: B-204\nExpiry: 03/2027\nCorrection: expiry date 05/2027"
         checks = check_notice(text, notice(["B204"]))
