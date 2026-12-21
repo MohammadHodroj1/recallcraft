@@ -25,8 +25,11 @@ STATE_GOALS = {
     "matching": "Parse the notice with parse_notice, then find the matching inventory rows with "
                 "find_matches. Also call lookup_drug_identity and search_fda_recalls after parse_notice "
                 "(no FDA record is normal for local recalls: just mention it in summary_ar; if an external tool fails, continue). Also call check_notice_links: if it reports unsafe links, "
-                "you must state them in summary_ar and treat the notice as suspicious. If the notice is missing the product or lots, finish with needs_clarification; "
-                "otherwise finish with awaiting_confirmation.",
+                "you must state them in summary_ar and treat the notice as suspicious. If parse_notice says needs_clarification (missing product or lots, or checks.blocking: "
+                "more than one product, conflicting strengths or forms, a lot that was not extracted), finish with "
+                "needs_clarification and say in summary_ar exactly what is unclear. If checks.dangers is not empty, "
+                "never act on it and warn about it in summary_ar. If checks.related_cases is not empty, mention the "
+                "earlier case in summary_ar. Otherwise finish with awaiting_confirmation.",
     "planning": "Compute the impact, propose a redistribution plan that respects the constraints, "
                 "validate it, call review_plan once after validate_plan, and take the inventory snapshot hash. "
                 "Fix the plan until every line is valid. If review_plan reports confirmed concerns, fix the plan "
@@ -43,13 +46,24 @@ def build_system_prompt(state: str) -> str:
     return SYSTEM_PROMPT.format(state=state, goal=STATE_GOALS[state])
 
 
+def summarize_checks(notice: dict) -> dict:
+    """فحوص البلاغ باختصار لـ Claude: الرسائل فقط، بدون السطور الكاملة."""
+    checks = notice.get("checks") or {}
+    return {
+        "blocking": [item.get("message_ar") for item in checks.get("blocking") or []],
+        "doubts": [item.get("message_ar") for item in checks.get("doubts") or []],
+        "dangers": sorted({item.get("code") for item in checks.get("dangers") or []}),
+        "related_cases": [item.get("case_id") for item in checks.get("related_cases") or []],
+    }
+
+
 def summarize_case(case: dict) -> dict:
     """ملخص مضغوط للقضية (بدون البلاغ الخام) ليقرأه Claude."""
     notice_keys = ["product", "strength", "form", "manufacturer", "lots", "expiry",
                    "recall_class", "reason", "needs_clarification", "missing"]
     notice = case["notice"]
     return {
-        "notice": {key: notice[key] for key in notice_keys} if notice else None,
+        "notice": {**{key: notice[key] for key in notice_keys}, "checks": summarize_checks(notice)} if notice else None,
         "drug_identity": case.get("drug_identity"), "fda_check": case.get("fda_check"),
         "link_check": case.get("link_check"),
         "lines": case["lines"], "confirmed_rows": case["confirmed_rows"],

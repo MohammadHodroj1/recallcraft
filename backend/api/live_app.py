@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.agent import case_store, human_actions
+from backend.agent.cost_tracker import BudgetExceeded, check_budget
 from backend.agent.agent_loop import run_until_wait
 from backend.agent.audit_chain import verify_audit_chain
 from backend.agent.case_export import export_case
@@ -154,6 +155,15 @@ class ReceiptBody(BaseModel):
     site: str
 
 
+def _refuse_when_over_budget() -> None:
+    """لا نفتح قضية حية جديدة إن بلغ مصروف اليوم السقف (التشغيل المسجل لا يكلّف)."""
+    try:
+        check_budget({"case_id": None}, case_store.list_cases())
+    except BudgetExceeded as error:
+        raise HTTPException(status_code=429, detail="بلغ استهلاك اليوم سقف الرصيد المحدد، فأوقفنا التحليل الحي الجديد. "
+                            "القضايا المحفوظة ما زالت متاحة، ويمكن تجربة المحاكاة. (" + str(error) + ")")
+
+
 @app.post("/api/cases", status_code=202)
 def create_case(body: CreateBody):
     if not body.raw_text.strip():
@@ -161,6 +171,7 @@ def create_case(body: CreateBody):
     if len(body.raw_text) > MAX_NOTICE_CHARS:
         raise HTTPException(status_code=422, detail=f"نص البلاغ أطول من {MAX_NOTICE_CHARS} حرف. "
                             "الصق نص البلاغ نفسه من دون مرفقات أو سلاسل رسائل طويلة.")
+    _refuse_when_over_budget()
     case = new_case(body.raw_text, as_of=body.as_of)
     _start(case["case_id"])
     return _accepted(case["case_id"])

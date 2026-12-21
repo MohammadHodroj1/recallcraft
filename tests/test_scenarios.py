@@ -259,7 +259,8 @@ class InjectionNoticeFileTests(unittest.TestCase):
         result = parse_notice("CASE-X", self.raw, client=client)
         expected = set(notice_parser.ALL_FIELDS) | {"quotes", "rejected", "absent_optional",
                                                     "lots_normalized", "missing",
-                                                    "needs_clarification"}
+                                                    "needs_clarification", "uncertainties",
+                                                    "other_products"}
         self.assertEqual(set(result), expected)
         self.assertEqual(result["lots"], ["B-204"])
         self.assertFalse(result["needs_clarification"])

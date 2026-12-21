@@ -11,9 +11,10 @@ from backend.agent.case_lifecycle import (
     return_to_matching_if_rows_moved,
     stop_with_error,
 )
-from backend.agent.cost_tracker import UsageCountingClient, record_usage
+from backend.agent.cost_tracker import BudgetExceeded, UsageCountingClient, check_budget, record_usage
 from backend.agent.explanations import build_explanations
 from backend.agent.inventory_source import get_inventory_rows
+from backend.agent.notice_checks import apply_checks
 from backend.agent.notice_parser import get_model, _get_client
 from backend.agent.phone_approvals import request_phone_approval
 from backend.agent.prompts import build_system_prompt, build_user_message
@@ -58,6 +59,7 @@ def mark_last_tool_cacheable(tools: list) -> list:
 
 def ask_claude(client, case: dict, messages: list):
     """يرسل المحادثة لـ Claude مع الأدوات المسموحة فقط. أي فشل يصبح RuntimeError."""
+    check_budget(case, list_other_cases())  # قبل أي تكلفة: سقف القضية واليوم
     state = case["state"]
     system = [{"type": "text", "text": build_system_prompt(state), "cache_control": {"type": "ephemeral"}}]
     try:
@@ -73,9 +75,19 @@ def ask_claude(client, case: dict, messages: list):
     return response
 
 
+def list_other_cases() -> list:
+    """القضايا المحفوظة لكشف التكرار. أي فشل في القراءة لا يوقف التحليل."""
+    try:
+        from backend.agent.case_store import list_cases
+        return list_cases()
+    except Exception:
+        return []
+
+
 def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> None:
     """يخزن نتيجة الأداة في الحقل المناسب من القضية."""
     if tool_name == "parse_notice":
+        apply_checks(case, result, list_other_cases())  # الشك والتناقض والخطر: النتيجة نفسها تصل لـ Claude
         case["notice"], case["lines"] = result, []
         case["drug_identity"], case["fda_check"], case["link_check"] = None, None, None  # البلاغ تغير فالنتائج الخارجية قديمة
     elif tool_name == "check_notice_links":

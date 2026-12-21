@@ -33,6 +33,7 @@ def clarify(case: dict, extra_text: str) -> dict:
     if not isinstance(extra_text, str) or not extra_text.strip():
         raise ValueError("extra_text must be a non-empty string")
     case["raw_text"] += "\n\n" + extra_text
+    case.setdefault("clarifications", []).append(extra_text)  # التوضيح يحسم فحوص البلاغ التي يذكر موضوعها
     case["notice"] = None
     case["lines"] = []
     case.pop("confirmed_identity", None)

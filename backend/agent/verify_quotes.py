@@ -94,3 +94,10 @@ def verify_quotes(notice_text: str, fields: dict) -> dict:
             rejected.append({"field": name, "reason": reason})
 
     return {"accepted": accepted, "rejected": rejected}
+
+
+def quote_in_notice(notice_text: str, quote) -> bool:
+    """الاقتباس موجود حرفياً في النشرة (نفس قاعدة الحقول)."""
+    if not isinstance(quote, str) or not _normalize(quote) or len(_normalize(quote)) > MAX_QUOTE_LEN:
+        return False
+    return _find_token(_normalize(quote), _normalize(str(notice_text)))

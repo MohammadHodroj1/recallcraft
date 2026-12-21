@@ -1,4 +1,6 @@
-"""تتبع استهلاك التوكنات وتكلفة Claude لكل قضية (الكود وحده يحسب)."""
+"""تتبع استهلاك التوكنات وتكلفة Claude لكل قضية (الكود وحده يحسب)، وسقف الرصيد قبل كل استدعاء."""
+import os
+from datetime import datetime, timezone
 # الدولار لكل مليون توكن (المصدر: جدول نماذج Anthropic)
 PRICES_PER_MILLION = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00}}
 # مضاعفا الكاش: confirm on the official pricing page
@@ -41,6 +43,7 @@ class UsageCountingClient:
         self.messages = self
 
     def create(self, **kwargs):
+        check_budget(self.case)  # أدوات تنادي Claude بنفسها تخضع لنفس سقف القضية
         response = self.inner_client.messages.create(**kwargs)
         record_usage(self.case, response, self.call_name)
         return response
@@ -61,3 +64,48 @@ def estimate_case_cost(case: dict, model: str) -> dict:
     saved = (without_cache - with_cache) / without_cache * 100 if without_cache else 0.0
     return {"usd": round(with_cache, 4), "usd_without_cache": round(without_cache, 4),
             "saved_percent": round(saved, 1)}
+
+
+# سقف الرصيد: أغلى قضية محلية مسجلة كلّفت 0.59$ والوسيط 0.07$، فالسقف الافتراضي يترك هامشاً واسعاً
+# السقف معطّل افتراضياً؛ يُفعَّل فقط بضبط المتغير في إعدادات Render (مثلاً 1 للقضية و10 لليوم)
+DEFAULT_CASE_USD_CAP = 0.0
+DEFAULT_DAILY_USD_CAP = 0.0
+DEFAULT_MODEL_PRICE = "claude-sonnet-5-5"
+
+
+class BudgetExceeded(RuntimeError):
+    """تجاوز سقف الرصيد: الوكيل يتوقف قبل الاستدعاء، والقضية تبقى محفوظة."""
+
+
+def read_cap(name: str, default: float) -> float:
+    """السقف من متغير البيئة؛ القيمة غير الصالحة تعيد الافتراضي، و0 أو أقل يعطّل السقف."""
+    try:
+        return float(os.getenv(name, "").strip() or default)
+    except ValueError:
+        return default
+
+
+def case_usd(case: dict) -> float:
+    """تكلفة القضية بالدولار بسعر النموذج الافتراضي إن كان النموذج غير معروف."""
+    model = os.getenv("RECALLCRAFT_MODEL", "").strip()
+    return estimate_case_cost(case, model if model in PRICES_PER_MILLION else DEFAULT_MODEL_PRICE)["usd"]
+
+
+def today_usd(case: dict, all_cases: list) -> float:
+    """مصروف اليوم (UTC): القضايا المنشأة اليوم، مع النسخة الحالية من هذه القضية."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    others = sum(case_usd(other) for other in all_cases
+                 if other.get("case_id") != case.get("case_id") and str(other.get("created_at", "")).startswith(today))
+    return others + case_usd(case)
+
+
+def check_budget(case: dict, all_cases: list = None) -> None:
+    """يرفع BudgetExceeded قبل استدعاء Claude إن بلغت القضية أو اليوم السقف. التشغيل المسجل لا يكلّف."""
+    if os.getenv("RECALLCRAFT_OFFLINE") == "1":
+        return
+    case_cap = read_cap("RECALLCRAFT_CASE_USD_CAP", DEFAULT_CASE_USD_CAP)
+    if case_cap > 0 and case_usd(case) >= case_cap:
+        raise BudgetExceeded(f"credit cap reached: this case used ${case_usd(case):.2f} of ${case_cap:.2f}")
+    daily_cap = read_cap("RECALLCRAFT_DAILY_USD_CAP", DEFAULT_DAILY_USD_CAP)
+    if daily_cap > 0 and all_cases is not None and today_usd(case, all_cases) >= daily_cap:
+        raise BudgetExceeded(f"credit cap reached: today used ${today_usd(case, all_cases):.2f} of ${daily_cap:.2f}")

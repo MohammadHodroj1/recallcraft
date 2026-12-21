@@ -162,6 +162,12 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 @keyframes stamp{from{transform:scale(1.45) rotate(-15deg);opacity:0}}
 .still *,.still *:after{animation:none!important;transition:none!important}.noShop .miniShop{display:none}
 @media(prefers-reduced-motion:reduce){.signed .miniShop:after{animation:none}}
+
+/* زر معطّل واضح أنه معطّل */
+.primary:disabled{background:#c9d6d1;border-color:#c9d6d1;color:#435750;box-shadow:none;opacity:1}
+.night .primary:disabled{background:#26343f;border-color:#34444f;color:#93a6b4}
+.ackHint{display:none;color:var(--muted);font-size:13px;margin-top:6px;text-align:center}
+#confirm:disabled+.ackHint{display:block}
 </style>
 </head>
 <body>
@@ -300,7 +306,7 @@ function sitePicture(site){
 }
 
 function taskLines(rows){
- return rows.map(l=>`<div class="parcel"><div class="between"><span>${ic('box')} من ${siteName(l.from)} · ${show(l.line_id)}</span><strong>${packs(l.qty)}</strong></div>
+ return rows.map(l=>`<div class="parcel"><div class="between"><span>${ic('box')} من ${siteName(l.from)} · شحنة ${show(String(l.line_id||'').replace(/^L/i,''))}</span><strong>${packs(l.qty)}</strong></div>
  <div class="labels"><div>الدفعة البديلة<b>${show(l.lot)}</b></div><div>الصلاحية<b>${show(l.expiry)}</b></div></div></div>`).join('');
 }
 try{const pref=JSON.parse(localStorage.getItem('rc:appearance')||'{}');if(pref.motion===false)document.documentElement.classList.add('still');if(pref.art===false)document.documentElement.classList.add('noShop')}catch{}
@@ -332,7 +338,7 @@ function render(c){
   const lines=c.plan.filter(l=>l.to===site);
   const alert=arr(c.alerts).find(a=>a.site===site);
   const ready=eligible(c);
-  document.title='RecallCraft · '+site+' · '+id;
+  document.title='RecallCraft · '+(site==='Warehouse'?'المستودع':String(site||'').replace(/^Branch /,'الفرع '))+' · '+id;
   const state=received?'تم تأكيد الاستلام':ready?'بانتظار تأكيد الفرع':'استلام غير متاح';
   main.innerHTML=`<div class="stack appear">
     <section class="headband ${received?'signed':''}"><div class="miniShop">${sitePicture(site)}</div>
@@ -346,7 +352,7 @@ function render(c){
         <button type="button" id="issue" aria-expanded="false" aria-controls="hold">في نقص أو اختلاف؟</button>
         <div id="hold" hidden role="status">توقّف عن التأكيد وراجع الشحنة مع المسؤول. هالصفحة بتسجّل الاستلام الكامل فقط. ما انرسل أي بلاغ.</div><label class="choice">
         <input type="checkbox" id="ack" required><span>أؤكد أن ${siteName(site)} استلم كل الكميات البديلة المبيّنة أعلاه.</span></label>
-        <button class="primary" type="submit" id="confirm" disabled>${ic('check')}تأكيد استلام ${packs(total(lines))}</button></form>`:
+        <button class="primary" type="submit" id="confirm" disabled>${ic('check')}تأكيد استلام ${packs(total(lines))}</button><small class="ackHint">يتفعّل الزر بعد تعليم المربع أعلاه.</small></form>`:
       notice(c.busy?'جارٍ تجهيز المهمة. انتظر تحديث الحالة.':'لا تقبل القضية تأكيد استلام حاليًا.','yellow')}
     <div class="between alertFoot">${alertState(alert)}<small>التنبيه مستقل عن تأكيد الاستلام.</small></div>
     <p class="foot">${mock?'محاكاة محلية. لا يخرج أي تأكيد من هذا المتصفح.':'يُسجّل هذا الإجراء استلام البديل فقط داخل القضية.'}</p>
@@ -417,7 +423,7 @@ document.addEventListener('click',e=>{
     const stop=$('hold').hidden;
     $('hold').hidden=!stop;$('issue').setAttribute('aria-expanded',String(stop));
     $('issue').textContent=stop?'العودة لمطابقة الشحنة':'في نقص أو اختلاف؟';
-    $('ack').disabled=stop;$('ack').checked=false;$('confirm').disabled=true;
+    $('ack').disabled=stop;$('ack').checked=false;$('confirm').disabled=true;const hint=document.querySelector('.ackHint');if(hint)hint.textContent=stop?'الاستلام موقوف لحين تسجيل النقص أو الاختلاف.':'يتفعّل الزر بعد تعليم المربع أعلاه.';
   }
   if(e.target.closest('[data-act=retry]'))refresh();
 });

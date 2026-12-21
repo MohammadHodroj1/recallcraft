@@ -29,7 +29,8 @@ IMPACT_KEYS = {"site", "daily_demand", "available", "days_cover", "dispensed_bef
 PLAN_KEYS = {"line_id", "from", "to", "lot", "qty", "expiry", "reason"}
 PARSE_KEYS = {"product", "strength", "form", "manufacturer", "lots", "expiry",
               "recall_class", "quotes", "needs_clarification", "missing",
-              "reason", "rejected", "absent_optional", "lots_normalized"}
+              "reason", "rejected", "absent_optional", "lots_normalized",
+              "uncertainties", "other_products"}
 
 sample = load_sample_case()
 RAW = sample["notice"]["raw_text"]

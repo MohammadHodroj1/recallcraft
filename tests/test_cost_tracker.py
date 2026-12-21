@@ -106,3 +106,51 @@ class CacheControlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BudgetCapTests(unittest.TestCase):
+    """سقف الرصيد يوقف الوكيل قبل الاستدعاء، والتشغيل المسجل مستثنى."""
+
+    def expensive(self, case_id="CASE-1", created_at=None):
+        # مليون توكن مخرجات = 10$ بسعر النموذج الافتراضي
+        from datetime import datetime, timezone
+        return {"case_id": case_id, "created_at": created_at or datetime.now(timezone.utc).isoformat(),
+                "usage": {"calls": 1, "output_tokens": 1_000_000}}
+
+    def test_case_over_cap_is_refused_before_the_call(self):
+        from unittest.mock import patch
+        from backend.agent.cost_tracker import BudgetExceeded, check_budget
+        with patch.dict("os.environ", {"RECALLCRAFT_OFFLINE": "", "RECALLCRAFT_CASE_USD_CAP": "1"}):
+            with self.assertRaisesRegex(BudgetExceeded, "credit cap reached"):
+                check_budget(self.expensive())
+
+    def test_recorded_mode_never_hits_the_cap(self):
+        from unittest.mock import patch
+        from backend.agent.cost_tracker import check_budget
+        with patch.dict("os.environ", {"RECALLCRAFT_OFFLINE": "1", "RECALLCRAFT_CASE_USD_CAP": "1"}):
+            check_budget(self.expensive())
+
+    def test_daily_cap_counts_only_cases_created_today(self):
+        from unittest.mock import patch
+        from backend.agent.cost_tracker import BudgetExceeded, check_budget
+        fresh = {"case_id": "CASE-NEW", "usage": {}}
+        old = self.expensive("CASE-OLD", "2020-01-01T00:00:00+00:00")
+        with patch.dict("os.environ", {"RECALLCRAFT_OFFLINE": "", "RECALLCRAFT_DAILY_USD_CAP": "5"}):
+            check_budget(fresh, [old])
+            with self.assertRaises(BudgetExceeded):
+                check_budget(fresh, [self.expensive("CASE-TODAY")])
+
+    def test_zero_or_bad_cap_values(self):
+        from unittest.mock import patch
+        from backend.agent.cost_tracker import check_budget, read_cap
+        with patch.dict("os.environ", {"RECALLCRAFT_OFFLINE": "", "RECALLCRAFT_CASE_USD_CAP": "0"}):
+            check_budget(self.expensive())  # 0 يعطّل السقف
+        with patch.dict("os.environ", {"RECALLCRAFT_CASE_USD_CAP": "abc"}):
+            self.assertEqual(read_cap("RECALLCRAFT_CASE_USD_CAP", 1.0), 1.0)
+
+    def test_caps_are_off_unless_set_in_settings(self):
+        from unittest.mock import patch
+        from backend.agent.cost_tracker import check_budget
+        env = {"RECALLCRAFT_OFFLINE": "", "RECALLCRAFT_CASE_USD_CAP": "", "RECALLCRAFT_DAILY_USD_CAP": ""}
+        with patch.dict("os.environ", env):
+            check_budget(self.expensive(), [self.expensive("CASE-TODAY")])  # بدون إعداد: لا سقف

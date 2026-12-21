@@ -9,7 +9,7 @@
 
 | الأداة | تنفّذها | مدخلات | ما تعيده | تغيّر شيئاً؟ |
 |---|---|---|---|---|
-| `parse_notice` | العضو 1 | `case_id, raw_text` | `{product, strength, form, manufacturer, lots[], lots_normalized[], expiry, recall_class, reason, quotes{}, needs_clarification, missing[], absent_optional[], rejected[]}` (`lots_normalized`: أحرف كبيرة بلا مسافات أو `-` أو `/`، للمطابقة عند العضو 2) | لا |
+| `parse_notice` | العضو 1 | `case_id, raw_text` | `{product, strength, form, manufacturer, lots[], lots_normalized[], expiry, recall_class, reason, quotes{}, needs_clarification, missing[], absent_optional[], rejected[], uncertainties[], other_products[]}` (`uncertainties` و`other_products`: ملاحظات الوكيل باقتباس من البلاغ؛ `lots_normalized`: أحرف كبيرة بلا مسافات أو `-` أو `/`، للمطابقة عند العضو 2) | لا |
 | `find_matches` | العضو 2 | `notice` | `[{row_ref, site, product, strength, form, lot, qty, expiry, decision: matched/review/excluded, evidence[]}]` | لا |
 | `compute_impact` | العضو 2 | `case_id, notice, confirmed_rows[], rejected_rows[], today` (الأخيرتان اختياريتان) | `[{site, daily_demand, available, days_cover, dispensed_before_stop, below_threshold, shortage_date}]` | لا |
 | `inventory_snapshot_hash` | العضو 2 | `case_id` | `{hash}` | لا |
@@ -22,6 +22,7 @@
 
 ### قواعد ثابتة
 - حقول `parse_notice` الإلزامية أربعة: `product` و`lots` و`strength` و`form`. نقص أي منها (أو رفض اقتباسه) يضع القضية في `needs_clarification` ويدرج الاسم في `missing`.
+- بعد التحليل يضيف الكود `notice.checks` (`backend/agent/notice_checks.py`): `blocking` (أكثر من مستحضر، تركيز أو شكل متعارض، دفعة مذكورة لم تُستخرج) يوقف المطابقة بـ `needs_clarification`؛ و`doubts` و`dangers` و`related_cases` للعرض فقط. التوضيح الذي يذكر موضوع المشكلة يحسمها.
 - `send_alert` كما يراه Claude: `{site, subject, body, channel}` فقط، و`site` محصور بوجهات الخطة الحالية. الكود يحوّل الموقع إلى `to` (من `site_contacts.py`) ويفرض `case_id`، ويرفض موقعاً مجهولاً أو تنبيهاً ثانياً لموقع نفسه في الخطة. توقيع الدالة نفسها (`to, subject, body, case_id, channel`) لم يتغير.
 - `propose_plan` و`validate_plan` يفرض الكود عليهما أيضاً `suspended` (أسطر الموافقة 1: `[{site, lot}]`) و`today` (من `as_of` في القضية إن وُجد). خطة فارغة تُغلق عند الموافقة 2 بالسبب `no_transfer`.
 - قيم `decision` الوحيدة: `matched` · `review` · `excluded`. القرار بقاعدة في الكود، لا بثقة النموذج.
