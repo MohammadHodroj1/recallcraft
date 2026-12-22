@@ -596,6 +596,41 @@ class CaseStoreTests(AgentTestCase):
 
 
 
+class ProgressTests(AgentTestCase):
+    """الصيدلي يرى خطوات التحليل من القضية المحفوظة أثناء عمل الوكيل."""
+    def test_case_on_disk_shows_the_running_tool_then_its_result(self):
+        case = new_case(RAW, case_id="CASE-LIVE")
+        seen = []
+
+        def spy(name, **arguments):
+            seen.append((name, case_store.load_case("CASE-LIVE")))
+            return call_tool(name, **arguments)
+
+        with patch("backend.agent.agent_loop.call_tool", side_effect=spy):
+            run_step(case, ScriptedClient(MATCHING_SCRIPT))
+        self.assertGreater(len(seen), 1)
+        for name, saved in seen:
+            self.assertEqual(saved["running_tool"], name)
+            self.assertEqual(saved["audit_chain"][-1]["action"], "tool_call")
+        self.assertIsNone(seen[0][1]["notice"])
+        self.assertIsNotNone(seen[1][1]["notice"])  # نتيجة الأولى محفوظة قبل بدء الثانية
+        self.assertIsNone(case["running_tool"])
+
+    def test_failed_progress_save_does_not_stop_the_analysis(self):
+        case = new_case(RAW, case_id="CASE-LIVE")
+        save = case_store.save_case
+
+        def locked_midway(saved):  # الحفظ النهائي بعد الانتقال يجب أن ينجح أو يظهر فشله
+            if saved["state"] == "matching":
+                raise PermissionError("locked")
+            save(saved)
+
+        with patch.object(case_store, "save_case", side_effect=locked_midway):
+            run_step(case, ScriptedClient(MATCHING_SCRIPT))
+        self.assertIsNone(case["error"])
+        self.assertEqual(case["state"], "awaiting_confirmation")
+
+
 class ToolCallLogTests(unittest.TestCase):
     def test_forced_arguments_are_not_logged_as_claude_values(self):
         from types import SimpleNamespace

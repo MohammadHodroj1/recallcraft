@@ -1,7 +1,9 @@
 """اختبارات طبقة HTTP الرفيعة: قضية جديدة حتى الإغلاق عبر الوكيل الحقيقي وعميل Claude وهمي."""
 import os
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -169,6 +171,38 @@ class LiveAppTests(unittest.TestCase):
         self.assertIsNone(case["error"])
         self.assertEqual(case["state"], "awaiting_confirmation")
         self.assertEqual(self.http.post(f"/api/cases/{case_id}/resume").status_code, 409)  # لا شيء يُستأنف
+
+    def test_concurrent_resumes_schedule_only_one_worker(self):
+        for state in ("matching", "planning", "executing"):
+            with self.subTest(state=state):
+                case = live_app.new_case(RAW, as_of=AS_OF)
+                case["state"] = state
+                live_app.case_store.save_case(case)
+                case_id = case["case_id"]
+                self.addCleanup(live_app._busy.discard, case_id)
+                lock = live_app._lock(case_id)
+                ready = threading.Barrier(2)
+
+                def same_lock(_):
+                    ready.wait(timeout=5)  # كلا الطلبين اجتاز فحص busy الأول قبل وصوله للقفل
+                    return lock
+
+                def resume():
+                    try:
+                        live_app.resume(case_id)
+                        return 202
+                    except live_app.HTTPException as error:
+                        return error.status_code
+
+                with mock.patch.object(live_app, "_lock", side_effect=same_lock), \
+                        mock.patch.object(live_app, "_start", side_effect=live_app._busy.add) as start:
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        requests = [pool.submit(resume) for _ in range(2)]
+                        statuses = [request.result(timeout=10) for request in requests]
+                self.assertEqual(sorted(statuses), [202, 409])
+                start.assert_called_once_with(case_id)
+                saved = live_app.case_store.load_case(case_id)
+                self.assertEqual(sum(e["action"] == "resume" for e in saved["audit_chain"]), 1)
 
     def test_audit_check_detects_tampered_copy(self):
         case_id, _ = self.to_plan_approval()

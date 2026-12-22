@@ -227,6 +227,15 @@ def describe_tool_request(request) -> str:
     return f"{request.name} {json.dumps(shown, ensure_ascii=False, default=str)}"
 
 
+def save_progress(case: dict, running_tool: str = None) -> None:
+    """يحفظ القضية بين الخطوات حتى يرى الصيدلي التقدم. فشل هذا الحفظ لا يوقف التحليل؛ الحفظ النهائي بعده."""
+    case["running_tool"] = running_tool
+    try:
+        case_store.save_case(case)
+    except OSError:
+        pass
+
+
 def handle_tool_request(case: dict, request, client, tools_called: set) -> tuple:
     """يوجه طلب أداة واحد: finish_step أو أداة مرفوضة أو أداة منفذة. يعيد (نص, is_error)."""
     log_case_event(case, "agent", "tool_call", describe_tool_request(request))
@@ -235,7 +244,11 @@ def handle_tool_request(case: dict, request, client, tools_called: set) -> tuple
     allowed, reason = check_tool_allowed(case["state"], request.name)
     if not allowed:
         return reject_disallowed_tool(case, reason)
-    return execute_tool_request(case, request, client, tools_called)
+    save_progress(case, running_tool=request.name)
+    try:
+        return execute_tool_request(case, request, client, tools_called)
+    finally:
+        save_progress(case)
 
 
 def run_working_state(case: dict, client, max_tool_calls: int) -> None:

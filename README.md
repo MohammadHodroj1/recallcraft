@@ -14,7 +14,7 @@
 
 | Measure | Result | Where to check |
 |---|---|---|
-| Automated tests | **537 of 537 pass** (22 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
+| Automated tests | **570 of 570 pass** (23 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
 | Attack Lab | **9 of 9 attacks held**: invented quotes and lots, hidden instructions, forced recipients, skipped approvals, stale approvals, invented numbers, malicious links, and a live poisoned notice read by real Claude. | [Attack Lab report](docs/attack_lab.md) |
 | Extraction benchmark | **19 of 19 lot lists fully correct** on 20 real openFDA enforcement records, with **0 lots invented**. | [Benchmark](docs/benchmark.md) |
 | Hosted end to end | `CASE-54ef89` on Render: 170 packs matched, stale approval rejected (HTTP 409), **both branch emails delivered over Gmail SMTP**, both receipts, closed `done`. | [Hosted live run](#hosted-live-run-15-dec-2026) |
@@ -26,7 +26,7 @@
 
 | Requirement | How RecallCraft does it | Code |
 |---|---|---|
-| Receives a goal and splits it into steps itself at run time | The pharmacist pastes a recall notice. Claude decides which tool to call next, in which order, when to skip one (it skips openFDA when an Arabic name has no known English equivalent, and logs why) and when to stop and ask. Code only limits which tools each stage offers and checks every requested transition. | [`agent_loop.py`](backend/agent/agent_loop.py) · [`state_rules.py`](backend/agent/state_rules.py) |
+| Receives a goal and splits it into steps itself at run time | The pharmacist pastes a recall notice or uploads it as a file. Claude decides which tool to call next, in which order, when to skip one (it skips openFDA when an Arabic name has no known English equivalent, and logs why) and when to stop and ask. Code only limits which tools each stage offers and checks every requested transition. | [`agent_loop.py`](backend/agent/agent_loop.py) · [`state_rules.py`](backend/agent/state_rules.py) |
 | Calls at least two real external tools | **RxNorm** (US National Library of Medicine) for the official drug identity, **openFDA** for official recall records, **Gmail SMTP** for branch alerts, **Google Safe Browsing** for links in the notice when a key is set, and **Claude** itself. Every lookup is labelled `live` or `recorded` in the case. | [`rxnorm_lookup.py`](backend/agent/rxnorm_lookup.py) · [`openfda_recalls.py`](backend/agent/openfda_recalls.py) · [`alerts.py`](backend/api/alerts.py) · [`url_safety.py`](backend/agent/url_safety.py) |
 | Performs an action with a visible, checkable effect | Real emails to each destination branch, a task page per branch with receipt confirmation, and PDF and XML case reports with a SHA-256 fingerprint on every page. | [`alert_guard.py`](backend/agent/alert_guard.py) · [`branch.html`](web/branch.html) · [`case_export.py`](backend/agent/case_export.py) |
 | Stops at a human approval and shows what needs a decision | Two approvals. **Suspension:** every notice field with its verbatim quote, the RxNorm and openFDA results and each stock row with per-check evidence. **Transfer plan:** each line with source, lot, expiry and quantity, the code validation result, days of cover before and after, any unmet quantity and the second reviewer's findings. Claude is not called while a case waits for a person. | [`human_actions.py`](backend/agent/human_actions.py) · [`live.html`](web/live.html) |
@@ -49,6 +49,7 @@ Each guard closes one way a mistake could get through. All of them run in code, 
 | **Two fingerprints** | A SHA-256 fingerprint of the inventory files is checked at approval and again before any email. A fingerprint of what each confirmed row means (site, product, strength, form, lot, decision and row reference) is checked before planning and at both approvals. A changed meaning returns the case to matching. |
 | **The address and the numbers come from code** | Claude writes only the site name, subject and text. The site list is limited to the approved plan's destinations, and code takes the address from the branch book, once per site, always by email. Code rejects an alert that mentions a number not belonging to that branch, then appends the approved quantities, lots and expiry dates itself. |
 | **A reported shortfall never closes as done** | When a branch reports missing, wrong or damaged packs, the pharmacist records how many are good. The case then stays open until they choose a compensation plan, built by code with the same plan rules and approved like any other, or an explicit closure with shortage. |
+| **Notice from a file** | The pharmacist can upload an English PDF (up to 5 MiB and 20 pages) or an XML file (up to 1 MiB). Code extracts the text without Claude, shows it for comparison with the original (PDF preview; XML opens separately as text), and blocks the analysis until the pharmacist confirms they match. The reader also renders each PDF page and refuses files whose text it cannot trust: scans, hidden or struck-out text, Arabic PDFs (extraction reverses lot numbers) and numbers that could merge. The check cannot catch a font that maps a visible character to another one, which is why the human comparison is required. | [`notice_file.py`](backend/agent/notice_file.py) · [`pdf_text_worker.py`](backend/agent/pdf_text_worker.py) |
 | **Drug name dictionary** | A page lists the names used in Jordan, their US names and their Arabic spellings. The pharmacist can add a missing name. RxNorm supplies the US name and a code that opens the RxNorm page, so nobody types it. A typo or a brand name is refused, and the page offers the right ingredient when RxNorm knows it. An added Arabic spelling only asks for a row review; it never matches or excludes stock by itself. |
 | **Untrusted notice** | The notice is wrapped and treated as data, not instructions. Notices over 20,000 characters are refused before any model call. Links are extracted and checked. |
 | **Tamper-evident audit** | SQLite triggers reject any update or delete of audit events. A SHA-256 chain links every entry to the one before it, and **فحص سلامة السجل** shows the original passing and a modified copy breaking at a named entry. |
@@ -273,7 +274,7 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run, 22 Dec 2026 · 537 of 537 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
+**Team test run, 23 Dec 2026 · 570 of 570 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
 
 | Symptom | Check |
 |---|---|

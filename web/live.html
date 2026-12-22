@@ -303,7 +303,12 @@ textarea:focus,input:focus,select:focus{background:white}
 .anStep.done i{background:var(--mint);color:var(--deep)}
 .anStep.cur{background:#eaf8f1;border-color:#79c9a9}.anStep.cur i{background:var(--deep);color:#fff}
 .anStep.err i{background:#ffebe5;color:#922f26}
-.anStep:hover{background:#f3faf6}
+.anStep:hover{background:#f3faf6}.anStep small{display:block;color:var(--muted);font-size:12px}.anStep.wait{opacity:.72}.anStep.wait:hover{background:none}
+.anFoot{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-top:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#fff}
+.anFoot.ready{background:#eaf8f1;border-color:#79c9a9}.anFoot strong{display:flex;gap:8px;align-items:center;font-size:16px}.anFoot.ready strong{color:var(--deep)}.anFoot small{display:block;margin-top:2px;color:var(--muted)}.anFoot strong .ic{width:20px;height:20px}
+.toGate{display:inline-flex;gap:10px;align-items:center;justify-content:center;flex:none;min-height:50px;padding-inline:20px;font-size:16px}.toGate .ic{width:20px;height:20px}.toGate .ic:last-child{transition:transform .2s var(--ease)}.toGate:hover:enabled .ic:last-child{transform:translateX(-4px)}.calm .toGate .ic{transition:none}
+@media(max-width:640px){.anFoot{flex-direction:column;align-items:stretch}}
+.night .anFoot{background:#0f2033;border-color:#2a4560}.night .anFoot.ready{background:#0f2e30;border-color:#2f8f75}.night .anFoot.ready strong{color:#8ff3d8}
 .night .anStage{background:radial-gradient(ellipse at 18% 85%,#0f6a5a8c,transparent 60%),linear-gradient(135deg,#0d2a40,#091a2c)}
 .night .anStep i{background:#13263a}.night .anStep.done i{background:#123a3c;color:#8ff3d8}
 .night .anStep.cur{background:#0f2e30;border-color:#2f8f75}.night .anStep.cur i{background:#63e7c6;color:#04241d}
@@ -337,6 +342,12 @@ textarea:focus,input:focus,select:focus{background:white}
 .night .bubble,.night .bubble:after{background:#0e1d2e;border-color:#2a4560}.night .bubble b{color:#8ff3d8}
 .names{display:grid;gap:18px;max-width:980px;margin-inline:auto}
 .nameFields{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.nameFields label,.nameTools label{font-weight:650}
+#fileHint{margin-top:-6px}.composer .fieldError[hidden]{display:none}
+#fileReview:empty{display:none}.fileReview{display:grid;gap:10px;padding:14px 16px;border-radius:13px;background:#fff8e8;border:1px solid #ecd59a;color:#5f4308;font-size:14px;line-height:1.75}
+.fileReview h3{display:flex;gap:8px;align-items:center;margin:0;font-size:16px;outline-offset:4px}.fileReview p{margin:0}.fileName{font-weight:650;overflow-wrap:anywhere}.fileImages{display:flex;gap:8px;align-items:flex-start;font-weight:650}.fileReview svg{flex:none;width:18px;height:18px}.composer .fileReview .choice{display:flex;align-items:flex-start;min-height:44px;font-size:15px}.fileReview input{flex:none;width:20px;height:20px;margin-top:3px}
+.composer:has(.fileReview) #raw{min-height:38vh}.composer:has(.fileReview) :is(.sampleGroup,.coach){display:none}.composer:has(.fileReview) #rawEmpty{position:static;clip-path:none;width:auto;height:auto}
+.fileView{width:100%;height:42vh;border:1px solid #ecd59a;border-radius:10px;background:#fff}@media(max-width:700px){.fileView{display:none}}
+.night .fileReview{background:#33290f;border-color:#6d5a24;color:#ffe2a0}
 .names .fieldError{margin-top:12px}.names .fieldError[hidden]{display:none}#nameHint{display:block;margin-top:12px}.nameTools{align-items:end}.nameTools .grow{flex:1 1 220px}
 .nameList{list-style:none;margin:12px 0 0;padding:0}.nameRow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 210px;gap:6px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .namePair{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:650}.namePair .ic{width:16px;color:var(--muted)}.namePair .us{color:var(--green)}.namePair small{font-weight:400}
@@ -825,6 +836,7 @@ clock:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20M12 6v6l4 2',
 branch:'M4 10v11h16V10M2 10l3-7h14l3 7q-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0M10 21v-6h4v6',
 phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
 sliders:'M3 7h6m5 0h7M3 17h11m5 0h2M14 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0M19 17a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0',
+upload:'M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5',
 file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6M9 17h4',
 scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18',
 eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
@@ -931,7 +943,7 @@ async function request(path, body) {
   const timer=setTimeout(()=>abort.abort(),30000);
   try {
     const res=await fetch(path,{method:body?'POST':'GET', cache:'no-store',signal:abort.signal,
-      headers:{...(body?{'Content-Type':'application/json'}:{}),...keyHeader()},body:body?JSON.stringify(body):undefined});
+      headers:{...(body?{'Content-Type':body instanceof Blob?'application/octet-stream':'application/json'}:{}),...keyHeader()},body:body instanceof Blob?body:body?JSON.stringify(body):undefined});
     const data=await res.json().catch(()=>null);
     if(res.status===401)askKey(sessionStorage.getItem('rc-pharmacist-key')?data?.detail:'');
     if(!res.ok || !data) {
@@ -1709,7 +1721,8 @@ const stageMap={matching:1,needs_clarification:1,awaiting_confirmation:2,plannin
 const statusText={matching:'تحليل البلاغ',needs_clarification:'بحاجة لتوضيح',awaiting_confirmation:'مراجعة المطابقة',planning:'إعداد الخطة',awaiting_plan_approval:'اعتماد الخطة',executing:'إعداد مهام الفروع',awaiting_receipt:'بانتظار الاستلام',closed:'مغلقة'};
 const closeText={done:'تأكّد الاستلام',done_with_shortage:'أُغلقت مع نقص',no_impact:'لا صفوف مؤكّدة',no_transfer:'لا توجد تحويلات'};
 const actions={
-  parse_notice:['قراءة البلاغ','scan'],find_matches:['مطابقة المخزون','branch'],lookup_drug_identity:['مراجعة هوية الدواء في RxNorm','pill'],
+  notice_checks:['فحص سلامة البلاغ','shield'],
+  notice_from_file:['راجع الصيدلي نص الملف','file'],parse_notice:['قراءة البلاغ','scan'],find_matches:['مطابقة المخزون','branch'],lookup_drug_identity:['مراجعة هوية الدواء في RxNorm','pill'],
   search_fda_recalls:['البحث في سجلات openFDA','search'],check_notice_links:['فحص روابط البلاغ','link'],
   compute_impact:['حساب أثر التعليق','bars'],propose_plan:['اقتراح خطة النقل','map'],validate_plan:['فحص سطور الخطة','shield'],
   inventory_snapshot_hash:['حساب بصمة المخزون','fingerprint'],review_plan:['مراجعة الخطة','eye'],send_alert:['طلب إرسال تنبيه','phone'],
@@ -1721,7 +1734,7 @@ const actions={
   phone_approval_sent:['طلب اعتماد بالهاتف','phone'],phone_rejected:['رفض من الهاتف','phone'],phone_approved:['موافقة من الهاتف','phone']
 };
 const shortTitle=c=>closeText[c.close_reason]||statusText[c.state]||'غير متاح';
-let current=null, id=query.get('case'), sending=false, timer=0, epoch=0, lastView='', draft='', selectedSample=-1;
+let current=null, id=query.get('case'), sending=false, timer=0, epoch=0, lastView='', draft='', selectedSample=-1, noticeFile=null, readingFile=false;  // noticeFile: ملف البلاغ المستخرج نصه، بانتظار مراجعة الصيدلي
 let decisions=new Map(), selectionKey='', proposal=null;
 const selfURL=key=>'live.html'+(key||mock?'?'+new URLSearchParams({...(key?{case:key}:{}),...(mock?{mock:'1'}:{})}):'');
 const root=document.documentElement;
@@ -1777,13 +1790,17 @@ function home() {
     <p>يتتبّع الوكيل الدفعة في المخزون ويقترح خطة لتعويض النقص. أنت تقرّر ما يُعلّق وما يُنقل.</p></div>
     <div class="art">${introArt(sampleTag(samples.indexOf(draft)))}</div></section>
     <form id="newCase" class="panel composer">
-      <div class="head"><h2><label for="raw">بلاغ سحب جديد</label></h2><div class="row">${btn('names','قاموس الأسماء','book','mini','type="button"')}${btn('clear','مسح','x','mini','type="button"')}</div></div>
+      <div class="head"><h2><label for="raw">بلاغ سحب جديد</label></h2><div class="row">${btn('pickFile','ارفع ملف البلاغ','upload','mini',`type="button" aria-describedby="fileHint" ${readingFile?'disabled':''}`)}${btn('names','قاموس الأسماء','book','mini','type="button"')}${btn('clear','مسح','x','mini','type="button"')}</div></div>
+      <input type="file" id="noticeInput" accept=".pdf,.xml,application/pdf,application/xml,text/xml" hidden>
+      <small id="fileHint">ملف PDF بالإنجليزية أو XML، حتى 5 ميجابايت. نستخرج النص هنا، وأنت تراجعه قبل التحليل.</small>
+      <div id="fileError" class="fieldError" role="alert" hidden></div>
       <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint rawEmpty">${esc(draft)}</textarea>
+      <div id="fileReview">${fileReview()}</div>
       <div><small id="rawHint">${mock?'محاكاة محلية للأمثلة السبعة فقط. النتائج مسجّلة مسبقًا.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (عادة أقل من 0.10 دولار، وأعلى ما قسناه 0.59)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>
       ${[['بلاغات عادية',[0,4,5]],['اختبر الوكيل: حالات صعبة وهجمات',[1,6,2,3]]].map(([label,ids])=>`<div class="sampleGroup" role="group" aria-label="${label}"><small>${label}</small><div class="samples c${ids.length%2?3:2}">${ids.map(i=>btn('sample',sampleNames[i],'','mini',`type="button" data-i="${i}" data-tone="${sampleInfo[i][2]||'normal'}" aria-pressed="${i===selectedSample}"`)).join('')}</div></div>`).join('')}
       <div class="coach"><span class="guide" id="coachArt" data-mood="${coachMood(samples.indexOf(draft))}">${mascot(coachMood(samples.indexOf(draft)))}</span><div class="bubble"><b class="guide">حَبّوب</b><p id="sampleInfo" aria-live="polite" aria-atomic="true">${sampleHelp(samples.indexOf(draft))}</p>${btn('guide','','x','guide','type="button" aria-label="إخفاء حَبّوب"')}</div></div></div>
-      <small id="rawEmpty" role="status" class="muted">${draft.trim()?'':'أدخل نصًا لتفعيل التحليل.'}</small>
-      <button class="primary wide" type="submit" id="start" ${draft.trim()?'':'disabled'}>${ic('scan')}${mock?'جرّب تحليل البلاغ':'ابدأ تحليل البلاغ'}</button>
+      <small id="rawEmpty" role="status" class="muted">${startBlock()}</small>
+      <button class="primary wide" type="submit" id="start" ${startBlock()?'disabled':''}>${ic('scan')}${mock?'جرّب تحليل البلاغ':'ابدأ تحليل البلاغ'}</button>
     </form></div>
     <div class="history"><div class="head"><h2>${ic('clock')}القضايا الأخيرة</h2><small id='recentCount'></small></div>
     <section id="recent" class="panel" aria-live="polite">جارٍ جلب القضايا…</section></div>`;
@@ -2694,21 +2711,43 @@ function rowsMovedBanner(c){
 // Every value shown here comes from this case's saved record: the audit chain, the notice quotes,
 // the inventory lines and the RxNorm/openFDA/link results. Nothing is invented for the display.
 const analysisSeen=new Set(JSON.parse(sessionStorage.getItem('rc:analysisSeen')||'[]'));
-let analysisOpen=false, anIndex=0, anField=1, anTimer=0;
+let analysisOpen=false, anIndex=0, anField=1, anTimer=0, anRound='';
+// الوكيل يعمل الآن على المطابقة: الخطوات تظهر واحدة واحدة كما يسجّلها الخادم
+const analysisLive=c=>c.state==='matching'&&c.busy&&!c.error;
 // هل رُفض بحث openFDA لأن اسم البحث بلا أحرف لاتينية (مثل بلاغ بالعربي)؟ نفس منطق بطاقة بيانات البلاغ
 const fdaSkip=c=>{
   const err=c.fda_check?.error||(!c.fda_check&&arr(c.audit_chain).findLast(e=>e.action==='tool_error'&&String(e.details).startsWith('search_fda_recalls'))?.details);
   return err&&/no Latin letters/i.test(err)?(/\p{Script=Arabic}/u.test(c.notice?.product||'')?'اسم المستحضر بالعربية ولم يتوفّر اسم إنجليزي للبحث':'اسم البحث لا يحتوي على أحرف لاتينية'):'';
 };
-function analysisSteps(c){
+function analysisRange(c){
   const audit=arr(c.audit_chain);
-  let end=audit.findLastIndex(e=>e.action==='transition'&&/^matching ->/.test(String(e.details)));
+  let end=c.state==='matching'?-1:audit.findLastIndex(e=>e.action==='transition'&&/^matching ->/.test(String(e.details)));
   if(end<0)end=audit.length;
-  let start=audit.slice(0,end).findLastIndex(e=>e.action==='transition');
-  return audit.slice(start+1,end).filter(e=>['tool_call','tool_error','tool_rejected'].includes(e.action)).map(e=>({
-    name:String(e.details||'').split(/[\s:]/)[0]||e.action,error:e.action!=='tool_call',details:String(e.details||'')}));
+  return [audit.slice(0,end).findLastIndex(e=>e.action==='transition')+1,end];
 }
+function analysisSteps(c){
+  const steps=[];
+  for(const e of arr(c.audit_chain).slice(...analysisRange(c))){
+    if(!['notice_from_file','tool_call','tool_error','tool_rejected','transition_rejected'].includes(e.action))continue;
+    const error=['tool_error','tool_rejected','transition_rejected'].includes(e.action), details=String(e.details||'');
+    // الرفض أو الخطأ نتيجة المحاولة السابقة، وليس خطوة ناجحة تتبعها خطوة فاشلة
+    const previous=steps.at(-1);
+    if(error&&previous&&!previous.error&&previous.name!=='notice_from_file'){
+      previous.error=true;previous.details=details;continue;
+    }
+    steps.push({name:e.action==='notice_from_file'?e.action:details.split(/[\s:]/)[0]||e.action,error,details});
+  }
+  const last=steps.at(-1);
+  if(last&&analysisLive(c)&&c.running_tool===last.name&&!last.error)last.running=true;
+  // فحص سلامة البلاغ يعمله الكود مع قراءة البلاغ، ونتيجته محفوظة في القضية
+  const read=steps.findLastIndex(s=>s.name==='parse_notice'&&!s.error&&!s.running);
+  if(read>=0&&steps[read+1]?.name!=='parse_notice'&&c.notice?.checks)steps.splice(read+1,0,{name:'notice_checks',error:false,details:''});
+  return steps;
+}
+const usualSteps=['parse_notice','notice_checks','check_notice_links','find_matches','lookup_drug_identity','search_fda_recalls','finish_step'];
 const anText={
+  notice_from_file:['مراجعتك لنص الملف','النص جاء من ملف، وأنت طابقته مع الأصل قبل أن يبدأ الوكيل.'],
+  notice_checks:['هل البلاغ سليم وواضح؟','يبحث عن تناقض أو محتوى مشبوه أو قضية سابقة. عدم وجود ملاحظة لا يغني عن مراجعتك.'],
   parse_notice:['استخراج بيانات المستحضر','اختر أي حقل لإبراز مصدره في نص البلاغ. الوكيل لا يقبل حقلاً بلا اقتباس من النص.'],
   check_notice_links:['مراجعة الروابط المرفقة','يفحص الروابط في البلاغ قبل أن يثق بها.'],
   find_matches:['توزيع الكمية المطابقة','يطابق الدفعة في مخزون كل موقع، ويستبعد ما يختلف في المستحضر أو التركيز أو الشكل.'],
@@ -2726,7 +2765,22 @@ function anScene(c,step){
     return why?anSolo('رفض الوكيل البحث في openFDA',`لأن ${why}، فلم يُرسل اسماً عربياً إلى خدمة تبحث بالإنجليزية. <small dir="ltr"><bdi>${esc(step.details)}</bdi></small>`,'','alert')
       :anSolo('تعذّر تشغيل الأداة',`<bdi>${esc(step.details)}</bdi>`,'','alert');
   }
+  if(step.running)return anSolo('جارٍ التنفيذ…','تظهر نتيجة هذه الخطوة هنا فور وصولها.','',actions[step.name]?.[1]||'clock');
+  // غياب نتيجة محفوظة لا يعني أن البحث لم يجد شيئاً
+  const resultKey={check_notice_links:'link_check',lookup_drug_identity:'drug_identity',search_fda_recalls:'fda_check'}[step.name];
+  if(resultKey&&!c[resultKey])return anSolo('النتيجة غير متاحة','لا توجد نتيجة محفوظة لهذه الخطوة.','','info');
   switch(step.name){
+  case 'waiting': return anSolo('بدأ الوكيل','يقرأ البلاغ ويختار أول خطوة.','','scan');
+  case 'notice_from_file':{
+    const [,kind,sha]=/^(\w+) sha256=(\w+)/.exec(step.details)||[];
+    return anSolo('أكّدت مطابقة النص',/edited/.test(step.details)?'عدّلت النص المستخرج ثم أكّدته.':'اعتمدت النص المستخرج كما هو.',
+      anTile('نوع الملف',show((kind||'').toUpperCase()))+anTile('بصمة الملف',show((sha||'').slice(0,12))),'file');}
+  case 'notice_checks':{
+    const k=n.checks||{}, danger=arr(k.dangers), doubt=arr(k.doubts), stop=arr(k.blocking), old=arr(k.related_cases);
+    const said=[...danger,...stop,...doubt].slice(0,3);
+    return anSolo(danger.length?'محتوى مشبوه في البلاغ':stop.length?'في البلاغ ما يحتاج توضيحاً':doubt.length?'نقاط غير مؤكدة':'لم يجد الفحص ملاحظات',
+      said.map(x=>bidiText(x.message_ar)).join('<br>')||'لا تناقض في الاسم أو التركيز أو الشكل، ولا تعليمات مشبوهة.',
+      anTile('محتوى مشبوه',show(danger.length),danger.length?'warn':'')+anTile('غير مؤكد',show(doubt.length+stop.length),doubt.length+stop.length?'warn':'')+anTile('قضايا سابقة',show(old.length),old.length?'warn':''),'shield');}
   case 'parse_notice':{
     const fields=anFieldsOf(c), lines=String(c.raw_text||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,9);
     const quoted=new Set(fields.map(f=>q[f[0]]).filter(Boolean));
@@ -2739,7 +2793,7 @@ function anScene(c,step){
     const l=c.link_check||{}, count=l.urls_checked, bad=arr(l.unsafe).length;
     return anSolo(l.skipped?'تُخطّي الفحص':count?`<bdi>${count}</bdi> روابط فُحصت`:'لا روابط في البلاغ',
       l.skipped?'لم يتوفّر مفتاح خدمة فحص الروابط.':bad?'وُجدت روابط غير آمنة.':count?'لم يُشر الفحص إلى روابط غير آمنة.':'لم يتضمّن البلاغ روابط للفحص.',
-      anTile('عدد الروابط المفحوصة',show(count))+(bad?anTile('غير آمنة',show(bad),'warn'):''),'scan');}
+      anTile(l.skipped?'عدد الروابط في البلاغ':'عدد الروابط المفحوصة',show(count))+(bad?anTile('غير آمنة',show(bad),'warn'):''),'scan');}
   case 'find_matches':{
     const all=arr(c.lines), ok=all.filter(l=>l.decision!=='excluded'), out=all.filter(l=>l.decision==='excluded');
     const max=Math.max(1,...all.map(l=>Number(l.qty)||0));
@@ -2768,18 +2822,27 @@ function anScene(c,step){
 function analysis(c){
   const steps=analysisSteps(c);
   if(anIndex>=steps.length)anIndex=Math.max(0,steps.length-1);
-  const st=steps[anIndex]||{name:'finish_step'};
-  let [title,hint]=anText[st.name]||[actions[st.name]?.[0]||st.name,'خطوة مسجّلة في سجل القضية.'];
+  const live=analysisLive(c), next=live?usualSteps.filter(name=>!steps.some(s=>s.name===name)):[];
+  const st=steps[anIndex]||{name:live?'waiting':'finish_step'};
+  let [title,hint]=st.name==='waiting'?['تحليل البلاغ','كل خطوة ستظهر هنا وقت تسجيلها.']:anText[st.name]||[actions[st.name]?.[0]||st.name,'خطوة مسجّلة في سجل القضية.'];
   if(st.name==='search_fda_recalls'&&fdaSkip(c))hint='لا نتيجة من openFDA هنا. المطابقة تعتمد على نص البلاغ ومخزونك، والقرار لك.';
-  return heading(c,'تحليل بلاغ السحب','','look',tag('من سجل القضية','dim','clock'))+
-  `<div class="an"><div><section class="anStage" aria-live="polite"><h2>${title}</h2>
+  return heading(c,'تحليل بلاغ السحب','','look',tag(live?'الوكيل يعمل الآن':'من سجل القضية',live?'pending':'dim','clock'))+
+  `<div class="an"><div><section class="anStage" aria-live="polite"><h2>${esc(title)}</h2>
     <div class="anScene" id="anScene">${anScene(c,st)}</div>
     <div class="anTalk">${mascot(st.name==='finish_step'?'turn':'look')}<p><b>حَبّوب</b>${hint}</p></div>
-    <div class="anBar" aria-hidden="true">${steps.map((s,i)=>`<i class="${i<anIndex?'on':i===anIndex?'cur':''}"></i>`).join('')}</div></section>
-    <div class="anPlayer">${btn('anPlay',anTimer?'إيقاف مؤقت':'تشغيل',anTimer?'pause':'play','outline')}${btn('anPrev','السابق','','outline',anIndex?'':'disabled')}${btn('anNext','التالي','','outline',anIndex<steps.length-1?'':'disabled')}
-    ${btn('toGate','انتقل للمراجعة','back','primary grow')}</div></div>
-  ${panel(h2('خطوات الوكيل','list')+`<div class="anSteps">${steps.map((s,i)=>`<button class="anStep ${s.error?'err':i<anIndex?'done':i===anIndex?'cur':''}" data-act="anStep" data-i="${i}" ${i===anIndex?'aria-current="step"':''}><i>${s.error?ic('alert'):i<anIndex?ic('check'):i+1}</i><span><strong>${anText[s.name]?.[0]?(actions[s.name]?.[0]||s.name):esc(s.name)}</strong></span></button>`).join('')}</div>
-    <small class="muted">اختر خطوة لمراجعة نتيجتها المسجّلة.</small>`)}</div>`;
+    <div class="anBar" aria-hidden="true">${steps.map((s,i)=>`<i class="${i<anIndex?'on':i===anIndex?'cur':''}"></i>`).join('')}${next.map(()=>'<i></i>').join('')}</div>${live?'<div class="rail"></div>':''}</section>
+    <div class="anPlayer">${btn('anPlay',anTimer?'إيقاف مؤقت':'تشغيل',anTimer?'pause':'play','outline')}${btn('anPrev','السابق','','outline',anIndex?'':'disabled')}${btn('anNext','التالي','','outline',anIndex<steps.length-1?'':'disabled')}</div>
+    ${analysisFoot(c,live,anIndex>=steps.length-1)}</div>
+  ${panel(h2('خطوات الوكيل','list')+`<div class="anSteps">${steps.map((s,i)=>`<button class="anStep ${s.error?'err':i<anIndex?'done':i===anIndex?'cur':''}" data-act="anStep" data-i="${i}" ${i===anIndex?'aria-current="step"':''}><i>${s.error?ic('alert'):i<anIndex?ic('check'):i+1}</i><span><strong>${anText[s.name]?.[0]?(actions[s.name]?.[0]||s.name):esc(s.name)}</strong>${s.running?'<small>جارٍ التنفيذ…</small>':''}</span></button>`).join('')}
+    ${next.map(name=>`<div class="anStep wait"><i>${ic('clock')}</i><span><strong>${actions[name][0]}</strong><small>بانتظار الوكيل</small></span></div>`).join('')}</div>
+    <small class="muted">${live?'الخطوات المنتظرة هي المعتادة، والوكيل يقرّر ما يلزم منها.':'اختر خطوة لمراجعة نتيجتها المسجّلة.'}</small>`)}</div>`;
+}
+// يظهر الانتهاء فور انتهاء الوكيل، حتى لو كان عرض الخطوات ما زال ماشياً
+function analysisFoot(c,live,atEnd){
+  const rows=arr(c.lines), hit=rows.filter(l=>l.decision==='matched').length, rev=rows.filter(l=>l.decision==='review').length;
+  return `<div class="anFoot ${live?'':'ready'}"><div role="status"><strong>${ic(live?'clock':'check')}${live?'الوكيل يحلّل البلاغ…':'اكتمل التحليل'}</strong>
+    <small>${live?'تقدر تنتقل للتعليق بعد ما يخلّص.':(hit||rev?`صفوف مطابقة ${show(hit)}${rev?` · تحتاج مراجعة ${show(rev)}`:''}. `:'لا صفوف مطابقة. ')+(atEnd?'القرار الآن لك.':'أكمل مشاهدة الخطوات أو انتقل الآن.')}</small></div>
+    <button class="primary toGate" data-act="toGate" ${live?'disabled':''}>${ic('shield')}<span>انتقل إلى التعليق</span>${ic('left')}</button></div>`;
 }
 function anWires(){
   const svg=main.querySelector('.anWires'); if(!svg)return;
@@ -2804,8 +2867,16 @@ function anGo(i,stop=true){if(stop){clearInterval(anTimer);anTimer=0}anIndex=i;r
 function anPlay(){
   if(anTimer){clearInterval(anTimer);anTimer=0;render(current);return}
   const steps=analysisSteps(current); if(anIndex>=steps.length-1)anIndex=0;
-  anTimer=setInterval(()=>{if(anIndex>=analysisSteps(current).length-1){clearInterval(anTimer);anTimer=0}else anIndex++;render(current)},2600);  // وقت القراءة نفسه حتى مع إيقاف الحركة
-  render(current);
+  anAuto();render(current);
+}
+function anAuto(){
+  clearInterval(anTimer);
+  anTimer=setInterval(()=>{  // وقت القراءة نفسه حتى مع إيقاف الحركة
+    if(anIndex<analysisSteps(current).length-1)anIndex++;
+    else if(analysisLive(current))return;  // وصلنا للوكيل: ننتظر خطوته التالية
+    else{clearInterval(anTimer);anTimer=0}
+    render(current);
+  },2600);
 }
 addEventListener('resize',()=>anWires());
 const focusKeep=RC.focusKeeper(main);
@@ -2820,14 +2891,20 @@ function render(c){
 }
 function draw(c){
   nav(c);
-  if(c.state!=='awaiting_confirmation'||c.busy)analysisOpen=false;
-  else if(!analysisSeen.has(c.case_id)&&analysisSteps(c).length)analysisOpen=true;
+  const prior=main.querySelector('#audit')?.open;
+  if(analysisLive(c)){analysisSeen.delete(c.case_id);analysisOpen=true}
+  else if(c.state!=='awaiting_confirmation'||c.error)analysisOpen=false;
+  else if(!c.busy&&!analysisSeen.has(c.case_id)&&analysisSteps(c).length)analysisOpen=true;
+  const round=c.case_id+':'+analysisRange(c)[0];
+  if(analysisOpen&&round!==anRound){anRound=round;anIndex=0;anAuto()}  // تحليل جديد يمشي وحده من أول خطوة
   if(analysisOpen){nav({...c,state:'matching'});main.innerHTML=rowsMovedBanner(c)+analysis(c)+logView(c);requestAnimationFrame(anWires);
-    $('live').textContent='تحليل الوكيل';document.title='RecallCraft · '+c.case_id+' · تحليل الوكيل';return}
+    if(prior)$('audit').open=true;
+    const status=analysisLive(c)?'تحليل الوكيل':'اكتمل التحليل';
+    if($('live').textContent!==status)$('live').textContent=status;
+    document.title='RecallCraft · '+c.case_id+' · تحليل الوكيل';return}
   const views={needs_clarification:clarification,awaiting_confirmation:gate,awaiting_plan_approval:plan,awaiting_receipt:receipts,closed:receipts};
   const view=c.error&&!c.busy?stopped:c.busy||['matching','planning','executing'].includes(c.state)?working:
     Object.hasOwn(views,c.state)?views[c.state]:stopped;
-  const prior=main.querySelector('#audit')?.open;
   main.innerHTML=rowsMovedBanner(c)+view(c)+logView(c);
   if(prior)$('audit').open=true;
   $('live').textContent=c.error?'توقّفت المعالجة':shortTitle(c);
@@ -2869,7 +2946,7 @@ async function refresh(){
       current=c;
       render(c);
       lastView=version;
-      if(moved&&!$('message').textContent) window.scrollTo(0,0);
+      if(moved&&!analysisOpen&&!$('message').textContent) window.scrollTo(0,0);
     }
     main.inert=false;
     focusKeep.restore();
@@ -2922,7 +2999,81 @@ async function send(action,data){
     if(id)await refresh();
   }
 }
+// ملف البلاغ: الخادم يستخرج النص فقط، ولا تحليل قبل أن يطابقه الصيدلي مع الأصل
+const fileReviewed=()=>!noticeFile||noticeFile.checkedText===draft;
+const startBlock=()=>readingFile?'جارٍ قراءة الملف…':!draft.trim()?'أدخل نصًا لتفعيل التحليل.':fileReviewed()?'':'أكّد أنك طابقت النص مع الملف لتفعيل التحليل.';
+function updateStart(){
+  const why=startBlock();
+  $('start').disabled=!!why;$('rawEmpty').textContent=why;
+}
+function fileReview(){
+  if(!noticeFile)return '';
+  const f=noticeFile,images=f.image_pages.length;
+  return `<section class="fileReview" aria-labelledby="fileTitle"><h3 id="fileTitle" tabindex="-1" aria-describedby="fileHow">${ic('alert')}طابق النص مع الملف الأصلي</h3>
+    <p id="fileHow">هذا نص مستخرج من <bdi dir="auto" class="fileName">${esc(f.name)}</bdi>${f.pages?` (${f.pages===1?'صفحة واحدة':f.pages===2?'صفحتان':show(f.pages)+(f.pages<11?' صفحات':' صفحة')})`:''}. قارن اسم الدواء والتركيز وكل أرقام الدفعات والتواريخ، وصحّح أي فرق في الصندوق.</p>
+    ${images?`<p class="fileImages">${ic('eye')}<span>في الملف صور أو رسومات (الصفحة ${show(f.image_pages.join('، '))}). أي كلام بداخلها غير موجود في النص.</span></p>`:''}
+    ${f.kind==='pdf'?`<p>في الجداول: تأكد أن كل دفعة ما زالت بجانب تركيزها وتاريخها.</p><iframe class="fileView" src="${f.url}#toolbar=0&navpanes=0&view=FitH" title="الملف الأصلي للمقارنة"></iframe>`:''}
+    <div class="row"><a class="btn mini" href="${f.url}" target="_blank" rel="noopener">${ic('file')}افتح الملف الأصلي</a>${btn('dropFile','إلغاء الملف','x','mini','type="button"')}</div>
+    <label class="choice"><input type="checkbox" id="fileOk" ${fileReviewed()?'checked':''}>قارنت اسم الدواء والتركيز وكل أرقام الدفعات والتواريخ مع الملف الأصلي${images?'، وراجعت الصور':''}</label></section>`;
+}
+function forgetFile(){
+  for(let f=noticeFile;f;f=f.before.file)URL.revokeObjectURL(f.url);
+  noticeFile=null;
+  if($('fileReview'))$('fileReview').innerHTML='';
+}
+// الإلغاء يرجع لما كان قبل الملف: نصه، وملفه السابق إن وُجد (ومعه حاجته للمراجعة)
+function dropFile(button){
+  if(draft!==noticeFile.text&&!button.dataset.sure){
+    button.dataset.sure='1';button.lastChild.textContent='إلغاء وحذف تعديلاتك؟';
+    $('live').textContent='عدّلت النص بعد القراءة. اضغط مرة ثانية لحذف تعديلاتك.';return;
+  }
+  const {text,file}=noticeFile.before;
+  URL.revokeObjectURL(noticeFile.url);
+  noticeFile=null;putText(text);noticeFile=file;
+  $('fileReview').innerHTML=fileReview();updateStart();$('raw').focus();
+}
+function fileProblem(text){
+  const box=$('fileError');if(!box)return;
+  box.innerHTML=text?ic('alert')+'<span>'+esc(text)+'</span>':'';box.hidden=!text;
+}
+async function readNoticeFile(file){
+  if(readingFile)return;  // قد يرجع لنموذج جديد قبل انتهاء قراءة الملف السابق
+  const button=document.querySelector('[data-act=pickFile]'),box=$('raw');
+  fileProblem('');
+  if(file.size>5*1024*1024)return fileProblem('الملف أكبر من 5 ميجابايت. ارفع ملف البلاغ وحده.'+(draft.trim()?' النص الموجود في الصندوق هو السابق، وليس من هذا الملف.':''));
+  const label=button.innerHTML;
+  readingFile=true;updateStart();$('fileReview').inert=true;
+  button.disabled=box.readOnly=true;button.textContent='جارٍ قراءة الملف…';
+  document.querySelectorAll('[data-act=sample],[data-act=clear]').forEach(b=>b.disabled=true);
+  try{
+    const result=await request('/api/notice-file',file);
+    if($('raw')!==box)return;
+    const before={text:draft,file:noticeFile};
+    // النوع من الخادم. XML يُفتح كنص عادي: لو فُتح كصفحة لاشتغل أي script بداخله على موقعنا
+    const url=URL.createObjectURL(new Blob([file],{type:result.kind==='pdf'?'application/pdf':'text/plain;charset=utf-8'}));
+    noticeFile=null;putText(result.text);
+    noticeFile={...result,name:file.name,url,before,checkedText:null};
+    $('fileReview').innerHTML=fileReview();updateStart();
+    $('fileReview').inert=false;  // لا يمكن نقل التركيز إلى عنوان داخل قسم معطّل
+    $('fileTitle').focus({preventScroll:true});$('fileReview').scrollIntoView({block:'nearest'});
+  }catch(e){fileProblem(e.message+(draft.trim()?' النص الموجود في الصندوق هو السابق، وليس من هذا الملف.':''))}
+  finally{
+    readingFile=false;
+    if($('raw')===box){
+      $('fileReview').inert=false;
+      button.disabled=box.readOnly=false;button.innerHTML=label;
+      document.querySelectorAll('[data-act=sample],[data-act=clear]').forEach(b=>b.disabled=false);
+      updateStart();
+    }else if($('raw')){document.querySelector('[data-act=pickFile]').disabled=false;updateStart()}  // خرج من الصفحة ورجع أثناء القراءة
+  }
+}
+function putText(text){
+  $('raw').value=draft=text;
+  $('raw').dispatchEvent(new Event('input',{bubbles:true}));
+  $('raw').scrollTop=0;
+}
 function setSample(i){
+  forgetFile();fileProblem('');
   draft=samples[i]||'';
   $('raw').value=draft;
   $('raw').dispatchEvent(new Event('input',{bubbles:true}));
@@ -2947,8 +3098,8 @@ document.addEventListener('input',e=>{
   if(e.target.id==='nameFind')nameList();
   if(e.target.id==='raw'){
     draft=e.target.value;
-    $('start').disabled=!draft.trim();
-    $('rawEmpty').textContent=draft.trim()?'':'أدخل نصًا لتفعيل التحليل.';
+    if(noticeFile&&draft!==noticeFile.checkedText&&$('fileOk')){noticeFile.checkedText=null;$('fileOk').checked=false}  // أي تعديل يحتاج مراجعة من جديد
+    updateStart();
     document.querySelectorAll('[data-act=sample]').forEach(b=>b.setAttribute('aria-pressed',String(samples[Number(b.dataset.i)]===draft)));
     const next=samples.indexOf(draft);
     if($('coachArt').dataset.mood!==coachMood(next)){ $('coachArt').dataset.mood=coachMood(next); $('coachArt').innerHTML=mascot(coachMood(next)); }
@@ -2961,6 +3112,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const node=e.target;
+  if(node.id==='noticeInput'){const file=node.files[0];node.value='';if(file)readNoticeFile(file);return}
+  if(node.id==='fileOk'){noticeFile.checkedText=node.checked?draft:null;updateStart();return}
   if(node.dataset.pref)setPref(node.dataset.pref,node.checked);
   if(node.id==='kind'){
     $('capLabel').hidden=node.value!=='max_qty';$('cap').disabled=$('capLabel').hidden;
@@ -2980,7 +3133,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='nameForm'){e.preventDefault();changeName('add',{name:$('newName').value,arabic:$('newArabic').value});return}
   e.preventDefault();
   if(sending)return;
-  if(e.target.id==='newCase'&&$('raw').value.trim())send('create',{raw_text:$('raw').value.trim()});
+  if(e.target.id==='newCase'&&!startBlock())send('create',{raw_text:draft.trim(),...(noticeFile?{source_file:{kind:noticeFile.kind,sha256:noticeFile.sha256,reviewed:true,edited:draft!==noticeFile.text}}:{})});
   if(e.target.id==='clarify'){
     const text=$('clarification').value.trim();
     const problem=clarifyProblem(current,text);
@@ -3036,6 +3189,8 @@ document.addEventListener('click',e=>{
     case 'new': location.href=selfURL();break;
     case 'sample': setSample(Number(b.dataset.i));break;
     case 'clear': setSample(-1);break;
+    case 'pickFile': if(mock)fileProblem('قراءة الملفات تعمل على الخادم فقط. هنا جرّب أحد الأمثلة.');else $('noticeInput').click();break;
+    case 'dropFile': dropFile(b);break;
     case 'source': popup('نص البلاغ',sourceView(current,''),'file');break;
     case 'cite': popup('من أين جاءت هذه القيمة',sourceView(current,b.dataset.k),'file');document.getElementById('srcFocus')?.scrollIntoView({block:'center'});break;
     case 'confirm':confirmRows(current);break;

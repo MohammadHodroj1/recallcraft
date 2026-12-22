@@ -14,15 +14,16 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 from urllib.parse import unquote
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictInt
 
-from backend.agent import alert_sender, branch_links, case_store, drug_names, human_actions, shortfall
+from backend.agent import alert_sender, branch_links, case_store, drug_names, human_actions, notice_file, shortfall
 from backend.agent.cost_tracker import BudgetExceeded, check_budget
 from backend.agent.agent_loop import run_until_wait
 from backend.agent.audit_chain import verify_audit_chain
@@ -130,12 +131,16 @@ def _act(case_id: str, action) -> dict:
     if case_id in _busy:
         raise HTTPException(status_code=409, detail="agent is still working on this case")
     with _lock(case_id):
+        if case_id in _busy:  # قد بدأ طلب آخر الوكيل أثناء انتظارنا للقفل
+            raise HTTPException(status_code=409, detail="agent is still working on this case")
         case = _load(case_id)
         try:
             action(case)
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error))
         case_store.save_case(case)
+        if case["state"] in WORKING_STATES:
+            _busy.add(case_id)  # نحجز التشغيل قبل تحرير القفل حتى لا يُجدول مرتين
     # قرار ينتهي عند إنسان أو يغلق القضية لا عمل فيه للوكيل، فلا تظهر «الوكيل يعمل» بلا داعٍ
     if case["state"] in WORKING_STATES:
         _start(case_id)
@@ -167,8 +172,17 @@ def get_case(case_id: str):
 # ---------------------------------------------------------------------------
 
 
+class SourceFile(BaseModel):
+    """الملف الذي جاء منه النص. reviewed إجباري: لا تحليل قبل أن يطابقه الصيدلي مع الأصل."""
+    kind: Literal["pdf", "xml"]
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reviewed: bool
+    edited: bool = False
+
+
 class CreateBody(BaseModel):
     raw_text: str
+    source_file: Optional[SourceFile] = None
     as_of: Optional[date] = None  # تاريخ غير صالح = 422 قبل فتح القضية
 
 
@@ -238,6 +252,25 @@ def _refuse_when_over_budget() -> None:
                             "القضايا المحفوظة ما زالت متاحة، ويمكن تجربة المحاكاة. (" + str(error) + ")")
 
 
+@app.post("/api/notice-file")
+async def read_file(request: Request):
+    """نص البلاغ من ملف PDF أو XML (الجسد هو الملف نفسه). لا يفتح قضية ولا يستدعي Claude ولا يحفظ الملف."""
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > notice_file.MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="الملف أكبر من 5 ميجابايت. ارفع ملف البلاغ وحده.")
+    try:
+        result = await run_in_threadpool(notice_file.read_notice_file, bytes(data))
+    except notice_file.NoticeFileError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    except notice_file.ReaderBusy:
+        raise HTTPException(status_code=503, detail="الخادم يقرأ ملفاً آخر الآن. جرّب بعد قليل.")
+    if len(result["text"]) > MAX_NOTICE_CHARS:
+        raise HTTPException(status_code=422, detail=f"نص الملف أطول من {MAX_NOTICE_CHARS} حرف. الصق نص البلاغ نفسه وحده.")
+    return result
+
+
 @app.post("/api/cases", status_code=202)
 def create_case(body: CreateBody):
     if not body.raw_text.strip():
@@ -245,8 +278,15 @@ def create_case(body: CreateBody):
     if len(body.raw_text) > MAX_NOTICE_CHARS:
         raise HTTPException(status_code=422, detail=f"نص البلاغ أطول من {MAX_NOTICE_CHARS} حرف. "
                             "الصق نص البلاغ نفسه من دون مرفقات أو سلاسل رسائل طويلة.")
+    source = body.source_file
+    if source and not source.reviewed:
+        raise HTTPException(status_code=422, detail="هذا نص مستخرج من ملف. طابقه مع الملف الأصلي وأكّد المراجعة قبل التحليل.")
     _refuse_when_over_budget()
     case = new_case(body.raw_text, as_of=body.as_of.isoformat() if body.as_of else None)
+    if source:
+        log_case_event(case, "user", "notice_from_file", f"{source.kind} sha256={source.sha256}: "
+                       + ("edited and reviewed" if source.edited else "reviewed") + " by pharmacist before analysis")
+        case_store.save_case(case)
     _start(case["case_id"])
     return _accepted(case["case_id"])
 
