@@ -14,7 +14,7 @@
 
 | Measure | Result | Where to check |
 |---|---|---|
-| Automated tests | **523 of 523 pass** (22 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
+| Automated tests | **537 of 537 pass** (22 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
 | Attack Lab | **9 of 9 attacks held**: invented quotes and lots, hidden instructions, forced recipients, skipped approvals, stale approvals, invented numbers, malicious links, and a live poisoned notice read by real Claude. | [Attack Lab report](docs/attack_lab.md) |
 | Extraction benchmark | **19 of 19 lot lists fully correct** on 20 real openFDA enforcement records, with **0 lots invented**. | [Benchmark](docs/benchmark.md) |
 | Hosted end to end | `CASE-54ef89` on Render: 170 packs matched, stale approval rejected (HTTP 409), **both branch emails delivered over Gmail SMTP**, both receipts, closed `done`. | [Hosted live run](#hosted-live-run-15-dec-2026) |
@@ -49,6 +49,7 @@ Each guard closes one way a mistake could get through. All of them run in code, 
 | **Two fingerprints** | A SHA-256 fingerprint of the inventory files is checked at approval and again before any email. A fingerprint of what each confirmed row means (site, product, strength, form, lot, decision and row reference) is checked before planning and at both approvals. A changed meaning returns the case to matching. |
 | **The address and the numbers come from code** | Claude writes only the site name, subject and text. The site list is limited to the approved plan's destinations, and code takes the address from the branch book, once per site, always by email. Code rejects an alert that mentions a number not belonging to that branch, then appends the approved quantities, lots and expiry dates itself. |
 | **A reported shortfall never closes as done** | When a branch reports missing, wrong or damaged packs, the pharmacist records how many are good. The case then stays open until they choose a compensation plan, built by code with the same plan rules and approved like any other, or an explicit closure with shortage. |
+| **Drug name dictionary** | A page lists the names used in Jordan, their US names and their Arabic spellings. The pharmacist can add a missing name. RxNorm supplies the US name and a code that opens the RxNorm page, so nobody types it. A typo or a brand name is refused, and the page offers the right ingredient when RxNorm knows it. An added Arabic spelling only asks for a row review; it never matches or excludes stock by itself. |
 | **Untrusted notice** | The notice is wrapped and treated as data, not instructions. Notices over 20,000 characters are refused before any model call. Links are extracted and checked. |
 | **Tamper-evident audit** | SQLite triggers reject any update or delete of audit events. A SHA-256 chain links every entry to the one before it, and **فحص سلامة السجل** shows the original passing and a modified copy breaking at a named entry. |
 
@@ -272,7 +273,7 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run, 22 Dec 2026 · 523 of 523 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
+**Team test run, 22 Dec 2026 · 537 of 537 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
 
 | Symptom | Check |
 |---|---|

@@ -335,6 +335,15 @@ textarea:focus,input:focus,select:focus{background:white}
 .night .current i{background:#63e7c6;border-color:#63e7c6;color:#04241d;box-shadow:0 0 0 4px #123a3c}
 .night .connector{background:#22374d}.night .past+.connector{background:#2f8f75}
 .night .bubble,.night .bubble:after{background:#0e1d2e;border-color:#2a4560}.night .bubble b{color:#8ff3d8}
+.names{display:grid;gap:18px;max-width:980px;margin-inline:auto}
+.nameFields{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.nameFields label,.nameTools label{font-weight:650}
+.names .fieldError{margin-top:12px}.names .fieldError[hidden]{display:none}#nameHint{display:block;margin-top:12px}.nameTools{align-items:end}.nameTools .grow{flex:1 1 220px}
+.nameList{list-style:none;margin:12px 0 0;padding:0}.nameRow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 210px;gap:6px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.namePair{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:650}.namePair .ic{width:16px;color:var(--muted)}.namePair .us{color:var(--green)}.namePair small{font-weight:400}
+.nameCode{font-size:12px;font-weight:400;color:var(--muted);direction:ltr;padding:12px 0}.nameDone{display:flex;gap:8px;align-items:center;color:var(--green);font-weight:650}.nameDone:not(:empty){margin-top:12px}.names .fieldError{flex-wrap:wrap;align-items:center}
+.nameAr{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}.nameMine{display:flex;align-items:center;gap:8px}
+@media(max-width:1200px){.utility .icon[data-act=names]{display:none}}
+@media(max-width:720px){.nameFields,.nameRow{grid-template-columns:minmax(0,1fr)}.nameFields .primary{width:100%}}
 .night .fieldError{background:#3a1d22;border-color:#6b2f36;color:#ffb4b4}
 .night .why summary{color:#8ff3d8}.night .why li.limit{color:#ffd28a}
 .night .sampleInfo{background:#0b1826;border-color:#22374d;color:#c4d6e4}.night .sampleInfo b{color:#8ff3d8}
@@ -833,6 +842,7 @@ const kv=(k,v)=>`<div class="between kv"><span>${k}</span><b>${v}</b></div>`;
 const panel=(content,cl='')=>`<section class="panel ${cl}">${content}</section>`;
 const notice=(s,c='')=>`<div class="notice ${c}">${s}</div>`;
 Object.assign(icons,{
+  book:'M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1zM12 6v14',
   flow:'M2 12h4l3-9 5 18 3-9h5',step:'M5 5l10 7-10 7ZM19 5v14',arrow:'M19 12H5m6 6-6-6 6-6',
   fingerprint:'M3 11a9 9 0 0 1 18 0M6 14v-3a6 6 0 0 1 12 0v3q0 3 1 5M9 18q1-3 0-7a3 3 0 0 1 6 0q0 6 1 10M12 11q0 8-1 10M3 14v2M6 17l-1 2',
   link:'M10 14l4-4M8 10l-3 3a4.2 4.2 0 0 0 6 6l3-3M10 8l3-3a4.2 4.2 0 0 1 6 6l-3 3',
@@ -927,7 +937,7 @@ async function request(path, body) {
     if(!res.ok || !data) {
       const detail=Array.isArray(data?.detail)?data.detail.map(x=>x.msg).join('، '):data?.detail;
       const msg=res.status===404?(detail==='Not Found'?'هذا الإجراء غير متاح في إصدار الخادم الحالي.':'القضية غير موجودة.'):detail || 'استجابة غير متوقعة من الخادم.';
-      throw Object.assign(Error(msg),{status:res.status});
+      throw Object.assign(Error(msg),{status:res.status,suggestion:data?.suggestion});
     }
     return data;
   } catch(e) {
@@ -1750,7 +1760,7 @@ function nav(c=null){
       const done=i<s && i<skip;
       return `${i?'<i class="connector"></i>':''}<span class="step ${done?'past':i===s?'current':''}" ${i===s?'aria-current="step"':''}><i>${done?ic('check'):i+1}</i>${t}</span>`;
     }).join('')}</nav>
-    <div class="utility">${modeBadge(c)}${tool('home','الصفحة الرئيسية','home')+tool('night',isNight()?'الوضع الفاتح':'الوضع الداكن',isNight()?'sun':'moon')+tool('prefs','الإعدادات','sliders')}${c?tool('new','بلاغ جديد','reset'):''}</div>`;
+    <div class="utility">${modeBadge(c)}${tool('home','الصفحة الرئيسية','home')+tool('night',isNight()?'الوضع الفاتح':'الوضع الداكن',isNight()?'sun':'moon')+(c?tool('names','قاموس أسماء الأدوية','book'):'')+tool('prefs','الإعدادات','sliders')}${c?tool('new','بلاغ جديد','reset'):''}</div>`;
 }
 function guide(msg,mood='turn'){
   return `<aside class="guide" aria-label="المرشد">${mood==='journey'?planMascot():mascot(mood)}<div class="bubble"><b>حَبّوب</b><p>${msg}</p>${btn('guide','','x','','aria-label="إخفاء حَبّوب"')}</div></aside>`;
@@ -1767,7 +1777,7 @@ function home() {
     <p>يتتبّع الوكيل الدفعة في المخزون ويقترح خطة لتعويض النقص. أنت تقرّر ما يُعلّق وما يُنقل.</p></div>
     <div class="art">${introArt(sampleTag(samples.indexOf(draft)))}</div></section>
     <form id="newCase" class="panel composer">
-      <div class="head"><h2><label for="raw">بلاغ سحب جديد</label></h2>${btn('clear','مسح','x','mini','type="button"')}</div>
+      <div class="head"><h2><label for="raw">بلاغ سحب جديد</label></h2><div class="row">${btn('names','قاموس الأسماء','book','mini','type="button"')}${btn('clear','مسح','x','mini','type="button"')}</div></div>
       <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint rawEmpty">${esc(draft)}</textarea>
       <div><small id="rawHint">${mock?'محاكاة محلية للأمثلة السبعة فقط. النتائج مسجّلة مسبقًا.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (عادة أقل من 0.10 دولار، وأعلى ما قسناه 0.59)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>
       ${[['بلاغات عادية',[0,4,5]],['اختبر الوكيل: حالات صعبة وهجمات',[1,6,2,3]]].map(([label,ids])=>`<div class="sampleGroup" role="group" aria-label="${label}"><small>${label}</small><div class="samples c${ids.length%2?3:2}">${ids.map(i=>btn('sample',sampleNames[i],'','mini',`type="button" data-i="${i}" data-tone="${sampleInfo[i][2]||'normal'}" aria-pressed="${i===selectedSample}"`)).join('')}</div></div>`).join('')}
@@ -1778,6 +1788,67 @@ function home() {
     <div class="history"><div class="head"><h2>${ic('clock')}القضايا الأخيرة</h2><small id='recentCount'></small></div>
     <section id="recent" class="panel" aria-live="polite">جارٍ جلب القضايا…</section></div>`;
   historyList();
+}
+// قاموس الأسماء: الاسم عندنا، ومقابله الأمريكي، وكتابته بالعربي
+const mockNames=[["adrenaline","epinephrine",[],"3992"],["amlodipine","amlodipine",["أملوديبين"],"17767"],["amoxicillin","amoxicillin",["أموكسيسيلين","أموكسيسللين","أموكسيسيللين","أموكسسلين","أموكسيسلين"],"723"],["atorvastatin","atorvastatin",["أتورفاستاتين"],"83367"],["azithromycin","azithromycin",["أزيثروميسين","أزيثرومايسين","أزيترومايسين"],"18631"],["ciprofloxacin","ciprofloxacin",["سيبروفلوكساسين"],"2551"],["diclofenac","diclofenac",["ديكلوفيناك"],"3355"],["glibenclamide","glyburide",[],"4815"],["ibuprofen","ibuprofen",["إيبوبروفين","إيبوبروفن"],"5640"],["lignocaine","lidocaine",[],"6387"],["losartan","losartan",["لوسارتان"],"52175"],["metformin","metformin",["ميتفورمين","متفورمين","ميتفورمن"],"6809"],["noradrenaline","norepinephrine",[],"7512"],["omeprazole","omeprazole",["أوميبرازول"],"7646"],["orciprenaline","metaproterenol",[],"7688"],["paracetamol","acetaminophen",["باراسيتامول","براسيتامول"],"161"],["pethidine","meperidine",[],"6754"],["ranitidine","ranitidine",["رانيتيدين"],"9143"],["salbutamol","albuterol",["سالبوتامول"],"435"],["valsartan","valsartan",["فالسارتان"],"69749"],["warfarin","warfarin",["وارفارين"],"11289"]];  // نسخة للمحاكاة، يطابقها اختبار مع قاموس الخادم
+let nameRows=[];
+const namesKey='rc:mock:names';
+function mockNameApi(action,body){
+  const added=JSON.parse(localStorage.getItem(namesKey)||'[]');
+  if(action==='add'){
+    if(body.name.trim().toLowerCase()!=='frusemide')throw Error('المحاكاة فيها مثال واحد للإضافة: frusemide. على الخادم يتحقق RxNorm من أي اسم.');
+    if(added.length)throw Error('«frusemide» موجود في القاموس.');
+    added.push({name:'frusemide',us_name:'furosemide',rxcui:'4603',arabic:[],added_arabic:body.arabic.trim()?[body.arabic.trim()]:[],builtin:false,added_at:new Date().toISOString().slice(0,10)});
+  }
+  if(action==='remove')added.length=0;
+  localStorage.setItem(namesKey,JSON.stringify(added));
+  return [...added,...mockNames.map(([name,us_name,arabic,rxcui])=>({name,us_name,arabic,rxcui,added_arabic:[],builtin:true}))];
+}
+const foldName=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+function nameList(){
+  const node=$('nameList');if(!node)return;
+  const q=foldName($('nameFind').value);
+  const rows=nameRows.filter(r=>!q||[r.name,r.us_name,...r.arabic,...r.added_arabic].some(x=>foldName(x).includes(q)));
+  $('nameCount').textContent=q?`${rows.length} من ${nameRows.length}`:`${nameRows.length} اسمًا`;
+  node.innerHTML=rows.length?rows.map(r=>`<li class="nameRow"><div class="namePair"><bdi dir="ltr">${esc(r.name)}</bdi>${r.us_name===r.name?'<small>الاسم نفسه بالأمريكي</small>':ic('left')+`<bdi dir="ltr" class="us">${esc(r.us_name)}</bdi>`}${/^\d+$/.test(r.rxcui||'')?`<a class="nameCode" href="https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm=${r.rxcui}" target="_blank" rel="noopener noreferrer" aria-label="${esc(r.name)} في RxNorm، يفتح في نافذة جديدة">RxNorm ${r.rxcui}</a>`:''}</div>
+    <div class="nameAr">${[...r.arabic,...r.added_arabic].map(x=>`<span>${esc(x)}</span>`).join('')||'<small>بلا كتابة عربية</small>'}</div>
+    ${r.added_at?`<div class="nameMine">${tag('أضفته أنت','','check')}${btn('nameRemove','حذف الإضافة','','mini linkish',`data-name="${esc(r.name)}" aria-label="حذف إضافة ${esc(r.name)}"`)}</div>`:''}</li>`).join('')
+    :`<li class="nameRow"><span>ما في اسم مطابق. أضفه من النموذج أعلاه.</span></li>`;
+}
+async function loadNames(){
+  try{nameRows=mock?mockNameApi('list'):await request('/api/drug-names');nameList()}
+  catch(e){if($('nameList'))$('nameList').innerHTML=`<li class="nameRow">${esc(e.message)}${btn('namesRetry','إعادة الجلب','reset','mini')}</li>`}
+}
+function namesPage(){
+  nav();document.title='RecallCraft · قاموس الأسماء';
+  main.innerHTML=`<div class="names appear"><div class="between title"><div><h1>قاموس أسماء الأدوية</h1>
+    <div class="sub">الاسم المستخدم في الأردن، ومقابله الأمريكي، وكتابته بالعربي.</div></div>${btn('namesBack','رجوع','back','outline')}</div>
+    <form id="nameForm" class="panel" novalidate>${h2('إضافة اسم','pill')}
+      <div class="nameFields"><label>المادة الفعالة بالإنجليزية<input id="newName" dir="ltr" autocomplete="off" spellcheck="false" maxlength="60" placeholder="frusemide" aria-describedby="nameError nameHint"></label>
+      <label>كتابتها بالعربي (اختياري)<input id="newArabic" dir="rtl" autocomplete="off" maxlength="60" placeholder="فروسيميد" aria-describedby="nameError nameHint"></label>
+      <button type="submit" class="primary" id="nameAdd">${ic('check')}تحقق وأضف</button></div>
+      <div id="nameError" class="fieldError" role="alert" hidden></div><div id="nameDone" class="nameDone" role="status"></div>
+      <small id="nameHint">${mock?'محاكاة محلية: جرّب المثال frusemide. لا يوجد اتصال بـ RxNorm هنا.':'المقابل الأمريكي يأتي من RxNorm، فلا تكتبه. الكتابة العربية التي تضيفها تطلب منك مراجعة الصف، ولا تطابقه وحدها.'}</small></form>
+    <section class="panel" aria-label="الأسماء"><div class="between nameTools"><label class="grow">ابحث في القاموس<input id="nameFind" type="search" autocomplete="off" placeholder="اسم عربي أو إنجليزي"></label><small id="nameCount" role="status"></small></div>
+    <ul id="nameList" class="nameList"><li class="nameRow">جارٍ جلب الأسماء…</li></ul></section></div>`;
+  loadNames();
+}
+async function changeName(action,body){
+  const error=$('nameError'),add=$('nameAdd');
+  if(add.disabled)return;
+  error.hidden=true;$('nameDone').textContent='';add.disabled=true;
+  if(action==='add')add.lastChild.textContent='جارٍ التحقق…';
+  try{
+    let saved=null;
+    if(mock){nameRows=mockNameApi(action,body);saved=nameRows[0]}
+    else{saved=await request('/api/drug-names'+(action==='remove'?'/remove':''),body);nameRows=await request('/api/drug-names')}
+    if(!$('nameList'))return;
+    if(action==='add'){$('newName').value='';$('newArabic').value='';$('nameFind').value=''}
+    nameList();
+    $('nameDone').innerHTML=action==='add'?ic('check')+`<span>أُضيف ${show(saved.name)}. ${saved.us_name===saved.name?'الاسم الأمريكي نفسه.':'الاسم الأمريكي '+show(saved.us_name)+'.'} ${mock?'مثال مسجّل للمحاكاة.':'المصدر: RxNorm، الرمز '+show(saved.rxcui)+'.'}</span>`:'حُذفت الإضافة.';
+    (action==='add'?$('newName'):$('nameFind')).focus();
+  }catch(e){if($('nameList')){error.innerHTML=ic('alert')+'<span>'+esc(e.message)+'</span>'+(e.suggestion?btn('nameUse','استعمل '+show(e.suggestion),'','mini',`type="button" data-name="${esc(e.suggestion)}"`):'');error.hidden=false;if(action==='add')$('newName').focus()}}
+  finally{add.disabled=false;add.lastChild.textContent='تحقق وأضف'}
 }
 async function historyList(){
   const node=$('recent');
@@ -2873,6 +2944,7 @@ document.addEventListener('input',e=>{
     $('clarify').querySelector('button[type=submit]').disabled=!e.target.value.trim();
     if(!$('clarifyError').hidden){$('clarifyError').hidden=true;e.target.removeAttribute('aria-invalid')}
   }
+  if(e.target.id==='nameFind')nameList();
   if(e.target.id==='raw'){
     draft=e.target.value;
     $('start').disabled=!draft.trim();
@@ -2905,6 +2977,7 @@ document.addEventListener('change',e=>{
   }
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='nameForm'){e.preventDefault();changeName('add',{name:$('newName').value,arabic:$('newArabic').value});return}
   e.preventDefault();
   if(sending)return;
   if(e.target.id==='newCase'&&$('raw').value.trim())send('create',{raw_text:$('raw').value.trim()});
@@ -2943,6 +3016,11 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled||sending)return;
   switch(b.dataset.act){
     case 'prefs': settings();break;
+    case 'names': if(id){location.href='live.html?view=names'+(mock?'&mock=1':'')}else if(!$('nameList')){history.pushState(null,'','live.html?view=names'+(mock?'&mock=1':''));namesPage();scrollTo(0,0)}break;
+    case 'namesBack': if(history.length>1)history.back();else location.href=selfURL();break;
+    case 'namesRetry': loadNames();break;
+    case 'nameUse': $('newName').value=b.dataset.name;$('nameError').hidden=true;$('newName').focus();break;
+    case 'nameRemove': changeName('remove',{name:b.dataset.name});break;
     case 'night': setNight(!isNight());break;
     case 'analysis': showAnalysis(true);break;
     case 'toGate': showAnalysis(false);break;
@@ -2990,14 +3068,16 @@ window.addEventListener('popstate',()=>{
   const previous=new URLSearchParams(location.search).get('case');
   if(sending||previous){location.reload();return}
   id=null;current=null;proposal=null;lastView='';selectionKey='';
-  home();
+  if(new URLSearchParams(location.search).get('view')==='names')namesPage();else{document.title=homeTitle;home()}
 });
 applyAppearance();
+const homeTitle=document.title;
 if(id){
   nav({state:'matching'});
   main.innerHTML=panel(h2('جارٍ جلب القضية','clock')+show(id));
   refresh();
-}else home();
+}else if(query.get('view')==='names')namesPage();
+else home();
 
 </script>
 </body>

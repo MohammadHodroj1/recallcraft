@@ -22,11 +22,12 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictInt
 
-from backend.agent import alert_sender, branch_links, case_store, human_actions, shortfall
+from backend.agent import alert_sender, branch_links, case_store, drug_names, human_actions, shortfall
 from backend.agent.cost_tracker import BudgetExceeded, check_budget
 from backend.agent.agent_loop import run_until_wait
 from backend.agent.audit_chain import verify_audit_chain
 from backend.agent.case_export import export_case
+from backend.agent.external_http import ExternalToolError
 from backend.agent.case_lifecycle import log_case_event, new_case, stop_with_error
 from backend.agent.state_rules import WORKING_STATES
 from backend.agent.plan_builder import TARGET_DAYS
@@ -444,6 +445,36 @@ def export(case_id: str, fmt: str):
         raise HTTPException(status_code=503, detail=str(error))
     media = "application/pdf" if fmt == "pdf" else "application/xml"
     return FileResponse(path, media_type=media, filename=path.name)
+
+
+class NameBody(BaseModel):
+    name: str = Field(max_length=60)
+    arabic: str = Field(default="", max_length=60)
+
+
+@app.get("/api/drug-names")
+def list_drug_names():
+    return drug_names.list_names()
+
+
+@app.post("/api/drug-names")
+def add_drug_name(body: NameBody):
+    """يضيف الصيدلي اسماً، وRxNorm يحدد المقابل الأمريكي. فشل الاتصال = لا حفظ."""
+    try:
+        return drug_names.add_name(body.name, body.arabic)
+    except ValueError as error:
+        return JSONResponse({"detail": str(error), "suggestion": getattr(error, "suggestion", "")}, status_code=409)
+    except ExternalToolError:
+        raise HTTPException(status_code=503, detail="تعذّر التحقق من الاسم في RxNorm، فلم نحفظ شيئاً. جرّب بعد قليل.")
+
+
+@app.post("/api/drug-names/remove")
+def remove_drug_name(body: NameBody):
+    try:
+        drug_names.remove_name(body.name)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    return {"removed": body.name}
 
 
 @app.get("/dashboard.html", include_in_schema=False)

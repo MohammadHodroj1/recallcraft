@@ -10,7 +10,7 @@ from difflib import SequenceMatcher
 from backend.agent.arabic_terms import KNOWN_DRUGS, UNIT_WORDS, clean_text, has_arabic, is_known_drug_word, strip_marks, translate_drug
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import expand_lots, looks_like_lot_number, normalize_lot, remove_lot_label, split_lots
-from backend.agent.rxnorm_lookup import INN_TO_US_NAME
+from backend.agent.drug_names import us_names
 from backend.agent.url_safety import URL_PATTERN
 
 MAX_QUOTE = 160
@@ -128,17 +128,21 @@ def _product_word(value: str) -> str:
 def _drug_key(word: str) -> str:
     """مفتاح واحد للاسم العربي والإنجليزي والأمريكي: باراسيتامول = paracetamol = acetaminophen."""
     name = translate_drug(word).replace("amoxycillin", "amoxicillin")
-    return INN_TO_US_NAME.get(name, name)
+    pairs = us_names()
+    # «acetylsalicylic» أول كلمة من اسم معروف بكلمتين
+    return pairs.get(name) or next((us for known, us in pairs.items() if known.startswith(name + " ")), name)
 
 
-_DIFFERENT_DRUGS = KNOWN_DRUGS | set(INN_TO_US_NAME) | set(INN_TO_US_NAME.values())
+def _known_drugs() -> frozenset:
+    pairs = us_names()
+    return KNOWN_DRUGS | set(pairs) | set(pairs.values())
 
 
 def _same_drug(first: str, second: str) -> bool:
     """خطأ إملائي أو اسم أطول لنفس الدواء. اسمان معروفان ومختلفان (losartan وvalsartan) لا يُدمجان مهما تشابها."""
     if first == second:
         return True
-    if {first, second} <= _DIFFERENT_DRUGS:
+    if {first, second} <= _known_drugs():
         return False
     return SequenceMatcher(None, first, second).ratio() >= 0.93 or first.startswith(second) or second.startswith(first)
 
@@ -495,9 +499,9 @@ def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> di
     blocking, doubts = [], []
 
     products, free = find_products(text), find_free_products(text)
-    if any(_drug_key(word) in _DIFFERENT_DRUGS for word in products):
+    if any(_drug_key(word) in _known_drugs() for word in products):
         # «Product: Amoxicillin» ثم سطر حر لدواء معروف آخر. اسم تجاري في العنوان لا يُقارن حتى لا نوقف خطأً
-        free = {word: line for word, line in free.items() if _drug_key(word) in _DIFFERENT_DRUGS}
+        free = {word: line for word, line in free.items() if _drug_key(word) in _known_drugs()}
         products = {**free, **products}
     names = {word: (_display(word, line), line) for word, line in (products or free).items()}
     others = _agent_items(notice, "other_products")

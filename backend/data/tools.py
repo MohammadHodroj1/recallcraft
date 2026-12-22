@@ -13,7 +13,7 @@ from pathlib import Path
 
 from backend.agent.arabic_terms import KNOWN_DRUGS, has_arabic, translate_drug, translate_terms
 from backend.agent.notice_parser import normalize_lot as shared_normalize_lot
-from backend.agent.rxnorm_lookup import INN_TO_US_NAME
+from backend.agent.drug_names import find_added, mentions, rxcui_of, us_names
 from backend.shared_sample import load_sample_case
 
 INVENTORY_DIR = Path(__file__).resolve().parent / "inventory"
@@ -82,27 +82,42 @@ def _is_strength_with_extra(expected: str, actual: str, row_form: str) -> bool:
     return not re.search(r"[\d%+]", found[1])
 
 
+def _name_pairs() -> dict:
+    return {_canonical(name): _canonical(us_name) for name, us_name in us_names().items()}
+
+
 def _known_name(value: str) -> str:
     """اسم المادة وحده بالإنجليزية (بلا تركيز أو شكل) إن كان في القاموس أو في أزواج INN، وإلا نص فارغ."""
     name = _canonical(translate_drug(value))
     name = re.sub(r"\d+(?:\.\d+)?(?:mcg|mg|g|ml)|capsules?|tablets?|syrup|suspension", "", name)
-    return name if name in KNOWN_DRUGS or name in INN_TO_US_NAME or name in INN_TO_US_NAME.values() else ""
+    pairs = _name_pairs()
+    return name if name in KNOWN_DRUGS or name in pairs or name in pairs.values() else ""
 
 
 def _compare_known_names(notice_name: str, row_name: str):
-    """(ok, detail) لاسم عربي معروف أو اسم أمريكي مقابل INN، أو None إن لم يكن لدينا جواب."""
-    known, row = _known_name(notice_name), _canonical(row_name)
-    if not known:  # «Acetaminophen Tablets, USP»: المرادف كلمة كاملة ومعه كلام آخر
-        words = set(re.findall(r"[a-z]+", translate_drug(notice_name)))
-        if INN_TO_US_NAME.get(row) in words or any(INN_TO_US_NAME.get(word) == row for word in words):
-            return None, f"product: {notice_name} يذكر مرادف {row_name}، أكّد الصف"
-    if not known or not has_arabic(notice_name):
-        if INN_TO_US_NAME.get(row) != known and INN_TO_US_NAME.get(known) != row:
-            return None
-    if known == row or INN_TO_US_NAME.get(row, row) == INN_TO_US_NAME.get(known, known):
-        return (None, f"product: {notice_name} هو {row_name} في قاموس الأسماء، أكّد الصف")
-    if row in KNOWN_DRUGS:
-        return False, f"product: {notice_name} هو {known}، والمخزون {row_name}"
+    """(ok, detail) لاسم عربي معروف أو اسم أمريكي مقابل INN، أو None إن لم يكن لدينا جواب.
+
+    الاسم الأمريكي هو المفتاح: اسمان لهما المقابل نفسه دواء واحد، والصيدلي يؤكد الصف."""
+    pairs, known, row = _name_pairs(), _known_name(notice_name), _canonical(row_name)
+    row_us = pairs.get(row, row)
+    code = rxcui_of(" ".join(str(row_name or "").lower().split()))
+    source = f" (RxNorm {code})" if code else ""
+    added = _canonical(find_added(notice_name))
+    if added and pairs.get(added, added) == row_us:
+        return None, f"product: {notice_name} هو {row_name} حسب إضافة الصيدلي للقاموس{source}، أكّد الصف"
+    if known:
+        if pairs.get(known, known) == row_us:
+            if known == row and not has_arabic(notice_name):
+                return None  # الاسم نفسه: الفحص العادي يكفي
+            return None, f"product: {notice_name} هو {row_name} في قاموس الأسماء{source}، أكّد الصف"
+        if has_arabic(notice_name) and row in KNOWN_DRUGS:
+            return False, f"product: {notice_name} هو {known}، والمخزون {row_name}"
+        return None
+    # «Acetaminophen Tablets, USP»: المرادف كلمة كاملة ومعه كلام آخر
+    text = translate_drug(notice_name)
+    for name, us_name in us_names().items():
+        if _canonical(us_name) == row_us and any(_canonical(item) != row and mentions(item, text) for item in (name, us_name)):
+            return None, f"product: {notice_name} يذكر مرادف {row_name}{source}، أكّد الصف"
     return None
 
 

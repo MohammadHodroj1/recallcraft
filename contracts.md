@@ -103,6 +103,7 @@
 - مع `RECALLCRAFT_PHARMACIST_EMAIL` كل `receipt-issue` مقبول يرسل إيميلاً للصيدلي (حتى 10 لكل قضية) ويسجل `pharmacist_emailed`.
 - `POST /constraints/remove` يعمل أيضاً في `awaiting_receipt` عند وجود نقص مفتوح: يزيل القيد فقط بلا إعادة تخطيط. الجسد `{index, plan_revision, constraints}` و`constraints` هي القائمة كما عُرضت، وأي اختلاف = 409 (نقرة مكررة لا تحذف قيداً ثانياً).
 - `alerts[].error = unconfirmed`: انقطع الخادم أثناء إرسال تنبيه، فلا يُعاد تلقائياً ويقرر الصيدلي.
+- `GET /api/drug-names` → `[{name, us_name, arabic[], added_arabic[], builtin, rxcui, added_at}]`. `POST /api/drug-names` بجسد `{name, arabic?}`: المقابل الأمريكي من RxNorm وحده؛ 409 للاسم المرفوض ومعه `suggestion` (الاسم المقترح أو نص فارغ، ولا يُحفظ من نفسه)، و503 إن تعذّر RxNorm (بلا حفظ). `POST /api/drug-names/remove` بجسد `{name}` للإضافات فقط. تُحفظ في `names/drug_names.json` داخل مجلد القضايا، فإعادة نشر الخادم المستضاف تمسحها معها.
 - `as_of` تاريخ ISO صالح، وغيره 422 قبل فتح القضية.
 - إيميل التنبيه يضيف الكود رابط الفرع الموقّع وقت الإرسال فقط، إن عُرف عنوان الموقع (`RECALLCRAFT_PUBLIC_URL` أو `RENDER_EXTERNAL_URL`).
 - `phone_approval.nonce` لا يظهر في `GET /api/cases/{case_id}`.
