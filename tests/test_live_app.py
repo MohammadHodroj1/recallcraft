@@ -31,9 +31,9 @@ class LiveAppTests(unittest.TestCase):
         live_app._busy.add(case_id)
         live_app._resume(case_id)
 
-    def create_case(self):
+    def create_case(self, **extra):
         live_app.CLIENT = ScriptedClient(MATCHING_SCRIPT)
-        response = self.http.post("/api/cases", json={"raw_text": RAW, "as_of": AS_OF})
+        response = self.http.post("/api/cases", json={"raw_text": RAW, "as_of": AS_OF, **extra})
         self.assertEqual(response.status_code, 202)
         return response.json()["case_id"]
 
@@ -83,9 +83,38 @@ class LiveAppTests(unittest.TestCase):
     def test_second_case_does_not_change_first(self):
         first_id, _ = self.to_plan_approval()
         first_before = self.get(first_id)
-        second_id = self.create_case()
+        second_id = self.create_case(duplicate_ok=True)
         self.assertNotEqual(first_id, second_id)
         self.assertEqual(self.get(first_id), first_before)
+
+    def test_open_notice_is_not_analysed_twice_unless_chosen(self):
+        first_id = self.create_case()
+        again = {"raw_text": "  " + RAW.upper().replace("\n", "\r\n") + "\n", "as_of": AS_OF}
+        with mock.patch.object(live_app, "_start") as start:
+            reply = self.http.post("/api/cases", json=again)
+            self.assertEqual(reply.status_code, 409)
+            self.assertEqual(reply.json()["open_case"], {"case_id": first_id, "state": "awaiting_confirmation"})
+            start.assert_not_called()  # بلا تكلفة
+            self.assertEqual(len(self.http.get("/api/cases").json()), 1)
+            chosen = self.http.post("/api/cases", json={**again, "duplicate_ok": True})
+            self.assertEqual(chosen.status_code, 202)
+        entry = self.get(chosen.json()["case_id"])["audit_chain"][0]
+        self.assertEqual((entry["actor"], entry["action"]), ("user", "duplicate_accepted"))
+        self.assertIn(first_id, entry["details"])
+
+    def test_closed_or_different_notice_opens_normally(self):
+        first_id = self.create_case()
+        other = self.http.post("/api/cases", json={"raw_text": RAW.replace("204", "205"), "as_of": AS_OF})
+        self.assertEqual(other.status_code, 202)
+        case = live_app.case_store.load_case(first_id)
+        case["state"] = "closed"
+        live_app.case_store.save_case(case)
+        self.create_case()
+
+    def test_two_clicks_at_once_open_one_case(self):
+        with mock.patch.object(live_app, "_start"), ThreadPoolExecutor(max_workers=4) as pool:
+            codes = list(pool.map(lambda _: self.http.post("/api/cases", json={"raw_text": RAW}).status_code, range(4)))
+        self.assertEqual(sorted(codes), [202, 409, 409, 409])
 
     def test_stale_or_double_approval_is_rejected(self):
         case_id, case = self.to_plan_approval()
@@ -117,7 +146,7 @@ class LiveAppTests(unittest.TestCase):
         # حدّ الأمان والهدف يأتيان من ثوابت الكود نفسها، لا من الواجهة
         case_id, case = self.to_plan_approval()
         self.assertEqual(case["coverage_policy"], {"safety_days": 5, "target_days": 7})
-        self.assertIsNone(self.get(self.create_case())["previous_plan"])
+        self.assertIsNone(self.get(self.create_case(duplicate_ok=True))["previous_plan"])
 
     def test_removing_a_small_cap_raises_quantities_again(self):
         # الحالة التي علق فيها المستخدم: سقف 20 يحبس كل الأسطر، وإزالته تعيد الكميات الكاملة.

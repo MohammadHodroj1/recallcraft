@@ -593,6 +593,18 @@ def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> di
     return {"blocking": blocking, "doubts": doubts + resolved, "dangers": find_dangers(text)}
 
 
+def find_open_twin(raw_text: str, all_cases: list):
+    """قضية لم تُغلق بنفس نص البلاغ حرفياً (المسافات وحالة الأحرف لا تهم)، أو None. تُفحص قبل أي تكلفة."""
+    def plain(text):  # لا نحذف الترقيم هنا: 1.25 و12.5 بلاغان مختلفان
+        return " ".join(str(text or "").split()).lower()
+    wanted = plain(raw_text)
+    for other in all_cases:
+        if other.get("state") != "closed" \
+                and plain(original_notice(other.get("raw_text"), other.get("clarifications"))) == wanted:
+            return other
+    return None
+
+
 def find_related_cases(case: dict, all_cases: list) -> list:
     """قضايا أخرى لنفس المستحضر وبدفعة مشتركة، أو بنفس نص البلاغ."""
     notice = case.get("notice") or {}

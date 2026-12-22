@@ -30,6 +30,7 @@ from backend.agent.audit_chain import verify_audit_chain
 from backend.agent.case_export import export_case
 from backend.agent.external_http import ExternalToolError
 from backend.agent.case_lifecycle import log_case_event, new_case, stop_with_error
+from backend.agent.notice_checks import find_open_twin
 from backend.agent.state_rules import WORKING_STATES
 from backend.agent.plan_builder import TARGET_DAYS
 from backend.data.tools import SAFETY_DAYS
@@ -73,6 +74,7 @@ async def require_pharmacist_key(request: Request, call_next):
 # قفل لكل قضية: قرار الإنسان وعمل الوكيل لا يتداخلان على نفس الملف
 _locks: dict = {}
 _locks_guard = threading.Lock()
+_create_guard = threading.Lock()  # نقرتان معاً لا تفتحان قضيتين لنفس البلاغ
 _busy: set = set()  # القضايا التي يعمل عليها الوكيل الآن
 _executor = ThreadPoolExecutor(max_workers=2)
 MAX_NOTICE_CHARS = 20000  # يحمي الرصيد من لصق ملف كامل بالخطأ؛ أطول بلاغ تجريبي أقل من 3000 حرف
@@ -184,6 +186,7 @@ class CreateBody(BaseModel):
     raw_text: str
     source_file: Optional[SourceFile] = None
     as_of: Optional[date] = None  # تاريخ غير صالح = 422 قبل فتح القضية
+    duplicate_ok: bool = False  # الصيدلي رأى أن البلاغ مفتوح في قضية أخرى واختار قضية جديدة
 
 
 class ClarifyBody(BaseModel):
@@ -281,12 +284,21 @@ def create_case(body: CreateBody):
     source = body.source_file
     if source and not source.reviewed:
         raise HTTPException(status_code=422, detail="هذا نص مستخرج من ملف. طابقه مع الملف الأصلي وأكّد المراجعة قبل التحليل.")
-    _refuse_when_over_budget()
-    case = new_case(body.raw_text, as_of=body.as_of.isoformat() if body.as_of else None)
-    if source:
-        log_case_event(case, "user", "notice_from_file", f"{source.kind} sha256={source.sha256}: "
-                       + ("edited and reviewed" if source.edited else "reviewed") + " by pharmacist before analysis")
-        case_store.save_case(case)
+    with _create_guard:
+        twin = find_open_twin(body.raw_text, case_store.list_cases())
+        if twin and not body.duplicate_ok:
+            return JSONResponse({"detail": f"هذا البلاغ مفتوح في القضية {twin['case_id']}. افتحها بدل تحليله مرة ثانية.",
+                                 "open_case": {"case_id": twin["case_id"], "state": twin["state"]}}, status_code=409)
+        _refuse_when_over_budget()
+        case = new_case(body.raw_text, as_of=body.as_of.isoformat() if body.as_of else None)
+        if source:
+            log_case_event(case, "user", "notice_from_file", f"{source.kind} sha256={source.sha256}: "
+                           + ("edited and reviewed" if source.edited else "reviewed") + " by pharmacist before analysis")
+        if twin:
+            log_case_event(case, "user", "duplicate_accepted",
+                           f"same notice text as open case {twin['case_id']}; pharmacist chose to open a new case")
+        if source or twin:
+            case_store.save_case(case)
     _start(case["case_id"])
     return _accepted(case["case_id"])
 

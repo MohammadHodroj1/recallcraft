@@ -949,7 +949,7 @@ async function request(path, body) {
     if(!res.ok || !data) {
       const detail=Array.isArray(data?.detail)?data.detail.map(x=>x.msg).join('، '):data?.detail;
       const msg=res.status===404?(detail==='Not Found'?'هذا الإجراء غير متاح في إصدار الخادم الحالي.':'القضية غير موجودة.'):detail || 'استجابة غير متوقعة من الخادم.';
-      throw Object.assign(Error(msg),{status:res.status,suggestion:data?.suggestion});
+      throw Object.assign(Error(msg),{status:res.status,suggestion:data?.suggestion,openCase:data?.open_case});
     }
     return data;
   } catch(e) {
@@ -1565,6 +1565,12 @@ function mockRelated(c){
   out.sort((a,b)=>(b.same_text-a.same_text)||((a.state==='closed')-(b.state==='closed')));
   return out.slice(0,3);
 }
+// نفس فحص الخادم: بلاغ له قضية غير مغلقة لا يُحلَّل ثانية إلا باختيار الصيدلي
+function mockTwin(text){
+  const plain=t=>String(t||'').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+  return Object.keys(localStorage).filter(k=>k.startsWith(storageKey(''))).map(k=>JSON.parse(localStorage.getItem(k)))
+    .find(o=>o&&o.state!=='closed'&&plain(samples.find(s=>o.raw_text.startsWith(s))||o.raw_text)===plain(text));
+}
 function mockStep(id, action, body) {
   const fresh=action==='create';
   const c=fresh?{
@@ -1577,6 +1583,8 @@ function mockStep(id, action, body) {
     // بعد التوضيح يُلحق نص جديد بالبلاغ، فنتعرف على العينة من بدايتها
     const index=fresh?samples.indexOf(c.raw_text.trim()):samples.findIndex(x=>c.raw_text.startsWith(x));
     if(index<0) throw Error('المحاكاة مخصصة للأمثلة المرفقة. تحليل النص الحر متاح من الخادم.');
+    const twin=fresh&&mockTwin(body.raw_text);
+    if(twin&&!body.duplicate_ok)throw Object.assign(Error('هذا البلاغ مفتوح في قضية أخرى.'),{status:409,openCase:{case_id:twin.case_id,state:twin.state}});
     if(index===6 && fresh) {
       c.notice=sampleNotice(index);
       c.notice.checks={...structuredClone(sampleChecks[index]),related_cases:[]};
@@ -1722,7 +1730,7 @@ const statusText={matching:'تحليل البلاغ',needs_clarification:'بحا
 const closeText={done:'تأكّد الاستلام',done_with_shortage:'أُغلقت مع نقص',no_impact:'لا صفوف مؤكّدة',no_transfer:'لا توجد تحويلات'};
 const actions={
   notice_checks:['فحص سلامة البلاغ','shield'],
-  notice_from_file:['راجع الصيدلي نص الملف','file'],parse_notice:['قراءة البلاغ','scan'],find_matches:['مطابقة المخزون','branch'],lookup_drug_identity:['مراجعة هوية الدواء في RxNorm','pill'],
+  notice_from_file:['راجع الصيدلي نص الملف','file'],duplicate_accepted:['فتح الصيدلي قضية جديدة لبلاغ مفتوح','layers'],parse_notice:['قراءة البلاغ','scan'],find_matches:['مطابقة المخزون','branch'],lookup_drug_identity:['مراجعة هوية الدواء في RxNorm','pill'],
   search_fda_recalls:['البحث في سجلات openFDA','search'],check_notice_links:['فحص روابط البلاغ','link'],
   compute_impact:['حساب أثر التعليق','bars'],propose_plan:['اقتراح خطة النقل','map'],validate_plan:['فحص سطور الخطة','shield'],
   inventory_snapshot_hash:['حساب بصمة المخزون','fingerprint'],review_plan:['مراجعة الخطة','eye'],send_alert:['طلب إرسال تنبيه','phone'],
@@ -2960,6 +2968,14 @@ async function refresh(){
     if(tick===epoch&&again)timer=setTimeout(refresh,1000);
   }
 }
+let duplicateData=null;
+function duplicateNotice(open,data){
+  duplicateData=data;
+  popup('هذا البلاغ مفتوح أصلاً',`<div class="stack"><p>نفس النص موجود في القضية <bdi>${esc(open.case_id)}</bdi>، وحالتها: <b>${esc(statusText[open.state]||open.state||'')}</b>.</p>
+    <p>قضية ثانية لنفس البلاغ قد تخصّص نفس العلب البديلة مرتين.</p>
+    <div class="row"><a class="btn primary" href="${selfURL(open.case_id)}">${ic('layers')}افتح القضية السابقة</a>${btn('duplicateNew','ابدأ قضية جديدة رغم ذلك','','outline')}</div></div>`,'alert');
+  modal.querySelector('a.btn').focus();
+}
 async function send(action,data){
   if(sending)return;
   if(action!=='create'&&(!current||current.case_id!==id||current.busy||(current.error&&action!=='resume')))return;
@@ -2988,7 +3004,8 @@ async function send(action,data){
     window.scrollTo(0,0);
   }catch(e){
     if(action==='reject'&&modal.querySelector('#rejectForm')&&!modal.open)modal.showModal();  // القيد والسبب لا يضيعان مع انقطاع الشبكة
-    messageAtTop(connectionConflict(e));
+    if(action==='create'&&caseIdOK(e.openCase?.case_id))duplicateNotice(e.openCase,data);
+    else messageAtTop(connectionConflict(e));
     if(!id)historyList();
   }finally{
     sending=false;$('nav').inert=false;$('live').classList.remove('show');
@@ -3187,6 +3204,7 @@ document.addEventListener('click',e=>{
     case 'close': modal.close();break;
     case 'openRecord': $('audit').open=true;$('audit').querySelector('summary').focus();$('audit').scrollIntoView({block:'start'});break;
     case 'new': location.href=selfURL();break;
+    case 'duplicateNew': if(duplicateData)send('create',{...duplicateData,duplicate_ok:true});break;
     case 'sample': setSample(Number(b.dataset.i));break;
     case 'clear': setSample(-1);break;
     case 'pickFile': if(mock)fileProblem('قراءة الملفات تعمل على الخادم فقط. هنا جرّب أحد الأمثلة.');else $('noticeInput').click();break;

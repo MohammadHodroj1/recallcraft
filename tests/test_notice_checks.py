@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from backend.agent.agent_loop import store_tool_result
-from backend.agent.notice_checks import apply_checks, check_notice, find_related_cases
+from backend.agent.notice_checks import apply_checks, check_notice, find_open_twin, find_related_cases
 from backend.agent.notice_parser import parse_notice
 from tests.fake_claude import FakeClient, case_fields, text_response
 
@@ -150,6 +150,12 @@ class ClarificationTests(unittest.TestCase):
 
 
 class RelatedCaseTests(unittest.TestCase):
+    def test_open_twin_ignores_clarifications_and_closed_cases(self):
+        old = {"case_id": "CASE-1", "state": "planning", "raw_text": "Dose 1.25 mg\n\nLot: B-204", "clarifications": ["Lot: B-204"]}
+        self.assertEqual(find_open_twin("dose  1.25 MG", [old]), old)
+        self.assertIsNone(find_open_twin("dose 12.5 mg", [old]))  # النقطة تغيّر الجرعة
+        self.assertIsNone(find_open_twin("dose 1.25 mg", [{**old, "state": "closed"}]))
+
     def test_same_lot_and_same_text_are_related(self):
         text = (NOTICES / "case1_clear.txt").read_text(encoding="utf-8")
         current = {"case_id": "CASE-2", "raw_text": text, "notice": notice(["B204"])}
