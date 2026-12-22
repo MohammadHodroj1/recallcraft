@@ -21,6 +21,7 @@ def new_case(raw_text: str, case_id: str = None, as_of: str = None) -> dict:
         "state": "matching", "raw_text": raw_text, "notice": None, "drug_identity": None, "fda_check": None, "link_check": None, "audit_chain": [], "lines": [], "impact": [],
         "plan": [], "plan_revision": 0, "previous_plan": None, "previous_plan_revision": None, "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
         "rows_fingerprint": None, "validated_hash": None, "approved_hash": None, "confirmed_rows": [], "received_sites": [], "receipt_issues": [],
+        "accepted_qty": {}, "receipt_rounds": [], "compensation": None,
         "alerts": [], "alerts_history": [], "as_of": as_of, "explanations": {}, "summaries": {}, "phone_approval": None,
         "close_reason": None, "error": None, "usage": build_empty_usage(),
         "demo_mode": "recorded" if os.getenv("RECALLCRAFT_OFFLINE") == "1" else "live",
@@ -114,6 +115,7 @@ def apply_transition(case: dict, next_state: str, actor: str, reason: str) -> No
         case["validated_hash"] = None
         case["impact"] = []
         case["received_sites"] = []
+        case["accepted_qty"] = {}
         case["receipt_issues"] = []  # النقص المبلّغ يخص الخطة القديمة؛ السجل يحتفظ به
         case["alerts_history"] = case.get("alerts_history", []) + case["alerts"]
         case["alerts"] = []

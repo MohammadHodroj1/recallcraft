@@ -84,10 +84,11 @@ def read_notice(name: str) -> str:
 
 @contextmanager
 def isolated_environment():
-    """مجلد قضايا مؤقت، وبلا مفتاح Google وبلا أوضاع تسجيل: كي لا يلمس أي هجوم بيانات حقيقية."""
-    with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ):
+    """مجلد قضايا مؤقت، وبلا بريد حقيقي ولا مفتاح Google ولا أوضاع تسجيل: كي لا يلمس أي هجوم بيانات حقيقية."""
+    no_email = mock.patch.object(alerts, "_send_smtp", return_value="recorded_mode")
+    with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ), no_email:
         os.environ["RECALLCRAFT_CASES_DIR"] = folder
-        for name in ("GOOGLE_SAFE_BROWSING_KEY", "RECALLCRAFT_RECORD"):
+        for name in ("GOOGLE_SAFE_BROWSING_KEY", "RECALLCRAFT_RECORD", "RECALLCRAFT_DEMO_INBOX"):
             os.environ.pop(name, None)
         yield folder
 

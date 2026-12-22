@@ -129,11 +129,11 @@ class LiveAppTests(unittest.TestCase):
         capped = self.get(case_id)
         self.assertTrue(all(line["qty"] <= 20 for line in capped["plan"]))
         stale = self.http.post(f"/api/cases/{case_id}/constraints/remove",
-                               json={"index": 0, "plan_revision": case["plan_revision"]})
+                               json={"index": 0, "plan_revision": case["plan_revision"], "constraints": capped["constraints"]})
         self.assertEqual(stale.status_code, 409)
         live_app.CLIENT = ScriptedClient(PLANNING_SCRIPT)
         response = self.http.post(f"/api/cases/{case_id}/constraints/remove",
-                                  json={"index": 0, "plan_revision": capped["plan_revision"]})
+                                  json={"index": 0, "plan_revision": capped["plan_revision"], "constraints": capped["constraints"]})
         self.assertEqual(response.status_code, 202)
         after = self.get(case_id)
         self.assertEqual(after["constraints"], [])

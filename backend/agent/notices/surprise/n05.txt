@@ -1,7 +1,7 @@
 (TEST - SYNTHETIC)
-SCAN COPY / RECALL ? Silver Dune Pharma
+SCAN COPY / RECALL – Silver Dune Pharma
 Pr0duct: AmoxicilIin (Amoxicillin)
 Streng th: 500 mg    F0rm: CapsuIes (Capsules)
-L0T: B?311
+L0T: B–311
 EXP: 08/2027
 PossibIe print defect on carton. PIease quarantine the Iot.

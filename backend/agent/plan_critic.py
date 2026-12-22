@@ -71,9 +71,9 @@ def ask_for_critique(case_id: str, plan: list, impact: list, uncovered: list, no
             output_config={"format": {"type": "json_schema", "schema": SCHEMA}})
     except Exception as error:
         raise RuntimeError(f"Claude API call failed: {error}") from error
-    if response.stop_reason in ("max_tokens", "refusal"):
+    if response.stop_reason in ("max_tokens", "refusal", "schema_enforcement_failed"):
         raise RuntimeError(f"Claude stopped early: {response.stop_reason}")
-    for block in response.content:
+    for block in reversed(response.content):
         if block.type == "text":
             try:
                 data = json.loads(block.text)

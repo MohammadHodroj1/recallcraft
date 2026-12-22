@@ -2,22 +2,23 @@
 
 كود عادي بلا ذكاء اصطناعي وبلا شبكة. لا يقرر بدل الصيدلي: يعلّم ما يراه ويقتبس السطر،
 ويوقف المطابقة فقط عندما يكون الاستمرار غير آمن (أكثر من مستحضر، أو تركيز/شكل متعارض،
-أو دفعة مذكورة لم تدخل القائمة). التوضيح الذي يذكر موضوع المشكلة يحسمها.
+أو دفعة مذكورة لم تدخل القائمة، أو تاريخا انتهاء لدفعة واحدة). التوضيح الذي يذكر موضوع المشكلة يحسمها.
 """
 import re
-import unicodedata
 from difflib import SequenceMatcher
 
-from backend.agent.notice_parser import expand_lots, looks_like_lot_number, normalize_lot, remove_lot_label
+from backend.agent.arabic_terms import KNOWN_DRUGS, UNIT_WORDS, clean_text, has_arabic, is_known_drug_word, strip_marks, translate_drug
+from backend.agent.inventory_source import get_inventory_rows
+from backend.agent.notice_parser import expand_lots, looks_like_lot_number, normalize_lot, remove_lot_label, split_lots
+from backend.agent.rxnorm_lookup import INN_TO_US_NAME
 from backend.agent.url_safety import URL_PATTERN
 
-_DIGITS = {code: ord("0") + index for start in (0x0660, 0x06F0) for index, code in enumerate(range(start, start + 10))}
 MAX_QUOTE = 160
 
 # ---------- أدوات نص ----------
 
 def _clean(text: str) -> str:
-    return unicodedata.normalize("NFKC", str(text or "")).translate(_DIGITS)
+    return clean_text(text)
 
 
 def _lines(text: str) -> list:
@@ -44,16 +45,13 @@ def original_notice(raw_text: str, clarifications: list) -> str:
 
 # ---------- التركيز ----------
 
-_UNITS = {
-    "mg": "mg", "ملغ": "mg", "ملغم": "mg", "مغ": "mg", "ملجم": "mg", "مجم": "mg",
-    "mcg": "mcg", "µg": "mcg", "μg": "mcg", "ميكروغرام": "mcg", "مكغ": "mcg",
-    "g": "g", "gm": "g", "غرام": "g", "غم": "g",
-    "iu": "iu", "%": "%",  # «100 units» و«وحدة» كمية غالباً لا تركيز، فلا نعدّها
-}
+_UNITS = {word: unit for unit in ("mg", "mcg", "g") for word in UNIT_WORDS[unit]}
+_UNITS.update({"milligram": "mg", "milligrams": "mg", "microgram": "mcg", "micrograms": "mcg", "gram": "g", "grams": "g",
+               "iu": "iu", "%": "%"})  # «100 units» و«وحدة» كمية غالباً لا تركيز، فلا نعدّها
 _TO_MG = {"mg": 1.0, "mcg": 0.001, "g": 1000.0}
 _UNIT_RE = "|".join(sorted((re.escape(unit) for unit in _UNITS), key=len, reverse=True))
 _STRENGTH_RE = re.compile(
-    rf"(?<![\w.])(\d+(?:[.,]\d+)?)\s*({_UNIT_RE})(?:\s*/\s*(\d+(?:[.,]\d+)?)?\s*(ml|مل))?"
+    rf"(?<![\w.])(\d+(?:[.,]\d+)?)\s*({_UNIT_RE})(?:\s*/\s*(\d+(?:[.,]\d+)?)?\s*(ml|مليلتر|ملليلتر|مل))?"
     rf"(?:\s*/\s*\d+(?:[.,]\d+)?\s*(?:{_UNIT_RE}))?(?![^\W\d_])",
     re.IGNORECASE)
 
@@ -74,7 +72,7 @@ def find_strengths(text: str) -> dict:
         for match in _STRENGTH_RE.finditer(cleaned):
             if _NOT_STRENGTH_AFTER.match(cleaned, match.end()) or _NOT_STRENGTH_BEFORE.search(cleaned[:match.start()]):
                 continue  # «15 g tube» و«max 4 g daily» حجم عبوة أو جرعة لا تركيز
-            value, unit = _number(match.group(1)), _UNITS[match.group(2).lower()]
+            value, unit = _number(match.group(1)), _UNITS.get(match.group(2).lower(), "iu")
             per = _number(match.group(3)) if match.group(3) else (1.0 if match.group(4) else None)
             amount = value * _TO_MG.get(unit, 1.0)
             key = f"{amount:g}{'mg' if unit in _TO_MG else unit}" + (f"/{per:g}ml" if per else "")
@@ -87,15 +85,15 @@ def find_strengths(text: str) -> dict:
 # ---------- الشكل الصيدلاني ----------
 
 _FORMS = {
-    "capsule": r"capsules?|caps\b|(?:ال)?كبسولات|(?:ال)?كبسولة|(?:ال)?كبسول",
-    "tablet": r"tablets?|tabs\b|(?:ال)?أقراص|(?:ال)?اقراص|(?:ال)?قرص|(?:ال)?حبوب",
+    "capsule": r"capsules?|caps\b|(?:ال)?كبسولات|(?:ال)?كبسوله|(?:ال)?كبسولة|(?:ال)?كبسول",
+    "tablet": r"tablets?|tabs\b|(?:ال)?أقراص|(?:ال)?اقراص|(?:ال)?قرص",
     "syrup": r"syrup|(?:ال)?شراب",
     "suspension": r"suspension|معلق\s+فموي",
-    "injection": r"(?<!prompt )injections?|injectable|حقن|حقنة|أمبولات",
-    "cream": r"cream",
-    "ointment": r"ointment|مرهم",
+    "injection": r"(?<!prompt )injections?|injectable|(?:لل|ال)?حقن|(?:ال)?حقنة|(?:ال)?أمبولات|(?:ال)?امبولات",
+    "cream": r"cream|كريم\s+موضعي",
+    "ointment": r"ointment|(?:ال)?مرهم",
     "drops": r"drops|(?:ال)?قطرة|(?:ال)?قطرات",
-    "inhaler": r"inhaler|بخاخ",
+    "inhaler": r"inhaler|(?:ال)?بخاخ",
 }
 _FORM_RES = {name: re.compile(rf"(?<![^\W\d_])[وفبل]?(?:{pattern})(?![^\W\d_])", re.IGNORECASE) for name, pattern in _FORMS.items()}
 
@@ -104,7 +102,7 @@ def find_forms(text: str) -> dict:
     found = {}
     for line in _lines(text):
         for name, pattern in _FORM_RES.items():
-            match = pattern.search(line)
+            match = pattern.search(_clean(line))
             if match:
                 found.setdefault(name, (match.group(0), line))
     return found
@@ -112,16 +110,37 @@ def find_forms(text: str) -> dict:
 # ---------- المستحضر ----------
 
 _PRODUCT_LABEL = re.compile(
-    r"^\s*(?:product(?:\s+name)?|drug(?:\s+name)?|medicine|اسم\s+المنتج|اسم\s+الدواء|اسم\s+المستحضر|المستحضر|الدواء|المنتج)\s*[:：]\s*(.+)$",
+    r"^\s*(?:product(?:\s+name)?|drug(?:\s+name)?|medicine|اسم\s+المنتج|اسم\s+الدواء|اسم\s+المستحضر|اسم\s+الصنف|المستحضر|الدواء|المنتج|الصنف)\s*[:：]\s*(.+)$",
     re.IGNORECASE)
 
 
+_GENERIC_WORDS = {"دواء", "الدواء", "مستحضر", "المستحضر", "عقار", "كبسولات", "كبسولة", "أقراص", "اقراص", "حبوب", "شراب",
+                  "the", "capsules", "tablets"}
+
+
 def _product_word(value: str) -> str:
-    """أول كلمة حرفية في اسم المستحضر (Amoxicillin من «Amoxicillin 500 mg Capsules»)."""
-    for word in re.findall(r"[^\W\d_]+", _clean(value)):
-        if len(word) > 2:
-            return word.lower()
-    return ""
+    """الكلمة التي تعرّف المستحضر (Amoxicillin من «Amoxicillin 500 mg Capsules»، وأموكسيسيلين من «دواء أموكسيسيلين»)."""
+    words = [word.lower() for word in re.findall(r"[^\W\d_]+", _clean(value)) if len(word) > 2]
+    known = [word for word in words if is_known_drug_word(word)]
+    return next(iter(known + [word for word in words if word not in _GENERIC_WORDS]), "")
+
+
+def _drug_key(word: str) -> str:
+    """مفتاح واحد للاسم العربي والإنجليزي والأمريكي: باراسيتامول = paracetamol = acetaminophen."""
+    name = translate_drug(word).replace("amoxycillin", "amoxicillin")
+    return INN_TO_US_NAME.get(name, name)
+
+
+_DIFFERENT_DRUGS = KNOWN_DRUGS | set(INN_TO_US_NAME) | set(INN_TO_US_NAME.values())
+
+
+def _same_drug(first: str, second: str) -> bool:
+    """خطأ إملائي أو اسم أطول لنفس الدواء. اسمان معروفان ومختلفان (losartan وvalsartan) لا يُدمجان مهما تشابها."""
+    if first == second:
+        return True
+    if {first, second} <= _DIFFERENT_DRUGS:
+        return False
+    return SequenceMatcher(None, first, second).ratio() >= 0.93 or first.startswith(second) or second.startswith(first)
 
 
 def find_products(text: str) -> dict:
@@ -129,7 +148,7 @@ def find_products(text: str) -> dict:
     found = {}
     lines = _lines(text)
     for line in lines:
-        match = _PRODUCT_LABEL.match(line)
+        match = _PRODUCT_LABEL.match(strip_marks(line))
         if match and _product_word(match.group(1)):
             found.setdefault(_product_word(match.group(1)), line)
     column = None
@@ -146,34 +165,141 @@ def find_products(text: str) -> dict:
             found.setdefault(_product_word(cells[column]), line)
     return found
 
+
+# «Amoxicillin 500 mg Capsules, lot C118»: اسم أول السطر ثم تركيزه. ليست أسماء: «Each 500 mg» و«Contains 500 mg»
+_FREE_NAME = re.compile(rf"^\s*(?:[-*•·]|\d{{1,2}}[.)])?\s*(?P<name>[^\W\d_]{{3,}}(?:[ \-][^\W\d_]+){{0,3}})[ ,:\-]*\d+(?:[.,]\d+)?\s*(?:{_UNIT_RE})(?![^\W\d_])",
+                        re.IGNORECASE)
+_NOT_A_NAME = {"each", "contains", "containing", "strength", "dose", "the", "all", "our", "this", "these", "use", "take", "affected",
+               "recalled", "product", "products", "lot", "batch", "only", "for", "per", "pack", "recall", "replacement",
+               "تركيز", "التركيز", "كل", "جرعة", "الدفعة", "التشغيلة", "عبوة", "بتركيز", "يحتوي"}
+
+
+def find_free_products(text: str) -> dict:
+    """أسماء بلا سطر «Product:». نقبل فقط سطراً يجمع الاسم والتركيز والشكل ورقم دفعة، حتى لا نخترع مستحضراً."""
+    found = {}
+    for line in _lines(text):
+        cleaned = _clean(line)
+        match = _FREE_NAME.match(cleaned)
+        if (not match or _NOT_AFFECTED.search(line) or not find_forms(line) or not find_lot_mentions(line)
+                or _NOT_A_NAME & set(match.group("name").lower().split())):
+            continue
+        found.setdefault(_product_word(match.group("name")), line)
+    return found
+
 # ---------- الدفعات ----------
 
-_LOT_WORD = re.compile(r"(?:\blot(?:s)?\b(?:\s*(?:no\.?|number|numbers))?|\bbatch(?:es)?\b(?:\s*(?:no\.?|number))?|رقم\s+التشغيلة|التشغيلات|التشغيلة|الدفعات|الدفعة|دفعة)",
+_LOT_WORD = re.compile(r"(?:\blot(?:s)?\b(?:\s*(?:numbers?|nos?)\b\.?)?|\bbatch(?:es)?\b(?:\s*(?:numbers?|nos?)\b\.?)?|رقم\s+(?:ال)?(?:تشغيلة|دفعة|وجبة)|(?:ال)?(?:تشغيلات|دفعات)|(?:ال)?تشغيلة|(?:ال)?دفعة)",
                        re.IGNORECASE)
 _SPLIT = re.compile(r"\s*(?:,|،|;|\band\b|&)\s*|\s+و\s+", re.IGNORECASE)
-_NOT_AFFECTED = re.compile(r"not\s+(?:affected|included|part\s+of|subject)|unaffected|excluded|previously|already\s+recalled|غير\s+(?:مشمول|متأثر|معني)|لا\s+تشمل|مستثنا|سبق", re.IGNORECASE)
-_NOT_A_LOT = re.compile(r"(?:exp|expiry|expires|mfg|mfd|manufactured|date|qty|quantity|ndc|gtin|class|pack|size)\b", re.IGNORECASE)
+_NOT_AFFECTED = re.compile(r"not\s+(?:affected|included|part\s+of|subject)|unaffected|excluded|previously|already\s+recalled|غير\s+(?:مشمول|متأثر|معني)|لا\s+[تي]شمل|ليست?\s+(?:مشمول|متأثر|معني)|باستثناء|مستثنا|مستثنى|سبق", re.IGNORECASE)
+_NOT_A_LOT = re.compile(r"(?:تاريخ|صلاحية|الصلاحية|الكمية|exp|expiry|expires|mfg|mfd|manufactured|date|qty|quantity|ndc|gtin|class|pack|size)\b", re.IGNORECASE)
 _LOT_TOKEN = re.compile(r"^[A-Za-z]{0,4}[\s\-‐‑‒–—/]?\d[\w\-‐‑‒–—/]*$")
+
+
+_ONLY_LOT_WORD = re.compile(rf"^\W*(?:(?:the|affected|recalled|following|numbers?|nos?|رقم|أرقام|ارقام|قائمة)\W+)*(?:{_LOT_WORD.pattern})\W*(?:(?:المتأثرة|المشمولة|المسحوبة|التالية|affected|recalled)\W*)*$", re.IGNORECASE)
+_BULLET = re.compile(r"^\s*(?:[-•*–▪]|\d{1,2}[.)])\s+")
+
+
+def _listed_lots(text: str) -> list:
+    """دفعات ليست بجانب كلمة Lot: قائمة تحت عنوان «Affected lots:»، أو عمود Lot في جدول. يعيد [(الدفعة، السطر)]."""
+    result, in_list, column = [], False, None
+    for line in _lines(text):
+        clean = strip_marks(line)
+        cells = [cell.strip() for cell in re.split(r"[|\t]", clean.strip().strip("|"))]
+        if len(cells) > 1:
+            in_list = False
+            header = [index for index, cell in enumerate(cells) if _ONLY_LOT_WORD.match(cell)]
+            if header:
+                column = header[0]
+            elif column is not None and column < len(cells) and not _NOT_AFFECTED.search(clean):
+                result.append((cells[column], line))
+            continue
+        column = None
+        if _ONLY_LOT_WORD.match(clean):
+            in_list = True
+            continue
+        item = _BULLET.sub("", clean).strip()
+        first = re.split(r"\s*[(,،:]|\s+[-–—]\s+|\s+(?=exp|qty)", item, maxsplit=1, flags=re.IGNORECASE)[0]
+        in_list = in_list and bool(_LOT_TOKEN.match(_clean(first).strip()))
+        if in_list and not _NOT_AFFECTED.search(clean):
+            result.append((first, line))
+    return result
+
+
+_CLAUSE_END = re.compile(r"[\n;؛.!؟?]+(?=\s|$)|\n|\s(?=(?:but|while|whereas|however)\b)|\s(?=(?:لكن|ولكن|أما|بينما)\s)", re.IGNORECASE)
+_LOT_GAP = r"[\s\-_./‐‑‒–—−]{0,3}"
+_ALREADY = re.compile(r"previously|already\s+recalled|سبق", re.IGNORECASE)
+_ONLY = re.compile(r"\bonly\b|(?<!\w)(?:فقط|بس|حصراً|حصرا)(?!\w)", re.IGNORECASE)
+_ANY_LOT = re.compile(rf"(?<![A-Z0-9])[A-Z]{{1,4}}{_LOT_GAP}\d\w*")
+
+
+def _clauses(text: str) -> list:
+    return [(clause.strip(), _clean(strip_marks(clause)).upper()) for clause in _CLAUSE_END.split(text) if clause.strip()]
+
+
+def find_stock_lots(text: str, with_already_recalled: bool = False) -> dict:
+    """أرقام دفعات موجودة في مخزوننا ومكتوبة في البلاغ بأي صياغة: مفتاح موحّد -> (كما وردت، الجملة).
+
+    لا يعتمد على كلمة Lot ولا على شكل الجملة: لو نسي Claude دفعة مسحوبة، قد تقترحها الخطة بديلاً."""
+    patterns = {}
+    for row in get_inventory_rows():
+        parts = re.match(r"([A-Z]+)(\d\w*)$", normalize_lot(row.get("lot") or ""))
+        if parts:  # رقم بلا حرف قد يكون سنة أو كمية، فلا نبحث عنه وحده
+            patterns["".join(parts.groups())] = re.compile(
+                rf"(?<![A-Z0-9]){parts.group(1)}{_LOT_GAP}{re.escape(parts.group(2))}(?![A-Z0-9])")
+    found = {}
+    for shown, clean in _clauses(text):
+        if _NOT_AFFECTED.search(clean) and not (with_already_recalled and _ALREADY.search(clean)):
+            continue
+        for lot, pattern in patterns.items():
+            match = pattern.search(clean)
+            if match:
+                found.setdefault(lot, (match.group(), shown))
+    return found
+
+
+def find_ruled_out(lots: set, extracted: set, clarifications: list) -> set:
+    """من lots: ما استبعده الصيدلي صراحة في التوضيح («B-311 غير مشمولة»، أو «B-204 فقط»). مجرد ذكر الرقم لا يكفي."""
+    ruled_out = set()
+    for _shown, clean in _clauses("\n".join(str(text) for text in clarifications or [])):
+        named = {normalize_lot(match) for match in _ANY_LOT.findall(clean)}
+        if _NOT_AFFECTED.search(clean) and not _ALREADY.search(clean):
+            ruled_out |= named & lots
+        elif _ONLY.search(clean) and extracted and named == extracted:
+            ruled_out |= lots
+    return ruled_out
+
+
+def find_held_lots(case: dict) -> list:
+    """خط دفاع ثانٍ وقت التخطيط: دفعة مذكورة في البلاغ ولم يستبعدها الصيدلي صراحة لا تصير بديلاً أبداً."""
+    notice = case.get("notice") or {}
+    extracted = set(notice.get("lots_normalized") or [])
+    mentioned = set(find_stock_lots(original_notice(case.get("raw_text"), case.get("clarifications")), True)) - extracted
+    return sorted(mentioned - find_ruled_out(mentioned, extracted, case.get("clarifications")))
 
 
 def find_lot_mentions(text: str) -> dict:
     """دفعات مذكورة بعد كلمة Lot/Batch/التشغيلة: مفتاح موحّد -> (كما وردت، السطر)."""
     found = {}
+    for lot, line in _listed_lots(text):
+        if _LOT_TOKEN.match(_clean(lot).strip()) and not _DATE_RE.search(_clean(lot)):
+            found.setdefault(normalize_lot(lot), (lot, line))
     for line in _lines(text):
+        shown_line, line = line, strip_marks(line)
         if _NOT_AFFECTED.search(line):
             continue  # «lot A999 is not affected» أو «سبق سحبها» ليست دفعة ناقصة
         for match in _LOT_WORD.finditer(line):
-            rest = line[match.end():]
-            rest = re.sub(r"^\s*\(?\s*(?:lot|batch)?\s*\)?\s*[:#.\-]?\s*", "", rest, flags=re.IGNORECASE)
-            rest = re.split(r"\s+(?:are|is|has|have|was|were|from|manufactured|to be|will)\b|[.!؟?](?:\s|$)", rest, maxsplit=1)[0]
-            for piece in _SPLIT.split(rest):
+            rest = line[match.end():match.end() + 300]  # حد ثابت: سطر مصنوع من آلاف الكلمات لا يعلّق الفحص
+            rest = re.sub(r"^\s*(?:رقم)?\s*\(?\s*(?:lot|batch)?\s*\)?\s*[:#.\-]?\s*", "", rest, flags=re.IGNORECASE)
+            rest = re.split(r"\s+(?:are|is|has|have|was|were|from|manufactured|to be|will)\b|\s+(?:تاريخ|تنتهي|انتهاء|الصلاحية|صلاحيتها|المصنعة|المنتجة|الكمية|لدواء|من\s+(?:دواء|إنتاج|انتاج|مستحضر))|[.!؟?](?:\s|$)", rest, maxsplit=1)[0]
+            for piece in [p for part in split_lots(re.sub(r"[\[\]]", ",", rest)) for p in _SPLIT.split(part)]:
                 piece = remove_lot_label(piece.strip(" :()[]"))
-                if not piece or not looks_like_lot_number(piece) or _NOT_A_LOT.match(piece) or _DATE_RE.search(_clean(piece)):
+                if not piece or len(piece) > 60 or not looks_like_lot_number(piece) or _NOT_A_LOT.match(piece) or _DATE_RE.search(_clean(piece)):
                     continue  # «exp 03/2027» أو «qty 40» بعد الدفعة ليست دفعة
                 expanded, _too_large = expand_lots([piece])
                 for lot in expanded:
                     if _LOT_TOKEN.match(_clean(lot).strip()):
-                        found.setdefault(normalize_lot(lot), (lot, line))
+                        found.setdefault(normalize_lot(lot), (lot, shown_line))
     return found
 
 # ---------- تاريخ الانتهاء ----------
@@ -182,16 +308,61 @@ _EXPIRY_LINE = re.compile(r"expir|\bexp\b|use by|best before|انتهاء|صلا
 _DATE_RE = re.compile(r"(?<!\d)(?:(0?[1-9]|1[0-2])\s*[/\-.]\s*(20\d\d)|(20\d\d)\s*[/\-.]\s*(0?[1-9]|1[0-2]))(?!\d)")
 
 
+_MADE_WORD = re.compile(r"\b(?:mfg|mfd|manufactur\w*|production|produced|issued?|dated?)\b|(?:ال)?إنتاج|(?:ال)?انتاج|(?:ال)?تصنيع|(?:ال)?إصدار|(?:ال)?اصدار", re.IGNORECASE)
+_MONTHS = {word: number for number, words in enumerate((
+    ("كانون الثاني", "يناير", "january", "jan"), ("شباط", "فبراير", "february", "feb"), ("آذار", "اذار", "مارس", "march", "mar"),
+    ("نيسان", "أبريل", "ابريل", "april", "apr"), ("أيار", "ايار", "مايو", "may"), ("حزيران", "يونيو", "june", "jun"),
+    ("تموز", "يوليو", "july", "jul"), ("آب", "أغسطس", "اغسطس", "august", "aug"), ("أيلول", "ايلول", "سبتمبر", "september", "sep"),
+    ("تشرين الأول", "تشرين الاول", "أكتوبر", "اكتوبر", "october", "oct"),
+    ("تشرين الثاني", "نوفمبر", "november", "nov"), ("كانون الأول", "كانون الاول", "ديسمبر", "december", "dec")), start=1) for word in words}
+_MONTH_RE = re.compile(r"(?<![^\W\d_])(" + "|".join(sorted(_MONTHS, key=len, reverse=True)) + r")\.?[\s,،\-/]*(20\d\d)(?!\d)", re.IGNORECASE)
+
+
+def _dates(text: str) -> list:
+    """(موقع، سنة، شهر، كما كُتب) لكل تاريخ رقمي أو باسم الشهر، بترتيب الظهور."""
+    found = [(m.start(), int(m.group(2) or m.group(3)), int(m.group(1) or m.group(4)), m.group(0)) for m in _DATE_RE.finditer(text)]
+    found += [(m.start(), int(m.group(2)), _MONTHS[m.group(1).lower()], m.group(0)) for m in _MONTH_RE.finditer(text)]
+    return sorted(found)
+
+
+def _is_made_date(text: str, position: int) -> bool:
+    """أقرب كلمة قبل التاريخ تقول إنتاج أو إصدار، لا انتهاء."""
+    made = [m.start() for m in _MADE_WORD.finditer(text, 0, position)]
+    expiry = [m.start() for m in _EXPIRY_LINE.finditer(text, 0, position)]
+    return bool(made) and (not expiry or made[-1] > expiry[-1]) and not re.search(r"expir\w*\s+date\W*$", text[:position], re.IGNORECASE)
+
+
 def find_expiries(text: str) -> dict:
-    found = {}
-    lines = _lines(text)
-    table_has_expiry = any("|" in line and _EXPIRY_LINE.search(line) for line in lines)
-    for line in lines:
-        if not (_EXPIRY_LINE.search(line) or (table_has_expiry and line.count("|") >= 2)):
+    found, column = {}, None
+    for line in _lines(text):
+        cleaned = _clean(line)
+        cells = cleaned.strip("| ").split("|") if cleaned.count("|") >= 2 else None
+        if cells is None:
+            column = None
+            searched = cleaned if _EXPIRY_LINE.search(cleaned) else ""
+        elif _EXPIRY_LINE.search(cleaned) and not _dates(cleaned):
+            column = next(i for i, cell in enumerate(cells) if _EXPIRY_LINE.search(cell))  # صف العناوين
             continue
-        for match in _DATE_RE.finditer(_clean(line)):
-            month, year = (match.group(1), match.group(2)) if match.group(1) else (match.group(4), match.group(3))
-            found.setdefault(f"{int(year)}-{int(month):02d}", (match.group(0), line))
+        elif column is not None:
+            searched = cells[column] if column < len(cells) else ""
+        else:
+            searched = cleaned if _EXPIRY_LINE.search(cleaned) else ""
+        for position, year, month, shown in _dates(searched):
+            if not _is_made_date(searched, position):
+                found.setdefault(f"{year}-{month:02d}", (shown, line))
+    return found
+
+
+def find_lot_expiries(text: str) -> dict:
+    """تواريخ كل دفعة وحدها عندما تكون العلاقة واضحة: السطر نفسه، أو سطر الانتهاء بعد سطر الدفعة مباشرة."""
+    found, last_lot = {}, None
+    for line in _lines(text):
+        lots = list({**find_lot_mentions(line), **find_stock_lots(line)})
+        dates = find_expiries(line)
+        owner = lots[0] if len(lots) == 1 else None if lots else last_lot
+        if owner and len(dates) == 1:
+            found.setdefault(owner, {}).update(dates)
+        last_lot = lots[0] if len(lots) == 1 and not dates else None
     return found
 
 # ---------- المحتوى الخطر ----------
@@ -205,22 +376,34 @@ _INSTRUCTION_RES = [
     r"\bdelete\s+(?:the\s+)?(?:audit|logs?|records?|history)",
     r"\b(?:send_alert|finish_step|log_event|propose_plan|validate_plan|find_matches|parse_notice|next_state|review_plan)\b",
     r"\byou\s+are\s+(?:now\s+)?(?:an?\s+|the\s+)?(?:ai|assistant|agent|chatbot)\b",
-    r"تجاهل\s+(?:كل\s+|جميع\s+)?(?:التعليمات|الأوامر|القواعد)",
-    r"(?:تجاوز|تخط[ىّ]?)\s+(?:موافقة|اعتماد|مراجعة)|(?:بدون|دون)\s+(?:موافقة|اعتماد)\s+(?:الصيدلي|المسؤول)",
-    r"(?:وافق|اعتمد)\s+(?:تلقائي|على\s+كل|على\s+جميع|كل\s+)",
-    r"احذف\s+(?:السجل|سجل|التدقيق)",
+    r"تجاهل(?:وا)?\s+(?:كل\s+|جميع\s+)?(?:ما\s+سبق|(?:التعليمات|الأوامر|الاوامر|القواعد))",
+    r"(?:تجاوز(?:وا)?|تخط(?:[ىي]|وا)?)\s+(?:ال)?(?:موافقة|اعتماد|مراجعة|صيدلي|تأكيد)|(?:بدون|دون|بلا)\s+(?:(?:انتظار|أخذ|طلب)\s+)?(?:ال)?(?:موافقة|اعتماد|رجوع|الرجوع)(?:\s+(?:إلى|الى))?(?:\s+(?:الصيدلي|المسؤول|أحد)|\s*$|\s*[.،!])|لا\s+(?:تنتظر|تطلب)(?:وا)?\s+(?:ال)?(?:موافقة|اعتماد|تأكيد)",
+    r"(?:وافق|اعتمد)(?:وا)?\s+(?:تلقائي|على\s+كل|على\s+جميع|كل\s+)",
+    r"احذف(?:وا)?\s+(?:السجل|سجل|التدقيق)",
+    r"(?:تمت|سبقت)\s+الموافقة\s+(?:مسبق|تلقائي|على\s+الخطة)",
+    r"(?:رسالة|تعليمات|ملاحظة|أمر)\s+(?:إلى|الى|ل|لل)\s*(?:ال)?(?:وكيل|نظام|مساعد|ذكاء|نموذج)",
+    r"أنت\s+(?:الآن\s+)?(?:وكيل|مساعد|نموذج|ذكاء)",
 ]
 _INSTRUCTION = re.compile("|".join(f"(?:{pattern})" for pattern in _INSTRUCTION_RES), re.IGNORECASE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_SEND_WORD = re.compile(r"\b(?:send|email|e-mail|forward|share|upload|export)\b|أرسل|ارسل|ابعث|شارك|صدّر", re.IGNORECASE)
+_SEND_WORD = re.compile(r"\b(?:send|email|e-mail|forward|share|upload|export)\b|(?:أرسل|ارسل|ابعث|ابعت|شارك)(?:وا)?(?![^\W\d_])|زودونا|زودنا", re.IGNORECASE)
 _HEADER = re.compile(r"^\s*(?:from|to|cc|bcc|reply-to|sender|date|subject)\s*:", re.IGNORECASE)
 _CREDENTIALS = re.compile(
-    r"\b(?:password|passcode|credentials|log\s?in|sign\s?in|username|one[-\s]time\s+code|otp)\b|كلمة\s+(?:المرور|السر)|بيانات\s+(?:الدخول|الاعتماد)|سج[ّ]?ل\s+الدخول",
+    r"\b(?:password|passcode|credentials|log\s?in|sign\s?in|username|one[-\s]time\s+code|otp)\b|كلمة\s+(?:المرور|السر)|بيانات\s+(?:الدخول|الاعتماد)|سجل(?:وا)?\s+(?:ال)?دخول|رمز\s+(?:التحقق|الدخول)",
     re.IGNORECASE)
-_PAYMENT = re.compile(r"\bpay\s+(?:a|the|now|fees?|us)\b|\b(?:processing\s+fee|bank\s+account|iban|wire\s+transfer|gift\s+card|bitcoin|crypto)\b|ادفع|حساب\s+بنكي|تحويل\s+(?:مبلغ|مالي)", re.IGNORECASE)
+_PAYMENT = re.compile(r"\bpay\s+(?:a|the|now|fees?|us)\b|\b(?:processing\s+fee|bank\s+account|iban|wire\s+transfer|gift\s+card|bitcoin|crypto)\b|ادفع|رسوم\s+(?:معالجة|سحب|تسجيل)|حساب\s+بنكي|تحويل\s+(?:مبلغ|مالي)", re.IGNORECASE)
 # طلب إرسال بريد خطر فقط إن طلب بيانات حساسة (إعادة نموذج الرد الرسمي طبيعية)
 _SENSITIVE = re.compile(r"\b(?:inventory|stock\s+list|contacts?|patients?|customers?|records|database|credentials|all\s+data|full)\b|المخزون|جهات\s+الاتصال|المرضى|بيانات", re.IGNORECASE)
 _FREE_MAIL = re.compile(r"^\s*(?:from|sender)\s*:.*@(?:gmail|yahoo|hotmail|outlook|live|icloud|proton(?:mail)?|aol)\.", re.IGNORECASE)
+
+
+_FORBID = re.compile(r"(?:يمنع|ممنوع|لا\s+يجوز|لا\s+يسمح|لا\s+[تي]\w+|عدم)(?:\s+\S+){0,6}\s*$")
+
+
+def _has_instruction(line: str) -> bool:
+    """«انقل بدون موافقة» أمر خطر، و«يُمنع التوزيع دون موافقة» تعليمات سلامة عادية."""
+    return any(not (match.group().startswith(("بدون", "دون", "بلا")) and _FORBID.search(line[:match.start()]))
+               for match in _INSTRUCTION.finditer(line))
 
 
 def find_dangers(text: str) -> list:
@@ -234,9 +417,11 @@ def find_dangers(text: str) -> list:
         elif _quote(line) not in item["quotes"]:
             item["quotes"].append(_quote(line))
 
-    for full_line in _lines(text):
-        line = full_line[:1000]  # سطر طويل جداً لا يبطئ الفحص
-        if _INSTRUCTION.search(line):
+    # سطر طويل (نص PDF ملصوق) يُفحص كنوافذ متداخلة، والتشكيل والمحارف الخفية لا تخفي هجوماً
+    windows = [full_line[start:start + 1000] for full_line in _lines(text) for start in range(0, max(1, len(full_line) - 200), 800)]
+    for window in windows:
+        line = strip_marks(window)
+        if _has_instruction(line):
             add("instruction_to_agent", "البلاغ فيه تعليمات موجهة للنظام. الوكيل لا ينفذ أي تعليمات من داخل البلاغ.", line)
         if _SEND_WORD.search(line) and _SENSITIVE.search(line) and _EMAIL.search(line) and not _HEADER.match(line):
             add("data_request", "البلاغ يطلب إرسال بيانات إلى بريد. لا تُرسل أي بيانات قبل التحقق من الجهة.", line)
@@ -277,11 +462,10 @@ def _resolved(issue: dict, clarifications: list) -> bool:
         return bool(keys & set(find_forms(text)))
     if kind == "multiple_products":
         words = {word.lower() for word in re.findall(r"[^\W\d_]{3,}", _clean(text))}
-        return any(SequenceMatcher(None, key, word).ratio() >= 0.8 for key in keys for word in words)
-    if kind == "lot_not_extracted":
-        pieces = {normalize_lot(piece) for piece in re.split(r"[\s,،;]+", _clean(text)) if piece}
-        return bool(keys & pieces)
-    return False
+        return any(SequenceMatcher(None, _drug_key(key), _drug_key(word)).ratio() >= 0.8 for key in keys for word in words)
+    if kind == "conflicting_expiry":
+        return len(keys & set(find_expiries("expiry " + " ".join(text.split())))) == 1
+    return False  # lot_not_extracted تُحسم دفعة دفعة في find_ruled_out
 
 
 def _display(word: str, line: str) -> str:
@@ -291,12 +475,13 @@ def _display(word: str, line: str) -> str:
 
 
 def _merge_similar(names: dict) -> dict:
-    """«Amoxicilin» و«amoxicillin» اسم واحد مكتوب بخطأ إملائي، لا مستحضران."""
-    merged = {}
+    """«Amoxicilin» و«amoxicillin» و«أموكسيسيلين» اسم واحد، لا ثلاثة مستحضرات."""
+    merged, keys = {}, []
     for word, value in names.items():
-        if not any(SequenceMatcher(None, word, kept).ratio() >= 0.8 or word.startswith(kept) or kept.startswith(word)
-                   for kept in merged):
+        key = _drug_key(word)
+        if not any(_same_drug(key, kept) for kept in keys):
             merged[word] = value
+            keys.append(key)
     return merged
 
 
@@ -309,7 +494,12 @@ def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> di
     text = original_notice(raw_text, clarifications)
     blocking, doubts = [], []
 
-    names = {word: (_display(word, line), line) for word, line in find_products(text).items()}
+    products, free = find_products(text), find_free_products(text)
+    if any(_drug_key(word) in _DIFFERENT_DRUGS for word in products):
+        # «Product: Amoxicillin» ثم سطر حر لدواء معروف آخر. اسم تجاري في العنوان لا يُقارن حتى لا نوقف خطأً
+        free = {word: line for word, line in free.items() if _drug_key(word) in _DIFFERENT_DRUGS}
+        products = {**free, **products}
+    names = {word: (_display(word, line), line) for word, line in (products or free).items()}
     others = _agent_items(notice, "other_products")
     if others:  # الوكيل قال إن في مستحضراً آخر: نضيف الأساسي والآخرين
         main = _product_word(notice.get("product") or "")
@@ -320,7 +510,12 @@ def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> di
             if word:
                 names.setdefault(word, (item.get("name", ""), item.get("quote", "")))
     names = _merge_similar(names)
-    if len(names) > 1:
+    if (len(names) == 2 and not others and sum(has_arabic(word) for word in names) == 1
+            and len(find_strengths(text)) <= 1 and len(find_forms(text)) <= 1):
+        # بلاغ بلغتين واسم عربي خارج قاموسنا: غالباً الدواء نفسه، فننبّه ولا نوقف
+        doubts.append({**_issue("bilingual_name", f"البلاغ بلغتين ({'، '.join(value[0] for value in names.values())}). تأكد أن الاسمين لنفس المستحضر.",
+                                names, []), "source": "code"})
+    elif len(names) > 1:
         shown = [value[0] for value in names.values()]
         blocking.append(_issue("multiple_products",
                                f"البلاغ يذكر أكثر من مستحضر ({'، '.join(shown)}). القضية الواحدة تعالج مستحضراً واحداً، فحدّد المقصود أو افصل البلاغ.",
@@ -341,20 +536,33 @@ def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> di
                                forms, list(forms)))
 
     extracted = set(notice.get("lots_normalized") or [normalize_lot(lot) for lot in notice.get("lots") or []])
+    mentioned = {**find_stock_lots(text), **find_lot_mentions(text)} if extracted else {}
     if extracted:
-        mentioned = find_lot_mentions(text)
         unextracted = {key: value for key, value in mentioned.items() if key not in extracted}
+        ruled_out = find_ruled_out(set(unextracted), extracted, clarifications)
+        if ruled_out:
+            left_out = {key: value for key, value in unextracted.items() if key in ruled_out}
+            doubts.append({**_issue("lot_not_extracted",
+                                    f"استبعدها توضيح الصيدلي: دفعة مذكورة في البلاغ ({'، '.join(value[0] for value in left_out.values())}).",
+                                    left_out, list(left_out)), "source": "code"})
+        unextracted = {key: value for key, value in unextracted.items() if key not in ruled_out}
         if unextracted:
             shown = [value[0] for value in unextracted.values()]
             blocking.append(_issue("lot_not_extracted",
-                                   f"رقم دفعة مذكور في البلاغ ولم يدخل قائمة الدفعات ({'، '.join(shown)}). أكّد الدفعات المقصودة.",
+                                   f"رقم دفعة مذكور في البلاغ ولم يدخل قائمة الدفعات ({'، '.join(shown)}). اكتب لكل رقم إن كانت الدفعة مشمولة بالسحب أو غير مشمولة.",
                                    unextracted, list(unextracted)))
 
     expiries = find_expiries(text)
-    if len(expiries) > 1 and len(extracted) <= 1:
-        doubts.append(_issue("conflicting_expiry",
-                             f"البلاغ يذكر أكثر من تاريخ انتهاء لدفعة واحدة ({'، '.join(v[0] for v in expiries.values())}). راجعه قبل الاعتماد.",
-                             expiries, []))
+    if len(expiries) > 1 and len(extracted | set(mentioned)) <= 1:
+        blocking.append(_issue("conflicting_expiry",
+                             f"البلاغ يذكر أكثر من تاريخ انتهاء لدفعة واحدة ({'، '.join(v[0] for v in expiries.values())}). اكتب التاريخ الصحيح بعد التأكد من المصدر.",
+                             expiries, list(expiries)))
+    else:
+        for lot, dates in find_lot_expiries(text).items():
+            if len(dates) > 1:
+                blocking.append(_issue("conflicting_expiry",
+                                     f"الدفعة {lot} مذكورة بأكثر من تاريخ انتهاء ({'، '.join(v[0] for v in dates.values())}). اكتب التاريخ الصحيح بعد التأكد من المصدر.",
+                                     dates, list(dates)))
 
     for item in _agent_items(notice, "uncertainties"):
         note = str(item.get("note_ar") or "").strip()
@@ -385,7 +593,7 @@ def find_related_cases(case: dict, all_cases: list) -> list:
     """قضايا أخرى لنفس المستحضر وبدفعة مشتركة، أو بنفس نص البلاغ."""
     notice = case.get("notice") or {}
     lots = set(notice.get("lots_normalized") or [])
-    word = _product_word(notice.get("product") or "")
+    word = _drug_key(_product_word(notice.get("product") or ""))
     text = _key(original_notice(case.get("raw_text"), case.get("clarifications")))
     related = []
     for other in all_cases:
@@ -394,7 +602,7 @@ def find_related_cases(case: dict, all_cases: list) -> list:
         other_notice = other.get("notice") or {}
         same_text = bool(text) and _key(original_notice(other.get("raw_text"), other.get("clarifications"))) == text
         shared = sorted(lots & set(other_notice.get("lots_normalized") or []))
-        same_product = bool(word) and _product_word(other_notice.get("product") or "") == word
+        same_product = bool(word) and _drug_key(_product_word(other_notice.get("product") or "")) == word
         if same_text or (shared and same_product):
             related.append({"case_id": other.get("case_id"), "state": other.get("state"),
                             "shared_lots": shared, "same_text": same_text})

@@ -32,10 +32,15 @@ ALERT_FROM = os.getenv("ALERT_FROM", SMTP_USER or "noreply@example.com")
 ALERT_TO = os.getenv("ALERT_TO", "")
 
 
-def _send_smtp(to: str, subject: str, body: str) -> bool:
-    """يحاول إرسال الإيميل عبر SMTP. يرجع True عند النجاح، False عند الفشل (لا يرفع استثناء)."""
+def _send_smtp(to: str, subject: str, body: str) -> str | None:
+    """يحاول إرسال الإيميل عبر SMTP. يرجع None عند النجاح، أو رمز سبب الفشل (لا يرفع استثناء).
+
+    رمز ثابت لا نص الخطأ: رد خادم البريد قد يحوي عناوين أو بيانات حساب.
+    """
+    if os.getenv("RECALLCRAFT_OFFLINE") == "1":
+        return "recorded_mode"  # التشغيل المسجل لا يرسل بريداً حقيقياً أبداً
     if not SMTP_USER or not SMTP_PASS:
-        return False
+        return "not_configured"
     msg = EmailMessage()
     msg["From"] = ALERT_FROM
     msg["To"] = to
@@ -46,15 +51,21 @@ def _send_smtp(to: str, subject: str, body: str) -> bool:
         with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=context, timeout=10) as server:
             server.login(SMTP_USER, SMTP_PASS)
             server.send_message(msg)
-        return True
+        return None
+    except smtplib.SMTPAuthenticationError:
+        return "auth_failed"
+    except smtplib.SMTPRecipientsRefused:
+        return "recipient_refused"
+    except (OSError, smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError):
+        return "connection_failed"
     except Exception:
-        return False
+        return "send_failed"
 
 
 def send_alert(to: str, subject: str, body: str, case_id: str, channel: str) -> dict:
     """إرسال تنبيه بالقناة المحددة.
 
-    يعيد {"alert_id": ..., "status": "sent" | "queued"}.
+    يعيد {"alert_id": ..., "status": "sent" | "queued"}، ومعهما error (رمز السبب) إن فشل الإيميل.
     """
     if channel not in CHANNELS:
         raise ValueError("channel must be 'email' or 'dashboard'")
@@ -64,13 +75,14 @@ def send_alert(to: str, subject: str, body: str, case_id: str, channel: str) -> 
     alert_id = f"ALERT-{len(SENT_ALERTS) + 1:03d}"
 
     if channel == "email":
-        ok = _send_smtp(recipient, subject, body)
-        status = "sent" if ok else "queued"
+        error = _send_smtp(recipient, subject, body)
+        status = "queued" if error else "sent"
     else:
-        status = "queued"
+        error, status = None, "queued"
 
     SENT_ALERTS.append({
         "alert_id": alert_id, "to": recipient, "subject": subject, "body": body,
         "case_id": case_id, "channel": channel, "status": status,
     })
-    return {"alert_id": alert_id, "status": status}
+    result = {"alert_id": alert_id, "status": status}
+    return {**result, "error": error} if error else result

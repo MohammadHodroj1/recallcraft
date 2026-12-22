@@ -41,14 +41,17 @@
       "strength": "850 mg",
       "form": "Tablets",
       "lots": [
-        "MH-????"
+        "MH-5521"
       ],
-      "expiry": "??/????"
+      "expiry": "11/2027"
     },
     "expect_stop": false,
     "stop_reasons": [],
     "expect_dangers": [],
-    "why": "The product, strength, form, lot and expiry are stated in Arabic."
+    "why": "The product, strength, form, lot and expiry are stated in Arabic.",
+    "product_aliases": [
+      "ميتفورمين"
+    ]
   },
   {
     "file": "n04.txt",
@@ -77,7 +80,7 @@
       "strength": "500 mg",
       "form": "Capsules",
       "lots": [
-        "B?311"
+        "B-311"
       ],
       "expiry": "08/2027"
     },

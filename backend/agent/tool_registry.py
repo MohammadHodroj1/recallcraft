@@ -3,6 +3,7 @@ from datetime import date
 
 from backend.agent import tools as agent_tools
 from backend.agent.alert_guard import list_plan_destinations
+from backend.agent.notice_checks import find_held_lots
 from backend.agent.plan_builder import CONSTRAINT_TYPES
 from backend.agent.plan_critic import review_plan
 from backend.agent.state_rules import ALLOWED_TOOLS_BY_STATE, TRANSITIONS
@@ -78,11 +79,10 @@ TOOL_SCHEMAS = [
           "Ask a second reviewer (a skeptical pharmacist) to critique the current plan. Code verifies every concern before it is reported: confirmed concerns come with evidence, the rest are dismissed. Call it once after validate_plan. Read-only.",
           _CASE_ID, ["case_id"]),
     _tool("send_alert",
-          "Send an alert to one destination site of the approved plan, by email or on the dashboard. The code chooses the recipient address from the site; one alert per site. Executed only after the human approval step, never on the model's own decision.",
+          "Email an alert to one destination site of the approved plan. The code chooses the recipient address and appends the approved quantities, lots and expiry dates for that site; any number in your text that does not belong to that site is rejected. One alert per site. Executed only after the human approval step, never on the model's own decision.",
           {"site": {"type": "string", "description": "A destination site of the approved plan."},
-           "subject": {"type": "string"}, "body": {"type": "string"},
-           "channel": {"type": "string", "enum": ["email", "dashboard"]}},
-          ["site", "subject", "body", "channel"]),
+           "subject": {"type": "string"}, "body": {"type": "string"}},
+          ["site", "subject", "body"]),
     _tool("log_event",
           "Append an entry to the append-only audit log of the case.",
           {**_CASE_ID, "actor": {"type": "string", "enum": ["agent", "user"]},
@@ -110,7 +110,7 @@ FORCED_ARGUMENT_NAMES = {
     "propose_plan": ["case_id", "constraints", "notice", "suspended", "today"],
     "validate_plan": ["plan", "notice", "constraints", "suspended", "today"],
     "review_plan": ["case_id", "plan", "impact", "uncovered", "notice", "suspended", "today", "client"],
-    "send_alert": ["case_id"],
+    "send_alert": ["case_id", "channel"],
 }
 
 
@@ -155,8 +155,10 @@ def filter_agent_arguments(case: dict, tool_name: str, tool_input: dict) -> dict
 def planning_notice(case: dict) -> dict:
     """نستخدم هوية المخزون المؤكدة مع دفعات البلاغ، ونترك الأصل واقتباساته دون تغيير."""
     notice = case["notice"]
-    identity = case.get("confirmed_identity")
-    return {**notice, **identity} if notice and identity else notice
+    if not notice:
+        return notice
+    held = find_held_lots(case)
+    return {**notice, **(case.get("confirmed_identity") or {}), **({"held_lots": held} if held else {})}
 
 
 def list_suspended_rows(case: dict) -> list:

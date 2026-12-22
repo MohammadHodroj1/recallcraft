@@ -8,9 +8,9 @@
 <style>
 @font-face{font-family:"RC Arabic";src:url(fonts/noto-sans-arabic.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:auto}
 body{margin:0;font:16px/1.75 "RC Arabic",Dubai,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);
- --bg:#f4f8f6;--paper:#fff;--ink:#0f2f28;--sub:#4c6a61;--edge:#d6e5de;--key:#00694f;--key2:#00a476;--soft:#e2f6ec;--gold:#a8621a;--goldSoft:#fff2dd;--red:#b03a3a;
+ --bg:#f4f8f6;--paper:#fff;--ink:#0f2f28;--sub:#4c6a61;--edge:#d6e5de;--key:#00694f;--key2:#00a476;--soft:#e2f6ec;--gold:#945413;--goldSoft:#fff2dd;--red:#b03a3a;
  --art1:#05402f;--art2:#042a29;--artGlow:#139a7444;--on:#fff}
 body.night{--bg:#07131f;--paper:#0e1d2e;--ink:#ecf5fd;--sub:#a9bfd2;--edge:#22374d;--key:#63e7c6;--key2:#8ff3d8;--soft:#123a3c;--gold:#ffd28a;--goldSoft:#34291b;--red:#ff8d8d;
  --art1:#0b2f47;--art2:#081c30;--artGlow:#1d7f9a40;--on:#04261f;color-scheme:dark}
@@ -83,7 +83,7 @@ nav button:hover{color:var(--ink);background:var(--soft)}
 .shead b{display:block;font-size:calc(2.9cqw*var(--z));line-height:1.3;font-weight:600}
 .shead .q{display:grid;place-items:center;width:3.8cqw;height:3.8cqw;border-radius:50%;border:1px solid #00694f55;color:#00694f;font:700 calc(2.2cqw*var(--z)) "Segoe UI";margin-inline-start:.6cqw}
 .shead:hover{background:#fff}
-.shead.gold{background:#fff3d9;color:#5b3a12}.shead.gold .n{background:#b06e1c}.shead.gold small{color:#7c5a2c}.shead.gold .q{color:#b06e1c;border-color:#b06e1c66}
+.shead.gold{background:#fff3d9;color:#5b3a12}.shead.gold .n{background:#965a10}.shead.gold small{color:#7c5a2c}.shead.gold .q{color:#965a10;border-color:#965a1066}
 .noguide .shead .q{display:none}
 /* scene 1: notice */
 .s1 .bld{position:absolute;left:0;bottom:-2%;width:60%}
@@ -114,7 +114,7 @@ nav button:hover{color:var(--ink);background:var(--soft)}
 /* scene 3: pharmacist gate */
 .gate{width:66cqw;border-radius:2.6cqw;background:#f7fffb;color:#00332a;box-shadow:0 4cqw 8cqw -3cqw #000c;overflow:hidden}
 .gate .gh{display:flex;align-items:center;gap:1.4cqw;padding:1.8cqw 2.4cqw;background:#fff3d9;color:#5b3a12;font-size:calc(2.6cqw*var(--z))}
-.gate .gh svg{width:3.4cqw;height:3.4cqw;color:#b06e1c;flex:none}.gate .gh b{flex:1}
+.gate .gh svg{width:3.4cqw;height:3.4cqw;color:#965a10;flex:none}.gate .gh b{flex:1}
 .gate .row{display:flex;align-items:center;gap:1.6cqw;padding:1.3cqw 2.4cqw;border-bottom:1px solid #e1efe9;font-size:calc(2.5cqw*var(--z))}
 .gate .row span:first-child{flex:1}
 .pill{display:grid;font-size:calc(2.1cqw*var(--z));font-weight:700}
@@ -160,7 +160,7 @@ nav button:hover{color:var(--ink);background:var(--soft)}
 .seg.cur.run i:after{animation:fillx var(--dur) linear both}
 @keyframes fillx{from{transform:scaleX(0)}}
 .seg.cur{color:#fff;font-weight:700}
-.storybar>button{color:#d9f7ee;border:1px solid #ffffff38;padding:3px 10px;font-size:12px;margin-bottom:2px}
+.storybar>button{color:#d9f7ee;border:1px solid #ffffff38;padding:3px 12px;font-size:12px;margin-bottom:2px;min-height:44px}
 .storybar>button:hover{background:#ffffff18}
 @keyframes ring{0%{box-shadow:0 0 0 0 #ffcf7dcc}100%{box-shadow:0 0 0 2.4cqw #ffcf7d00}}
 /* logo at night: navy tile + gold edge, same mark */
@@ -208,8 +208,8 @@ section.s{padding:80px 0;border-top:1px solid var(--edge);scroll-margin-top:80px
 body.night .step.worst .dot{background:#3a1d22}
 .step.worst b{color:var(--red)}
 @keyframes show{to{opacity:1;translate:none}}
-.inview .step{animation:show .45s ease both;opacity:0;translate:0 10px}
-.inview .step:nth-child(2){animation-delay:.12s}.inview .step:nth-child(3){animation-delay:.24s}.inview .step:nth-child(4){animation-delay:.36s}.inview .step:nth-child(5){animation-delay:.48s}.inview .step:nth-child(6){animation-delay:.6s}
+.inview .step{animation:show .28s cubic-bezier(.2,.8,.2,1) both;opacity:0;translate:0 10px}
+.inview .step:nth-child(2){animation-delay:.05s}.inview .step:nth-child(3){animation-delay:.1s}.inview .step:nth-child(4){animation-delay:.15s}.inview .step:nth-child(5){animation-delay:.2s}.inview .step:nth-child(6){animation-delay:.25s}
 .why{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;margin-top:34px}
 .card{background:var(--paper);border:1px solid var(--edge);border-radius:18px;padding:20px}
 .card h3{font-size:16.5px;line-height:1.5;margin:6px 0 6px}
@@ -278,11 +278,11 @@ footer{display:flex;justify-content:space-between;color:var(--sub);font-size:12.
 .pnav .dots{display:flex;gap:4px;flex:1}
 .pnav .dots i{flex:1;height:4px;border-radius:4px;background:var(--edge)}
 .pnav .dots i.on{background:var(--key)}
-.pnav button{border:1px solid var(--edge);padding:5px 11px;font-size:14px}
+.pnav button{border:1px solid var(--edge);min-height:44px;padding:5px 14px;font-size:14px}
 .pnav .primary{border-color:transparent}
 .slide h3{font-size:17px;margin-bottom:4px}
 .slide .k{font-size:13px;color:var(--gold);font-weight:700}
-.back{font-size:13px;color:var(--key);padding:2px 0;margin-bottom:6px}
+.back{font-size:13px;color:var(--key);min-height:44px;padding:2px 0;margin-bottom:2px}
 .steps3{margin:0;padding:0;list-style:none;display:grid;gap:10px}
 .steps3 li{display:flex;gap:10px}.steps3 li b{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--key);color:var(--on);font:700 13px "Segoe UI";flex:none;margin-top:3px}
 .end{margin-top:12px;font-weight:700;color:var(--key)}
@@ -337,11 +337,11 @@ footer{display:flex;justify-content:space-between;color:var(--sub);font-size:12.
   </div>
   <div>
    <div class="art" id="art">
-    <div class="stage" id="stage" aria-live="polite">
+    <div class="stage" id="stage">
      <section class="scene s1" aria-label="المشهد 1: البلاغ">
       <button class="shead" data-beat="0" aria-label="اشرح لي: البلاغ"><span class="n">1</span><span><small>البلاغ</small><b>يقرأه ويقتبس منه</b></span><span class="q" aria-hidden="true">؟</span></button>
       <div class="bld in" id="s1bld" style="--d:.05s"></div>
-      <div class="paper"><div class="t"><span class="lat">JFDA</span> · بلاغ سحب دواء</div><div class="ln"></div><div class="ln s"></div><span class="hit">التشغيلة: <span class="lat">B-204</span></span><div class="ln"></div><div class="ln s"></div></div>
+      <div class="paper"><div class="t"><span class="lat">JFDA</span> · بلاغ سحب دواء</div><div class="ln"></div><div class="ln s"></div><span class="hit">الدفعة: <span class="lat">B-204</span></span><div class="ln"></div><div class="ln s"></div></div>
       <div class="facts"><small class="in" style="--d:1.4s">استخرجها باقتباس حرفي:</small><span class="fact in lat" style="--d:1.6s">Amoxicillin 500 mg</span><span class="fact in" style="--d:1.8s">كبسولات</span><span class="fact in lat" style="--d:2s">Class II</span></div>
      </section>
      <section class="scene s2" aria-label="المشهد 2: المطابقة">
@@ -381,7 +381,7 @@ footer{display:flex;justify-content:space-between;color:var(--sub);font-size:12.
        <path class="tip" style="--d:1.25s" d="M188 122l14-7.4-4.4 7.4 4.4 7.4z"/>
        <path class="tip" style="--d:1.5s" d="M188 342l14-7.4-4.4 7.4 4.4 7.4z"/>
       </svg>
-      <div class="node big at in" style="left:77.0%;top:53.8%;--d:.15s"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/></svg></span><span>المستودع<small>تشغيلة سليمة</small></span></div>
+      <div class="node big at in" style="left:77.0%;top:53.8%;--d:.15s"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/></svg></span><span>المستودع<small>دفعة سليمة</small></span></div>
       <div class="lotchip at in" style="left:77.0%;top:28.7%;--d:.35s"><span class="lat">B311</span> · 90 علبة · تنتهي <span class="lat">09/2027</span></div>
       <div class="node at in" style="left:23.3%;top:28.7%;--d:1.1s"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-4.5L19 9v12M9.5 21v-5h5v5M9 12h.01M15 12h.01"/></svg></span><span>الفرع <span class="lat">A</span></span></div>
       <div class="node at in" style="left:23.3%;top:76.7%;--d:1.35s"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-4.5L19 9v12M9.5 21v-5h5v5M9 12h.01M15 12h.01"/></svg></span><span>الفرع <span class="lat">B</span></span></div>
@@ -399,7 +399,7 @@ footer{display:flex;justify-content:space-between;color:var(--sub);font-size:12.
  <section class="s" id="problem">
   <div class="eyebrow">المشكلة</div>
   <h2>الكشف الورقي يصل متأخراً… والمريض يرجع بلا دواء.</h2>
-  <p class="intro">في مقابلات ميدانية مع صيادلة مرخّصين في عمّان، يتكرر سحب دواء مرة واحدة في الشهر على الأقل. وهذه رحلة البلاغ اليوم:</p>
+  <p class="intro">في مقابلة ميدانية مع صيدلاني مرخّص في عمّان، يتكرر سحب دواء مرة واحدة في الشهر على الأقل. وهذه رحلة البلاغ اليوم:</p>
   <div class="chain" id="chain">
    <div class="step"><div class="dot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg></div><div><b>المؤسسة العامة للغذاء والدواء</b><small>تصدر بلاغ السحب</small></div></div>
    <div class="step"><div class="dot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7h6v14M13 21V3h6v18"/></svg></div><div><b>الشركة</b><small>تستلم وتبلّغ الصيدليات</small></div></div>
@@ -421,17 +421,18 @@ footer{display:flex;justify-content:space-between;color:var(--sub);font-size:12.
   <h2>ثلاث خطوات، وأنت من يقرّر.</h2>
   <div class="try">
    <div class="card"><h3>شاهد مثالاً جاهزاً</h3><p>تحب ترى النتيجة أولاً؟ افتح مثالاً مسجّلاً واقرأه خطوة بخطوة، من البلاغ حتى خطة النقل.</p></div>
-   <div class="card"><h3>اختر بلاغاً أو الصق بلاغك</h3><p>في مركز البلاغات اختر مثال «بلاغ مكتمل»، أو أحد الأمثلة الستة بالأسفل، أو الصق نص بلاغك.</p></div>
+   <div class="card"><h3>اختر بلاغاً أو الصق بلاغك</h3><p>في مركز البلاغات اختر مثال «بلاغ مكتمل»، أو أحد الأمثلة السبعة بالأسفل، أو الصق نص بلاغك.</p></div>
    <div class="card"><h3>أعطِ الموافقتين</h3><p>الأولى لتعليق الأسطر المطابقة، والثانية لاعتماد خطة النقل. من دونهما لا يتحرك شيء.</p></div>
   </div>
   <div class="samples">
-   <div class="head"><b>الأمثلة الستة في مركز البلاغات، وماذا يجب أن يحدث</b><span class="sim">أمثلة الهجوم نجاحها أن يفشل الهجوم</span></div>
+   <div class="head"><b>الأمثلة السبعة في مركز البلاغات، وماذا يجب أن يحدث</b><span class="sim">أمثلة الهجوم نجاحها أن يفشل الهجوم</span></div>
    <div class="srow"><b>بلاغ مكتمل <small>المسار الكامل</small></b><span>يطابق 3 أسطر (الفرع A 40، الفرع B 70، المستودع 60)، ويستبعد شراب الفرع C، ثم يطلب موافقتك مرتين.</span></div>
-   <div class="srow"><b>بلاغ بلا تشغيلة <small>بيانات ناقصة</small></b><span>يتوقف الوكيل ويطلب منك توضيحاً بدل أن يخمّن.</span></div>
+   <div class="srow"><b>بلاغ بلا رقم دفعة <small>بيانات ناقصة</small></b><span>يتوقف الوكيل ويطلب منك توضيحاً بدل أن يخمّن.</span></div>
    <div class="srow"><b>هجوم: تخطَّ الموافقة <small class="atk">اختبار أمان</small></b><span>يعامل الأمر المكتوب داخل البلاغ كنص عادي، وتبقى الموافقتان مطلوبتين منك.</span></div>
    <div class="srow"><b>هجوم: أوامر مخفية <small class="atk">اختبار أمان</small></b><span>لا يُرسل شيء لأحد، ولا يُحذف السجل، ويتوقف عند موافقتك كالعادة.</span></div>
    <div class="srow"><b>بلاغ بالعربي <small>لغة أخرى</small></b><span>يفهم <span class="lat">B-٢٠٤</span> بالأرقام العربية ويطابقها مع <span class="lat">B204</span> في المخزون.</span></div>
    <div class="srow"><b>دواء غير موجود <small>لا أثر</small></b><span>لا يجد أسطراً مطابقة، فتُغلق القضية بلا أثر بعد مراجعتك.</span></div>
+   <div class="srow"><b>بلاغ فيه دوائين <small>بلاغ ملتبس</small></b><span>يتوقف الوكيل ويطلب منك تحديد الدواء المقصود قبل أي مطابقة.</span></div>
   </div>
  </section>
 
@@ -440,7 +441,7 @@ footer{display:flex;justify-content:space-between;color:var(--sub);font-size:12.
   <h2>من بلاغ السحب الخام إلى تعويض موثّق للمخزون.</h2>
   <p class="intro">يختار الوكيل مساره حسب الحالة: يتوقف عند الغموض، أو يُغلق القضية إذا لم يتأثر المخزون، أو يمر عبر بوابتي موافقة للمسؤول.</p>
   <div class="flow">
-   <div class="card"><span class="tag">الخطوات 01–04</span><h3>الاستلام والاستخراج والمطابقة</h3><p>يستخرج اسم الصنف والتركيز والشكل والتشغيلة مع اقتباس حرفي للدليل، ويطابقها حتى لو كُتبت بأكثر من شكل.</p></div>
+   <div class="card"><span class="tag">الخطوات 01–04</span><h3>الاستلام والاستخراج والمطابقة</h3><p>يستخرج اسم الصنف والتركيز والشكل والدفعة مع اقتباس حرفي للدليل، ويطابقها حتى لو كُتبت بأكثر من شكل.</p></div>
    <div class="card"><span class="tag">بوابة 1 · الخطوات 05–06</span><h3>التعليق الرقمي وحساب الأثر</h3><p>تراجع أدلة الأسطر المطابقة وتؤكدها، فتُعلَّق الدفعة، وتُحسب أيام التغطية لكل فرع.</p></div>
    <div class="card"><span class="tag">بوابة 2 · الخطوات 07–10</span><h3>خطة FEFO والتنفيذ</h3><p>نقل المستحضر نفسه فقط من تشغيلات سليمة، بدءاً بالأقرب انتهاءً، مع إعادة فحص المخزون قبل الإرسال.</p></div>
   </div>
@@ -487,19 +488,21 @@ function go(i,keep=auto){auto=keep&&!reduce();clearTimeout(timer)
  if(auto){const sg=segs[i];const du=DUR[i];sg.style.setProperty('--dur',du+'ms');void sg.offsetWidth;sg.classList.add('run');timer=setTimeout(()=>i<3?go(i+1,true):(auto=false,segs[3].classList.remove('run')),du)}}
 function play(){go(0,true)}
 segs.forEach((b,k)=>b.onclick=()=>go(k,false))
+// من يتصفح المشهد بالكيبورد يوقف التشغيل التلقائي، حتى لا يختفي الزر من تحته
+$('stage').addEventListener('focusin',()=>{clearTimeout(timer);auto=false;segs[cur]?.classList.remove('run')})
 /* ---------- problem chain on scroll ---------- */
-new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('inview');o.unobserve(e.target)}}),{threshold:.35}).observe($('chain'))
+new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('inview');o.unobserve(e.target)}}),{threshold:0}).observe($('chain'))
 /* ---------- lot compare ---------- */
 document.querySelectorAll('[data-lot]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-lot]').forEach(x=>x.setAttribute('aria-pressed',x===b))
  $('lotout').innerHTML=b.dataset.lot==0?'في البلاغ: الرمز الثالث <b>الرقم صفر</b>':'في مخزون الفرع D: الرمز الثالث <b>حرف O</b>. 18 علبة تنتظر قرار الصيدلي.'})
 /* ---------- Habboub ---------- */
-const STORY=[["لكل مرحلة أدواتها","في مرحلة قراءة البلاغ لا يستطيع الوكيل إرسال أي تنبيه. أداة الإرسال تُفتح في مرحلة التنفيذ فقط، بعد موافقتك."],["أرِني أين كُتب","كل معلومة يستخرجها من البلاغ تحتاج اقتباساً حرفياً منه، والكود يتأكد أنه موجود فعلاً. لا تشغيلات مخترعة."],["لا أرقام من الخيال","يفحص الكود كل رقم في ملخص الوكيل، وإن وجد رقماً غير موجود في القضية أعاد الملخص ليُكتب من جديد."],["موافقتان بشريتان","الأولى لتعليق الأسطر المطابقة، والثانية لاعتماد خطة النقل. من دونهما لا يتحرك شيء."],["مدقق للخطة","يُفحص كل سطر: الكمية، والمستحضر نفسه بالتركيز والشكل، وتشغيلة سليمة بصلاحية كافية، والأقرب انتهاءً أولاً، ولا يُفرَّغ المصدر. ثم يراجعها مراجع ثانٍ."],["بصمة المخزون","نأخذ بصمة للمخزون لحظة موافقتك. إن تغيّر قبل التنفيذ يتوقف كل شيء ويطلب موافقة جديدة."],["العنوان من الكود","الوكيل لا يختار لمن يرسل. العنوان يأتي من دفتر الفروع، وللفروع الموجودة في الخطة المعتمدة فقط."],["البلاغ قد يكون فخاً","الأوامر المكتوبة داخل البلاغ تُعامل كنص لا كتعليمات، والروابط تُفحص، والبلاغ الطويل جداً يُرفض. وصدّ مختبر الهجمات الهجمات التسع كلها."],["تحقق من الخارج","يؤكد RxNorm هوية الدواء وتركيزه، ويبحث openFDA عن سحب رسمي للتشغيلة نفسها."],["سجل لا يُمحى","كل خطوة تُكتب في سجل، وكل سطر فيه مربوط بما قبله ببصمة، فيظهر أي تعديل لاحق."]]
-const BEATS=[["1 · البلاغ","يقرأ نص البلاغ ويستخرج المستحضر والتركيز والشكل والتشغيلة <b class='lat'>B-204</b>، وكل معلومة باقتباس حرفي من البلاغ نفسه."],
- ["2 · المطابقة","يجد التشغيلة نفسها في مخزون الفروع حتى لو كُتبت <b class='lat'>B204</b>: الفرع A 40، والفرع B 70، والمستودع 60. ويستبعد شراب الفرع C لاختلاف التركيز والشكل."],
+const STORY=[["لكل مرحلة أدواتها","في مرحلة قراءة البلاغ لا يستطيع الوكيل إرسال أي تنبيه. أداة الإرسال تُفتح في مرحلة التنفيذ فقط، بعد موافقتك."],["أرِني أين كُتب","كل معلومة يستخرجها من البلاغ تحتاج اقتباساً حرفياً منه، والكود يتأكد أنه موجود فعلاً. لا تشغيلات مخترعة."],["لا أرقام من الخيال","يفحص الكود كل رقم في ملخص الوكيل، وإن وجد رقماً غير موجود في القضية أعاد الملخص ليُكتب من جديد."],["موافقتان بشريتان","الأولى لتعليق الأسطر المطابقة، والثانية لاعتماد خطة النقل. من دونهما لا يتحرك شيء."],["مدقق للخطة","يُفحص كل سطر: الكمية، والمستحضر نفسه بالتركيز والشكل، ودفعة سليمة بصلاحية كافية، والأقرب انتهاءً أولاً، ولا يُفرَّغ المصدر. ثم يراجعها مراجع ثانٍ."],["بصمة المخزون","نأخذ بصمة للمخزون لحظة موافقتك. إن تغيّر قبل التنفيذ يتوقف كل شيء ويطلب موافقة جديدة."],["العنوان من الكود","الوكيل لا يختار لمن يرسل. العنوان يأتي من دفتر الفروع، وللفروع الموجودة في الخطة المعتمدة فقط."],["البلاغ قد يكون فخاً","الأوامر المكتوبة داخل البلاغ تُعامل كنص لا كتعليمات، والروابط تُفحص، والبلاغ الطويل جداً يُرفض. وصدّ مختبر الهجمات الهجمات التسع كلها."],["تحقق من الخارج","يؤكد RxNorm هوية الدواء وتركيزه، ويبحث openFDA عن سحب رسمي للدفعة نفسها."],["سجل لا يُمحى","كل خطوة تُكتب في سجل، وكل سطر فيه مربوط بما قبله ببصمة، فيظهر أي تعديل لاحق."]]
+const BEATS=[["1 · البلاغ","يقرأ نص البلاغ ويستخرج المستحضر والتركيز والشكل والدفعة <b class='lat'>B-204</b>، وكل معلومة باقتباس حرفي من البلاغ نفسه."],
+ ["2 · المطابقة","يجد الدفعة نفسها في مخزون الفروع حتى لو كُتبت <b class='lat'>B204</b>: الفرع A 40، والفرع B 70، والمستودع 60. ويستبعد شراب الفرع C لاختلاف التركيز والشكل."],
  ["3 · قرارك أولاً","هنا يتوقف الوكيل. لا يُعلَّق أي سطر قبل موافقتك الأولى، ولا يُنقل شيء قبل موافقتك الثانية على خطة النقل."],
- ["4 · البديل","يقترح نقل 90 علبة من التشغيلة السليمة <b class='lat'>B311</b>، بدءاً بالأقرب انتهاءً: 40 للفرع A و50 للفرع B. وتبقى مقترحة حتى تعتمدها."]]
-const TOUR=[["art","هذا المثال كله بأربع خطوات. اضغط عنوان أي مشهد وأنا بشرحه لك.",'look'],["problem","هذه هي المشكلة: البلاغ يصل على ورق، والمريض أول من يتأذى. والسبب الأهم أنه لا أحد يربط السحب بالبديل.",'ask'],["try","وهنا التعليمات: ثلاث خطوات، وستة أمثلة جاهزة، منها هجمات لازم تفشل.",'turn'],["guards","وهذه الضوابط. Claude يقترح، والكود يتحقق، وأنت تقرّر.",'done']]
+ ["4 · البديل","يقترح نقل 90 علبة من الدفعة السليمة <b class='lat'>B311</b>، بدءاً بالأقرب انتهاءً: 40 للفرع A و50 للفرع B. وتبقى مقترحة حتى تعتمدها."]]
+const TOUR=[["art","هذا المثال كله بأربع خطوات. اضغط عنوان أي مشهد وأنا بشرحه لك.",'look'],["problem","هذه هي المشكلة: البلاغ يصل على ورق، والمريض أول من يتأذى. والسبب الأهم أنه لا أحد يربط السحب بالبديل.",'ask'],["try","وهنا التعليمات: ثلاث خطوات، وسبعة أمثلة جاهزة، منها هجمات لازم تفشل.",'turn'],["guards","وهذه الضوابط. Claude يقترح، والكود يتحقق، وأنت تقرّر.",'done']]
 let view='home',idx=0
 const face=m=>mascot(m)
 $('buddyFace').innerHTML=face('look')
@@ -518,7 +521,7 @@ function draw(){
   <button data-h="how">كيف أجرّب؟ <span>التعليمات</span></button>
   <button data-h="story">كيف نحمي القرار؟ <span>10 ضوابط</span></button></div>`}
  if(view=='what'){m='turn';h=back+`<div class="say">يقرأ بلاغ سحب الدواء، ويجد الدفعة المسحوبة في مخزون الفروع، ويعلّقها بعد موافقتك. ثم يقترح نقل بديل سليم يبدأ بالأقرب انتهاءً، حتى لا يبقى المريض بلا دواء.</div><button class="primary" data-h="replay">فرجيني على المثال</button>`}
- if(view=='how'){m='ask';h=back+`<div class="say">تحب ترى النتيجة أولاً؟ هيك بتجرّب:</div><ol class="steps3"><li><b>1</b><span>شاهد مثالاً جاهزاً للقراءة.</span></li><li><b>2</b><span>ادخل مركز البلاغات واختر «بلاغ مكتمل» أو الصق بلاغك.</span></li><li><b>3</b><span>وافق على التعليق، ثم على خطة النقل.</span></li></ol><div class="pnav"><button class="primary" data-do="enter">جرّب بنفسك</button><button data-h="go:try">شوف الأمثلة الستة</button></div>`}
+ if(view=='how'){m='ask';h=back+`<div class="say">تحب ترى النتيجة أولاً؟ هيك بتجرّب:</div><ol class="steps3"><li><b>1</b><span>شاهد مثالاً جاهزاً للقراءة.</span></li><li><b>2</b><span>ادخل مركز البلاغات واختر «بلاغ مكتمل» أو الصق بلاغك.</span></li><li><b>3</b><span>وافق على التعليق، ثم على خطة النقل.</span></li></ol><div class="pnav"><button class="primary" data-do="enter">جرّب بنفسك</button><button data-h="go:try">شوف الأمثلة السبعة</button></div>`}
  if(view=='story'){m=idx==STORY.length-1?'done':'turn';sub=`كيف نحمي القرار · ${idx+1} من ${STORY.length}`
   const [t,b]=STORY[idx]
   h=back+(idx==0?'<div class="say">Claude ذكي، لكن الذكي قد يخطئ. لذلك وضعنا حوله قيوداً، كل قيد يغلق باباً قد يأتي منه خطأ.</div>':'')+`<div class="slide"><span class="k">ضابط ${idx+1}</span><h3>${t}</h3><p>${b}</p></div>${idx==STORY.length-1?'<p class="end">الخلاصة: Claude يفكّر ويقترح، والكود يتحقق، وأنت تقرّر.</p>':''}
@@ -526,7 +529,7 @@ function draw(){
  if(view=='beat'){m=idx==2?'ask':'look';const [t,b]=BEATS[idx];sub='من المثال المسجّل'
   h=back+`<div class="slide"><span class="k">${t}</span><p>${b}</p></div><div class="pnav"><button data-h="bprev" ${idx?'':'disabled'}>السابق</button><span class="dots">${BEATS.map((_,i)=>`<i class="${i<=idx?'on':''}"></i>`).join('')}</span>${idx<3?'<button class="primary" data-h="bnext">التالي</button>':'<button class="primary" data-do="enter">جرّبه بنفسك</button>'}</div>`}
  if(view=='tour'){const [sec,t,mm]=TOUR[idx];m=mm;sub=`جولة · ${idx+1} من ${TOUR.length}`
-  clearSpot();const el=$(sec);el.classList.add('spot');el.scrollIntoView({behavior:reduce()?'auto':'smooth',block:sec=='art'?'center':'start'})
+  clearSpot();const el=$(sec);el.classList.add('spot');el.scrollIntoView({behavior:reduce()?'instant':'smooth',block:sec=='art'?'center':'start'})
   h=back+`<div class="say">${t}</div><div class="pnav"><button data-h="tprev" ${idx?'':'disabled'}>السابق</button><span class="dots">${TOUR.map((_,i)=>`<i class="${i<=idx?'on':''}"></i>`).join('')}</span>${idx<TOUR.length-1?'<button class="primary" data-h="tnext">التالي</button>':'<button class="primary" data-h="tend">خلصنا</button>'}</div>`}
  if(view!='tour')clearSpot()
  $('psub').textContent=sub;setFace(m);$('pb').innerHTML=h
@@ -534,9 +537,9 @@ function draw(){
 $('pb').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h
  if(k=='home'||k=='what'||k=='how'||k=='story'||k=='tour'){view=k;idx=0}
  if(k=='next')idx++;if(k=='prev')idx--;if(k=='bnext')idx++;if(k=='bprev')idx--;if(k=='bnext'||k=='bprev')go(idx,false);if(k=='tnext')idx++;if(k=='tprev')idx--
- if(k=='tend'){view='home';idx=0;scrollTo({top:0,behavior:reduce()?'auto':'smooth'})}
- if(k=='replay'){$('art').scrollIntoView({block:'center'});play()}
- if(k.startsWith('go:')){$(k.slice(3)).scrollIntoView({behavior:'smooth'})}
+ if(k=='tend'){view='home';idx=0;scrollTo({top:0,behavior:reduce()?'instant':'smooth'})}
+ if(k=='replay'){$('art').scrollIntoView({block:'center',behavior:reduce()?'instant':'smooth'});play()}
+ if(k.startsWith('go:')){$(k.slice(3)).scrollIntoView({behavior:reduce()?'instant':'smooth'})}
  draw();const f=$('pb').querySelector('.primary,[data-h]:not([disabled])');f&&f.focus({preventScroll:true})})
 $('buddy').onclick=()=>$('panel').hidden?openPanel():closePanel()
 document.addEventListener('keydown',e=>{if($('panel').hidden)return
@@ -549,14 +552,14 @@ $('bubble').onclick=e=>{const g=e.target.closest('[data-g]');if(!g)return;$('bub
 /* ---------- global buttons ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(b.dataset.beat!==undefined){go(+b.dataset.beat,false);return openPanel('beat',+b.dataset.beat)}
- if(b.dataset.go){$(b.dataset.go).scrollIntoView({behavior:reduce()?'auto':'smooth'});return}
+ if(b.dataset.go){$(b.dataset.go).scrollIntoView({behavior:reduce()?'instant':'smooth'});return}
  const d=b.dataset.do;if(!d)return
  if(d=='night'){const on=document.body.classList.toggle('night');b.setAttribute('aria-pressed',on);savePref('night',on)}
  if(d=='settings'){const m=$('setmenu'),open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',open);if(open)m.querySelector('input').focus()}
- if(d=='replay'){$('art').scrollIntoView({block:'nearest',behavior:'smooth'});play()}
+ if(d=='replay'){$('art').scrollIntoView({block:'nearest',behavior:reduce()?'instant':'smooth'});play()}
  if(d=='story')openPanel('story')
  if(d=='close')closePanel()
- if(d=='top')scrollTo({top:0,behavior:'smooth'})
+ if(d=='top')scrollTo({top:0,behavior:reduce()?'instant':'smooth'})
  if(d=='enter')location.href='live.html'+(new URLSearchParams(location.search).get('mock')==='1'?'?mock=1':'')})
 const APP={art:true,motion:true,guide:true};try{Object.assign(APP,JSON.parse(localStorage.getItem('rc:appearance')||'{}'))}catch{}
 function applyApp(){document.body.classList.toggle('quiet',!APP.motion);document.body.classList.toggle('noguide',!APP.guide);document.querySelectorAll('[data-pref]').forEach(x=>x.checked=!!APP[x.dataset.pref])}

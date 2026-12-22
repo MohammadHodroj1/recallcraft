@@ -2,6 +2,7 @@
 import re
 from difflib import SequenceMatcher
 
+from backend.agent.arabic_terms import english_term
 from backend.agent.external_http import fetch_json
 
 RXNORM_URL = "https://rxnav.nlm.nih.gov/REST"
@@ -12,7 +13,7 @@ MIN_WORD_SIMILARITY = 0.8  # "Amoxicilin" تشبه "amoxicillin" بنسبة 0.95
 def build_search_term(notice: dict) -> str:
     """نص البحث: المنتج والتركيز والشكل."""
     parts = [notice.get("product"), notice.get("strength"), notice.get("form")]
-    return " ".join(str(part).strip() for part in parts if part)
+    return " ".join(english_term(part).strip() for part in parts if part)  # RxNorm بالإنجليزية فقط
 
 
 def pick_best_candidate(approximate: dict):
@@ -42,7 +43,7 @@ INN_TO_US_NAME = {
 
 def is_name_plausible(product, official_name) -> bool:
     """هل الاسم الرسمي يشبه اسم البلاغ؟ (كلمة متقاربة واحدة على الأقل). يمنع قبول مرشح بعيد."""
-    words = list_name_words(product)
+    words = list_name_words(english_term(product))
     words += [INN_TO_US_NAME[word] for word in words if word in INN_TO_US_NAME]
     return any(SequenceMatcher(None, word, official).ratio() >= MIN_WORD_SIMILARITY
                for word in words for official in list_name_words(official_name))

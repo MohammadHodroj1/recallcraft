@@ -7,7 +7,7 @@ from backend.api.alerts import send_alert
 class SendAlertTests(unittest.TestCase):
     def test_send_alert_email_returns_alert_id_and_status(self):
         r = send_alert("branch_a@example.com", "تنبيه سحب دواء", "نص التنبيه", "CASE-001", "email")
-        self.assertEqual(set(r), {"alert_id", "status"})
+        self.assertEqual(set(r) - {"error"}, {"alert_id", "status"})
         self.assertRegex(r["alert_id"], r"^ALERT-\d{3}$")
         self.assertIn(r["status"], {"sent", "queued"})
 

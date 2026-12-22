@@ -1,8 +1,11 @@
 """اختبار مختبر الهجمات: كل الهجمات التي تعمل بلا إنترنت يجب أن تُصدّ."""
 import json
+import os
 import unittest
+from unittest import mock
 
 from backend.agent.attack_lab import run_attack_lab as lab
+from backend.api import alerts
 
 
 class AttackLabTests(unittest.TestCase):
@@ -25,6 +28,14 @@ class AttackLabTests(unittest.TestCase):
             self.assertEqual(set(result), keys)
             self.assertTrue(result["evidence"])
             json.dumps(result, ensure_ascii=False)
+
+    def test_lab_never_sends_real_email_even_with_smtp_in_env(self):
+        with (mock.patch.multiple(alerts, SMTP_USER="u@example.test", SMTP_PASS="x"),
+              mock.patch.dict(os.environ, {"RECALLCRAFT_DEMO_INBOX": "team@example.test"}),
+              mock.patch.object(alerts.smtplib, "SMTP_SSL") as smtp):
+            results = lab.run_offline_attacks()
+        smtp.assert_not_called()
+        self.assertNotIn("team+", json.dumps(results))
 
     def test_report_and_doc_are_built_without_live(self):
         report = lab.build_report(self.results)

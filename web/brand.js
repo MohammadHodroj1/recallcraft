@@ -31,6 +31,15 @@ ${mood==='ask'?'<text x="94" y="29" stroke="none" fill="#ae5208" font-size="28" 
   [/max_qty value must be a positive integer/,'سقف الكمية يجب أن يكون عدداً صحيحاً من العلب، 1 أو أكثر.'],
   [/unknown plan line/,'هذا السطر لم يعد في الخطة الحالية. حدّث الصفحة وراجع الخطة الجديدة.'],
   [/(.+) is not a destination of the plan/,m=>`${placeName(m[1])} ليس وجهة في الخطة المعتمدة، فلا توجد شحنة ليستلمها.`],
+  [/accepted_qty must be a whole number from 0 to (\d+)/,m=>`اكتب عدد العلب السليمة من 0 إلى ${m[1]}. إذا وصل كل شي سليم، الفرع هو اللي يأكّد الاستلام الكامل.`],
+  [/has not reported an issue/,'هذا الفرع لم يسجّل مشكلة. اعتماد كمية أقل يحتاج بلاغاً من الفرع أولاً.'],
+  [/some branches have not been settled yet/,'لسا في فرع ما أكّد استلامه. قرار النقص بيجي بعد ما تُحسم كل الفروع.'],
+  [/there is no open shortfall/,'لا يوجد نقص مفتوح في هذه القضية.'],
+  [/no eligible source can cover a full pack/,'ما في مصدر مؤهل يغطّي حزمة كاملة (10 علب) من الناقص بهذه القيود. غيّر القيد، أو أغلق القضية مع تسجيل النقص.'],
+  [/inventory changed since the plan was approved/,'تغيّر ملف المخزون بعد اعتماد الخطة، فما منقدر نحسب التعويض عليه بأمان. أغلق القضية مع تسجيل النقص وافتح قضية جديدة بالمخزون الحالي.'],
+  [/compensation plan did not pass|already being carried out|there is no compensation plan/,'تعذّر تنفيذ الإجراء على خطة التعويض. حدّث الصفحة وراجع آخر وضع.'],
+  [/was already sent/,'التنبيه انبعث أصلاً، فما في داعي لإعادة إرساله.'],
+  [/resend limit reached/,'وصلت حد إعادة الإرسال لهذا الفرع. تواصل معه مباشرة، وافتح له رابط المهمة من هون.'],
   [/nothing to resume/,'لا يوجد ما يُستأنف في هذه المرحلة.'],
   [/case not found/,'لم نجد هذه القضية على الخادم. قد يكون الرابط غير صحيح.'],
   [/extra_text must be/,'اكتب التوضيح أولاً.'],
@@ -41,5 +50,37 @@ ${mood==='ask'?'<text x="94" y="29" stroke="none" fill="#ae5208" font-size="28" 
   for(const [re,out] of errorHelp){const m=msg.match(re);if(m)return typeof out==='function'?out(m):out}
   return msg;
 }
-  window.RC = { logo, wordmark, mascot, explainError };
+// العلب التي اعتُمدت سليمة لفرع في جولة: العدد الذي اعتمده الصيدلي، أو كامل المطلوب إن أكّد الفرع
+  const expectedAt=(plan,site)=>(plan||[]).filter(l=>l.to===site).reduce((a,l)=>a+l.qty,0);
+  const acceptedAt=(c,site)=>!(c.received_sites||[]).includes(site)?0:(c.accepted_qty||{})[site]??expectedAt(c.plan,site);
+// الخادم يرسل shortfalls جاهزة. هذا الحساب نفسه للمحاكاة المحلية (shortfall.list_shortfalls)
+  function shortfalls(c){
+  if(Array.isArray(c.shortfalls))return c.shortfalls;
+  const rounds=[...(c.receipt_rounds||[]),c], first=rounds[0].plan||[], got=new Set(c.received_sites||[]);
+  const waiting=new Set((c.plan||[]).map(l=>l.to).filter(s=>!got.has(s)));
+  return [...new Set(first.map(l=>l.to))].filter(s=>!waiting.has(s)&&rounds.some(r=>(r.received_sites||[]).includes(s)))
+    .map(site=>({site,missing_qty:expectedAt(first,site)-rounds.reduce((a,r)=>a+acceptedAt(r,site),0)})).filter(x=>x.missing_qty>0);
+}
+  const alertErrors={not_configured:'خدمة الإيميل غير مضبوطة على الخادم',recorded_mode:'التشغيل المسجّل لا يرسل إيميلات',auth_failed:'خادم الإيميل رفض تسجيل الدخول',
+    recipient_refused:'خادم الإيميل رفض عنوان الفرع',connection_failed:'تعذّر الاتصال بخادم الإيميل',send_failed:'خادم الإيميل رفض الرسالة',unconfirmed:'انقطع الإرسال قبل ما نتأكّد إنه وصل'};
+// التركيز يبقى مكانه بعد إعادة الرسم أو التعطيل المؤقت: نفس الزر، أو بديله بالصفة نفسها، أو عنوان الشاشة
+  function focusKeeper(main){
+    let held=null;
+    return {
+      save(){
+        const a=document.activeElement; if(!a||a===main||!main.contains(a))return;
+        const keys=['i','line','site','k'].filter(k=>a.dataset[k]!==undefined).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
+        held={node:a,sel:a.id?'#'+CSS.escape(a.id):a.dataset.act||keys?(a.dataset.act?`[data-act="${CSS.escape(a.dataset.act)}"]`:'')+keys:''};
+      },
+      restore(){
+        if(!held||main.inert)return;
+        const h=held, now=document.activeElement; held=null;
+        if(now&&now!==document.body&&now!==h.node&&now.isConnected)return;
+        const next=h.node.isConnected?h.node:h.sel&&main.querySelector(h.sel);
+        if(next&&!next.disabled){next.focus({preventScroll:true});return}
+        const title=main.querySelector('h1,h2'); if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
+      }
+    };
+  }
+  window.RC = { focusKeeper, shortfalls, acceptedAt, alertErrors, logo, wordmark, mascot, explainError };
 })();

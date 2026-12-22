@@ -1,6 +1,6 @@
 (TEST - SYNTHETIC)
-Recall bulletin ? Hollow Birch Laboratories
+Recall bulletin – Hollow Birch Laboratories
 The following Amoxicillin capsules are affected by a possible filling error:
-250 mg Capsules ? lot A111
-500 mg Capsules ? lot B204
+250 mg Capsules – lot A111
+500 mg Capsules – lot B204
 No expiry dates are specified. Review both lines before matching stock.

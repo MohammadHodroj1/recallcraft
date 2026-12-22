@@ -2,10 +2,11 @@
 import os
 from datetime import datetime, timezone
 # الدولار لكل مليون توكن (المصدر: جدول نماذج Anthropic)
-PRICES_PER_MILLION = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00}}
-# مضاعفا الكاش: confirm on the official pricing page
+PRICES_PER_MILLION = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
+                      "claude-sonnet-5-6": {"input": 2.00, "output": 10.00}}
+# من صفحة النموذجين الرسمية (22 Dec 2026): كتابة الكاش 2.50$ وقراءته 0.10$ لكل مليون
 CACHE_WRITE_MULTIPLIER = 1.25
-CACHE_READ_MULTIPLIER = 0.1
+CACHE_READ_MULTIPLIER = 0.05
 
 USAGE_FIELDS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 

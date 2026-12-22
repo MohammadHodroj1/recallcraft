@@ -7,17 +7,22 @@
 ثم افتح http://127.0.0.1:8000/live.html
 """
 import copy
+import hmac
+import os
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 from typing import Optional
+from urllib.parse import unquote
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictInt
 
-from backend.agent import branch_links, case_store, human_actions
+from backend.agent import alert_sender, branch_links, case_store, human_actions, shortfall
 from backend.agent.cost_tracker import BudgetExceeded, check_budget
 from backend.agent.agent_loop import run_until_wait
 from backend.agent.audit_chain import verify_audit_chain
@@ -29,7 +34,39 @@ from backend.data.tools import SAFETY_DAYS
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
-app = FastAPI(title="RecallCraft live")
+# بلا صفحات /docs: النسخة المستضافة عامة، ووصف المسارات موجود في contracts.md
+app = FastAPI(title="RecallCraft live", docs_url=None, redoc_url=None, openapi_url=None)
+
+# مفتاح اختياري: إن ضُبط RECALLCRAFT_PHARMACIST_KEY تحتاجه كل مسارات /api، إلا ما يفتحه رابط الفرع الموقّع
+BRANCH_READ = re.compile(r"/api/cases/([^/]+)")
+BRANCH_WRITE = re.compile(r"/api/cases/[^/]+/receipt(?:-issue)?")  # يفحصان الرمز بنفسيهما
+
+
+def _branch_may_read(request: Request) -> bool:
+    """صفحة الفرع تقرأ قضيتها فقط، برمز صالح لفرعها ولنسخة الخطة الحالية."""
+    match = BRANCH_READ.fullmatch(request.url.path)
+    if request.method != "GET" or not match:
+        return False
+    try:
+        case = case_store.load_case(match.group(1))
+    except (FileNotFoundError, ValueError):
+        return False
+    return branch_links.token_problem(request.headers.get("x-branch-token"), case["case_id"],
+                                      unquote(request.headers.get("x-branch-site", "")), case.get("plan_revision")) is None
+
+
+@app.middleware("http")
+async def require_pharmacist_key(request: Request, call_next):
+    key = os.getenv("RECALLCRAFT_PHARMACIST_KEY", "").strip()
+    path = request.url.path
+    if key and path.startswith("/api/") and not (request.method == "POST" and BRANCH_WRITE.fullmatch(path)):
+        given = unquote(request.headers.get("x-pharmacist-key", ""))
+        if not hmac.compare_digest(given.encode(), key.encode()) and not _branch_may_read(request):
+            detail = ("رابط الفرع غير صالح لهذه القضية. اطلب الرابط الحالي من الصيدلي." if "x-branch-token" in request.headers
+                      else "مفتاح الصيدلي غير صحيح." if given else "هذه الصفحة تحتاج مفتاح الصيدلي.")
+            return JSONResponse({"detail": detail}, status_code=401)
+    return await call_next(request)
+
 
 # قفل لكل قضية: قرار الإنسان وعمل الوكيل لا يتداخلان على نفس الملف
 _locks: dict = {}
@@ -57,7 +94,8 @@ COVERAGE_POLICY = {"safety_days": SAFETY_DAYS, "target_days": TARGET_DAYS}
 
 
 def _view(case: dict) -> dict:
-    view = {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY}
+    view = {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY,
+            "shortfalls": shortfall.list_shortfalls(case)}
     if isinstance(case.get("phone_approval"), dict):  # الـ nonce سرّ موافقة الهاتف، لا يُعرض
         view["phone_approval"] = {k: v for k, v in case["phone_approval"].items() if k != "nonce"}
     return view
@@ -97,7 +135,9 @@ def _act(case_id: str, action) -> dict:
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error))
         case_store.save_case(case)
-    _start(case_id)
+    # قرار ينتهي عند إنسان أو يغلق القضية لا عمل فيه للوكيل، فلا تظهر «الوكيل يعمل» بلا داعٍ
+    if case["state"] in WORKING_STATES:
+        _start(case_id)
     return _accepted(case_id)
 
 
@@ -128,7 +168,7 @@ def get_case(case_id: str):
 
 class CreateBody(BaseModel):
     raw_text: str
-    as_of: Optional[str] = None
+    as_of: Optional[date] = None  # تاريخ غير صالح = 422 قبل فتح القضية
 
 
 class ClarifyBody(BaseModel):
@@ -152,11 +192,25 @@ class RejectBody(BaseModel):
 class RemoveConstraintBody(BaseModel):
     index: int
     plan_revision: int
+    constraints: list[dict]  # القائمة كما رآها الصيدلي: نقرة مكررة لا تحذف القيد الذي أخذ مكان الأول
 
 
 class ReceiptBody(BaseModel):
     site: str
     token: Optional[str] = None
+
+
+class SiteBody(BaseModel):
+    site: str
+
+
+class SettleBody(SiteBody):
+    accepted_qty: StrictInt
+    plan_revision: int
+
+
+class RevisionBody(BaseModel):
+    plan_revision: int
 
 
 class ReceiptIssueBody(ReceiptBody):
@@ -191,7 +245,7 @@ def create_case(body: CreateBody):
         raise HTTPException(status_code=422, detail=f"نص البلاغ أطول من {MAX_NOTICE_CHARS} حرف. "
                             "الصق نص البلاغ نفسه من دون مرفقات أو سلاسل رسائل طويلة.")
     _refuse_when_over_budget()
-    case = new_case(body.raw_text, as_of=body.as_of)
+    case = new_case(body.raw_text, as_of=body.as_of.isoformat() if body.as_of else None)
     _start(case["case_id"])
     return _accepted(case["case_id"])
 
@@ -239,6 +293,8 @@ def remove_constraint(case_id: str, body: RemoveConstraintBody):
         # الحذف مبني على ما رآه الصيدلي في نسخة الخطة هذه
         if body.plan_revision != case.get("plan_revision"):
             raise ValueError("plan changed since you reviewed it, reload and review again")
+        if body.constraints != (case.get("constraints") or []):
+            raise ValueError("constraints changed since you reviewed them, reload and review again")
         human_actions.remove_constraint(case, body.index)
     return _act(case_id, action)
 
@@ -277,7 +333,65 @@ def receipt_issue(case_id: str, body: ReceiptIssueBody):
             human_actions.report_receipt_issue(case, body.site, body.received_qty, body.note, body.kind)
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error))
-        return _view(case)
+        view = _view(case)
+    if alert_sender.pharmacist_email():
+        _executor.submit(_email_pharmacist, case_id, case["receipt_issues"][-1])  # الفرع لا ينتظر خادم البريد
+    return view
+
+
+def _email_pharmacist(case_id: str, issue: dict) -> None:
+    """الإرسال خارج القفل، ثم تسجيل النتيجة في القضية."""
+    try:
+        result = alert_sender.notify_pharmacist(case_store.load_case(case_id), issue)
+    except Exception as error:  # فشل الإيميل لا يمس المشكلة المسجلة
+        result = {"status": "queued", "error": type(error).__name__}
+    if result is None:
+        return
+    with _lock(case_id):
+        case = case_store.load_case(case_id)
+        log_case_event(case, "agent", "pharmacist_emailed",
+                       f"{issue['site']}: {result['status']} {result.get('error', '')}".strip())
+        case_store.save_case(case)
+
+
+def _decide(case_id: str, plan_revision: int, action) -> dict:
+    """قرار صيدلي على شاشة الاستلام، مربوط بنسخة الخطة المعروضة."""
+    def checked(case):
+        if plan_revision != case.get("plan_revision"):
+            raise ValueError("plan changed since you reviewed it, reload and review again")
+        action(case)
+    return _act(case_id, checked)
+
+
+@app.post("/api/cases/{case_id}/receipt-settle", status_code=202)
+def settle_receipt(case_id: str, body: SettleBody):
+    """الصيدلي يعتمد العلب السليمة لفرع سجّل مشكلة."""
+    return _decide(case_id, body.plan_revision,
+                   lambda case: shortfall.settle_receipt(case, body.site, body.accepted_qty))
+
+
+@app.post("/api/cases/{case_id}/compensate", status_code=202)
+def compensate(case_id: str, body: RevisionBody):
+    """خطة تعويض للناقص، تحتاج موافقة قبل أي تنبيه."""
+    return _decide(case_id, body.plan_revision, shortfall.start_compensation)
+
+
+@app.post("/api/cases/{case_id}/compensate/cancel", status_code=202)
+def cancel_compensation(case_id: str, body: RevisionBody):
+    return _decide(case_id, body.plan_revision,
+                   lambda case: shortfall.cancel_compensation(case, "user", "cancelled by the pharmacist"))
+
+
+@app.post("/api/cases/{case_id}/close-short", status_code=202)
+def close_short(case_id: str, body: RevisionBody):
+    """إغلاق مع نقص مسجل."""
+    return _decide(case_id, body.plan_revision, shortfall.close_with_shortage)
+
+
+@app.post("/api/cases/{case_id}/alerts/resend", status_code=202)
+def resend_alert(case_id: str, body: SiteBody):
+    """إعادة إرسال تنبيه لم يخرج."""
+    return _act(case_id, lambda case: alert_sender.resend_alert(case, body.site))
 
 
 @app.get("/api/cases/{case_id}/branch-links")
@@ -330,6 +444,12 @@ def export(case_id: str, fmt: str):
         raise HTTPException(status_code=503, detail=str(error))
     media = "application/pdf" if fmt == "pdf" else "application/xml"
     return FileResponse(path, media_type=media, filename=path.name)
+
+
+@app.get("/dashboard.html", include_in_schema=False)
+def old_dashboard():
+    """الواجهة القديمة ببيانات عينة: نحوّل الزائر للواجهة الحالية."""
+    return RedirectResponse("/live.html")
 
 
 # الصفحات (بعد مسارات /api حتى لا تغطيها)

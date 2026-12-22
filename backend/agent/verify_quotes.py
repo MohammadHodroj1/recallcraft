@@ -9,6 +9,8 @@ C:\\Users\\vICTUS\\Documents\\ChatGPT\\robocraft\\.venv\\Scripts\\python.exe -m 
 """
 import re
 
+from backend.agent.arabic_terms import DIGITS, strip_marks
+
 # أقصى طول للاقتباس بعد تنظيف المسافات
 MAX_QUOTE_LEN = 200
 
@@ -23,10 +25,18 @@ def _ascii_lower(text: str) -> str:
     return "".join(c.lower() if c.isascii() else c for c in text)
 
 
+def _comparable(text: str) -> str:
+    # للمقارنة فقط: ٥٠٠ = 500، وبلا تشكيل أو تطويل أو محارف اتجاه خفية قد لا ينسخها النموذج
+    return strip_marks(text).translate(DIGITS).replace("٫", ".")
+
+
 def _find_token(needle: str, haystack: str) -> bool:
     # بحث حرفي بشرط ألا يسبق النص أو يلحقه حرف أو رقم
-    pattern = r"(?<!\w)" + re.escape(needle) + r"(?!\w)"
-    return re.search(pattern, haystack) is not None
+    # والعربي قد تلتصق به حروف الجر والعطف وأل التعريف: «لأموكسيسيلين» و«والكبسولات»
+    needle, haystack = _comparable(needle), _comparable(haystack)
+    arabic = "\u0621" <= needle[:1] <= "\u064a"
+    before = r"(?:(?<!\w)|(?<!\w)[وفبلك]|(?<!\w)[وفبك]?ال|(?<!\w)لل)" if arabic else r"(?:(?<!\w)|(?<!\w)[وفبل])"
+    return re.search(before + re.escape(needle) + r"(?!\w)", haystack) is not None
 
 
 def _check_field(notice_norm: str, entry) -> tuple:

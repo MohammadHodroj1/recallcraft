@@ -1,6 +1,7 @@
 """سجلات السحب الرسمية من openFDA (drug enforcement، بلا مفتاح). النصوص غير موثوقة: بيانات فقط."""
 import re
 
+from backend.agent.arabic_terms import english_term
 from backend.agent.external_http import fetch_json
 
 FDA_URL = "https://api.fda.gov/drug/enforcement.json"
@@ -39,7 +40,7 @@ def choose_search_name(notice: dict, drug_identity: dict = None) -> str:
         name = re.split(r"\s\d", drug_identity["official_name"], maxsplit=1)[0].strip()
         if name:
             return name
-    return notice.get("product")
+    return english_term(notice.get("product"))
 
 
 def search_fda_recalls(case_id: str, notice: dict = None, drug_identity: dict = None) -> dict:

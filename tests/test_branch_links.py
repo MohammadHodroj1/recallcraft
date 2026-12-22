@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
-from backend.agent import agent_loop, branch_links
+from backend.agent import alert_sender, branch_links
 
 
 class TokenTests(unittest.TestCase):
@@ -44,10 +44,10 @@ class AlertLinkTests(unittest.TestCase):
         case = {"case_id": "CASE-9", "plan_revision": 4}
         args = {"site": "Branch A", "body": "نص", "channel": "email"}
         with mock.patch.dict(os.environ, {"RECALLCRAFT_PUBLIC_URL": "", "RENDER_EXTERNAL_URL": ""}):
-            self.assertEqual(agent_loop.add_branch_link(case, args), "نص")
+            self.assertEqual(alert_sender.add_branch_link(case, args), "نص")
         with mock.patch.dict(os.environ, {"RECALLCRAFT_PUBLIC_URL": "https://x.test/"}):
-            body = agent_loop.add_branch_link(case, args)
-            self.assertEqual(agent_loop.add_branch_link(case, {**args, "channel": "dashboard"}), "نص")
+            body = alert_sender.add_branch_link(case, args)
+            self.assertEqual(alert_sender.add_branch_link(case, {**args, "channel": "dashboard"}), "نص")
         url = body.split()[-1]
         self.assertTrue(url.startswith("https://x.test/branch.html?"))
         token = parse_qs(urlparse(url).query)["token"][0]

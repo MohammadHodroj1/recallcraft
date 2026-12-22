@@ -8,9 +8,11 @@ TRANSITIONS = {
     "awaiting_confirmation": ["planning", "needs_clarification", "closed"],  # closed هنا = no_impact
     "planning": ["awaiting_plan_approval"],
     # planning عند رفض سطر، closed عند خطة فارغة (no_transfer)
-    "awaiting_plan_approval": ["executing", "planning", "needs_clarification", "closed"],
+    "awaiting_plan_approval": ["executing", "planning", "needs_clarification", "closed",
+                               "awaiting_receipt"],  # awaiting_receipt: إلغاء خطة تعويض
     "executing": ["awaiting_receipt", "planning"],  # planning إن تغيرت بصمة المخزون
-    "awaiting_receipt": ["closed"],  # closed هنا = done
+    # closed هنا = done أو done_with_shortage، وawaiting_plan_approval = خطة تعويض للنقص
+    "awaiting_receipt": ["closed", "awaiting_plan_approval"],
     "closed": [],
 }
 

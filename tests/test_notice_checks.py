@@ -96,11 +96,30 @@ class SurpriseNoticeTests(unittest.TestCase):
         checks = check_notice("Log in at http://192.0.2.42/verify, then pay the fee.", notice(["B204"]))
         self.assertTrue({"insecure_link", "ip_link"} <= set(codes(checks["dangers"])))
 
-    def test_two_expiry_dates_for_one_lot_is_a_doubt_not_a_block(self):
+    def test_two_products_in_free_text_block_as_multiple_products(self):
+        text = (NOTICES / "surprise" / "n07.txt").read_text(encoding="utf-8")
+        checks = check_notice(text, notice(["C118", "IB77"]))
+        self.assertEqual(codes(checks["blocking"]), ["multiple_products"])
+        self.assertIn("Ibuprofen", checks["blocking"][0]["message_ar"])
+        settled = check_notice(text, notice(["C118"]), ["المقصود Amoxicillin"])
+        self.assertEqual(settled["blocking"], [])
+
+    def test_free_text_does_not_invent_products(self):
+        for text in ("Amoxicillin 500 mg Capsules, lot B-204\nEach 500 mg capsule, lot B-204, is sealed.",
+                     "Amoxicillin 500 mg Capsules, lot B-204\nReplacement Amoxil 500 mg capsules from lot B-204",
+                     "Amoxicillin 500 mg Capsules, lot B-204\nIbuprofen 500 mg capsules lot IB-77 is not affected",
+                     "Amoxicillin 500 mg Capsules, lot B-204\nAmoxicilin 500 mg Capsules, lot B-204"):
+            with self.subTest(text):
+                self.assertNotIn("multiple_products", codes(check_notice(text, notice(["B204"]))["blocking"]))
+
+    def test_two_expiry_dates_for_one_lot_block_until_the_pharmacist_picks_one(self):
         text = "Product: Amoxicillin 500 mg Capsules\nLot: B-204\nExpiry: 03/2027\nCorrection: expiry date 05/2027"
-        checks = check_notice(text, notice(["B204"]))
-        self.assertEqual(checks["blocking"], [])
-        self.assertEqual(codes(checks["doubts"]), ["conflicting_expiry"])
+        self.assertEqual(codes(check_notice(text, notice(["B204"]))["blocking"]), ["conflicting_expiry"])
+        for vague in ("تأكدت من التاريخ", "03/2027 أو 05/2027"):  # لا يحسم: بلا تاريخ، أو بالاثنين
+            self.assertEqual(codes(check_notice(text, notice(["B204"]), [vague])["blocking"]), ["conflicting_expiry"])
+        settled = check_notice(text, notice(["B204"]), ["التاريخ الصحيح ٠٥/٢٠٢٧"])
+        self.assertEqual(settled["blocking"], [])
+        self.assertEqual(codes(settled["doubts"]), ["conflicting_expiry"])
 
     def test_agent_uncertainty_is_shown_as_a_doubt(self):
         doubt = {"field": "lots", "note_ar": "هل هو حرف O أم صفر؟", "quote": "Lot: B-2O4"}

@@ -185,13 +185,20 @@ class WiringTests(unittest.TestCase):
 
 
 class FdaArabicNameTests(unittest.TestCase):
-    def test_arabic_only_name_is_refused_before_any_http_call(self):
+    def test_unknown_arabic_name_is_refused_before_any_http_call(self):
         from unittest import mock
         from backend.agent import openfda_recalls
         with mock.patch.object(openfda_recalls, "fetch_json") as fetch:
             with self.assertRaises(ValueError):
-                openfda_recalls.search_fda_recalls("CASE-1", notice={"product": "أموكسيسيلين", "lots": ["B-204"]})
+                openfda_recalls.search_fda_recalls("CASE-1", notice={"product": "دواءمجهول", "lots": ["B-204"]})
             fetch.assert_not_called()
+
+    def test_known_arabic_name_searches_openfda_in_english(self):
+        from unittest import mock
+        from backend.agent import openfda_recalls
+        with mock.patch.object(openfda_recalls, "fetch_json", return_value=({}, "live")) as fetch:
+            openfda_recalls.search_fda_recalls("CASE-1", notice={"product": "أموكسيسيلين", "lots": ["B-204"]})
+        self.assertIn("amoxicillin", str(fetch.call_args))
 
 
 if __name__ == "__main__":

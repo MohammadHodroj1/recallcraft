@@ -12,6 +12,7 @@ from backend.agent.plan_builder import (
     collect_daily_demand,
     find_quantity_cap,
     has_enough_shelf_life,
+    is_held_lot,
     is_lot_excluded,
     is_recalled_lot,
     is_same_product,
@@ -94,7 +95,10 @@ def check_same_product(line: dict, context: dict) -> str | None:
 
 def check_lot_not_recalled(line: dict, context: dict) -> str | None:
     """الدفعة ليست ضمن الدفعات المسحوبة."""
-    if not is_recalled_lot(find_source_row(line, context), context["notice"]):
+    source = find_source_row(line, context)
+    if is_held_lot(source, context["notice"]):
+        return f"الدفعة {line['lot']} مذكورة في البلاغ ولم يُحسم وضعها، فلا تصلح بديلاً"
+    if not is_recalled_lot(source, context["notice"]):
         return None
     return f"الدفعة {line['lot']} مسحوبة ولا يجوز نقلها"
 

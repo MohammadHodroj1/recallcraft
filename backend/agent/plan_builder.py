@@ -84,6 +84,11 @@ def is_recalled_lot(row: dict, notice: dict) -> bool:
     return bool(row.get("suspended")) or normalize_lot(row["lot"]) in notice["lots_normalized"]
 
 
+def is_held_lot(row: dict, notice: dict) -> bool:
+    """دفعة مذكورة في البلاغ ولم يُحسم وضعها: لا تكون مصدراً لبديل، ولا تُحسب معلقة (الصيدلي لم يؤكدها)."""
+    return normalize_lot(row["lot"]) in notice.get("held_lots", ())
+
+
 def has_enough_shelf_life(row: dict, today: date) -> bool:
     """هل تبقى للصلاحية MIN_SHELF_LIFE_MONTHS شهور على الأقل (غير المفهوم يُستبعد)."""
     expiry = parse_expiry(row["expiry"])
@@ -154,7 +159,7 @@ def is_lot_excluded(row: dict, constraints: list) -> bool:
 def list_eligible_rows(rows: list, notice: dict, constraints: list, today: date) -> list:
     """الصفوف الصالحة لتكون مصدراً: صالحة للصرف وغير ممنوعة بقيد."""
     return [row for row in list_usable_rows(rows, notice, today)
-            if not is_lot_excluded(row, constraints)]
+            if not is_held_lot(row, notice) and not is_lot_excluded(row, constraints)]
 
 
 def distribute_surplus_by_expiry(site_rows: list, surplus: float) -> list:

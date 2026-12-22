@@ -2,8 +2,9 @@
 import json
 import os
 
-from backend.agent import branch_links
+from backend.agent import case_store
 from backend.agent.alert_guard import build_alert_arguments
+from backend.agent.alert_sender import add_branch_link, build_alert_facts, find_foreign_numbers
 from backend.agent.case_lifecycle import (
     apply_transition,
     fingerprint_rows,
@@ -19,6 +20,7 @@ from backend.agent.notice_checks import apply_checks
 from backend.agent.notice_parser import get_model, _get_client
 from backend.agent.phone_approvals import request_phone_approval
 from backend.agent.prompts import build_system_prompt, build_user_message
+from backend.agent.shortfall import send_compensation_alerts
 from backend.agent.state_rules import (
     WORKING_STATES,
     check_tool_allowed,
@@ -34,7 +36,9 @@ from backend.agent.tool_registry import (
 )
 from backend.agent.verify_numbers import find_invented_numbers
 
-MAX_TOKENS = 4000
+FINISH_REMINDER = ("You ended your turn without a tool call. If the goal of this state is done, call finish_step now. "
+                   "Otherwise call the next tool you need.")
+MAX_TOKENS = 8000  # سقف لا هدف: التفكير يُحسب منه
 
 
 def verify_inventory_unchanged(case: dict) -> bool:
@@ -118,7 +122,10 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
     elif tool_name == "inventory_snapshot_hash":
         case["snapshot_hash"] = result["hash"]
     elif tool_name == "send_alert":
-        case["alerts"].append({**arguments, **result})  # arguments فيها site و to
+        pending = next(item for item in case["alerts"] if item["site"] == arguments["site"])
+        pending.pop("error", None)
+        pending.update({**arguments, **result})  # arguments فيها site و to
+        case_store.save_case(case)  # انقطاع بعد الإرسال لا يعيد إيميلاً خرج
 
 
 def reject_disallowed_tool(case: dict, reason: str) -> tuple:
@@ -132,17 +139,13 @@ def build_tool_arguments(case: dict, request, client) -> dict:
     agent_arguments = filter_agent_arguments(case, request.name, request.input)
     if request.name == "send_alert":
         agent_arguments = build_alert_arguments(case, agent_arguments)
+        foreign = find_foreign_numbers(case, agent_arguments["site"],
+                                       f"{agent_arguments['subject']}\n{agent_arguments['body']}")
+        if foreign:
+            raise ValueError(f"these numbers do not belong to {agent_arguments['site']} in the approved plan: {foreign}. "
+                             "Rewrite the alert without them; the code appends the approved quantities itself")
+        agent_arguments["body"] = f"{agent_arguments['body']}\n\n{build_alert_facts(case, agent_arguments['site'])}"
     return {**agent_arguments, **build_forced_arguments(case, request.name, client)}
-
-
-def add_branch_link(case: dict, arguments: dict) -> str:
-    """الكود يضيف رابط الفرع الموقّع لنص الإيميل وقت الإرسال فقط، فلا يُحفظ في القضية ولا يكتبه Claude."""
-    body = arguments["body"]
-    base = branch_links.public_base()
-    if not base or arguments.get("channel") != "email":
-        return body
-    url = branch_links.branch_url(case["case_id"], arguments["site"], case.get("plan_revision"), base=base)
-    return f"{body}\n\nرابط تأكيد الاستلام لهذا الفرع (صالح 72 ساعة):\n{url}"
 
 
 def execute_tool_request(case: dict, request, client, tools_called: set) -> tuple:
@@ -154,7 +157,17 @@ def execute_tool_request(case: dict, request, client, tools_called: set) -> tupl
         call_arguments = {name: value for name, value in arguments.items() if name != "site"}
         if request.name == "send_alert":
             call_arguments["body"] = add_branch_link(case, arguments)
-        result = call_tool(request.name, **call_arguments)
+            # نسجل المحاولة قبل الإرسال: انقطاع بعد خروج الإيميل يظهر «غير مؤكد» ولا يرسله مرتين
+            pending = {**arguments, "status": "queued", "error": "unconfirmed"}
+            case["alerts"].append(pending)
+            case_store.save_case(case)
+        try:
+            result = call_tool(request.name, **call_arguments)
+        except ValueError:
+            if request.name == "send_alert":  # الأداة نفسها رفضت، فلم يخرج إيميل
+                case["alerts"].remove(pending)
+                case_store.save_case(case)
+            raise
         arguments.pop("client", None)
         store_tool_result(case, request.name, arguments, result)
     except Exception as error:
@@ -230,7 +243,7 @@ def run_working_state(case: dict, client, max_tool_calls: int) -> None:
     state = case["state"]
     messages = [{"role": "user", "content": build_user_message(case)}]
     tools_called = set()
-    calls_made = 0
+    calls_made, reminded = 0, False
     while True:
         try:
             response = ask_claude(client, case, messages)
@@ -238,7 +251,12 @@ def run_working_state(case: dict, client, max_tool_calls: int) -> None:
             return stop_with_error(case, str(error))
         requests = [block for block in response.content if block.type == "tool_use"]
         if not requests:
-            return stop_with_error(case, "Claude ended its turn without calling finish_step")
+            if reminded:
+                return stop_with_error(case, "Claude ended its turn without calling finish_step")
+            reminded = True  # تذكير واحد فقط: نسيان الخطوة الأخيرة لا يوقف قضية سليمة، ولا يفتح حلقة تكلفة
+            log_case_event(case, "agent", "finish_reminder", state)
+            messages += [{"role": "assistant", "content": response.content}, {"role": "user", "content": FINISH_REMINDER}]
+            continue
         messages.append({"role": "assistant", "content": response.content})
         tool_results = []
         for request in requests:
@@ -265,13 +283,19 @@ def run_step(case: dict, client=None, max_tool_calls: int = 20) -> dict:
         except Exception as error:
             stop_with_error(case, f"inventory hash check failed: {error}")
             return case
-    if case["state"] == "executing":
+    if case["state"] == "executing" and not case.get("compensation"):
         try:
             if return_to_planning_if_inventory_changed(case):
                 return case
         except Exception as error:
             stop_with_error(case, f"inventory hash check failed: {error}")
             return case
+    if case["state"] == "executing" and case.get("compensation"):
+        try:
+            send_compensation_alerts(case)  # بالكود وحده: لا حاجة لـ Claude ولا تكلفة
+        except Exception as error:
+            stop_with_error(case, f"compensation alerts failed: {error}")
+        return case
     try:
         client = client or _get_client()
     except Exception as error:

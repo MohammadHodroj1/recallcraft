@@ -52,6 +52,7 @@ button:is(.icon,.outline,.mini):hover:enabled,.btn:hover{background:#f0faf5;bord
 .tag.amber,.yellow{color:var(--amber);background:#fff1db}
 .red,.tag.red{color:#922f26;background:#ffebe5}
 main{padding:23px 0 40px}
+main{transition:opacity .15s ease}main[inert]{opacity:.6}h1:focus,h2:focus{outline:none}
 .stack{display:grid;gap:17px}
 .panel{background:white;border:1px solid var(--line);border-radius:21px;padding:clamp(16px,1.55vw,24px);box-shadow:0 4px 14px #15452d04}
 .head{margin-bottom:14px;gap:8px}
@@ -184,7 +185,7 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <div class="sr" id="live" role="status"></div>
 <script>{const q=new URLSearchParams(location.search).get('night');let p={};try{p=JSON.parse(localStorage.getItem('rc:landing')||'{}')}catch{}if(q?q==='1':p.night)document.documentElement.classList.add('night')}</script>
-<script src="brand.js?v=5"></script>
+<script src="brand.js?v=6"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),main=$('main'),modal=$('modal');
@@ -263,7 +264,7 @@ function modeBadge(c) {
 }
 function alertState(a) {
   if (a?.status==='sent') return tag('أُرسل التنبيه','','check');
-  if (a?.status==='queued') return mock?tag('تنبيه تجريبي، لم يُرسل','dim','info'):tag('التنبيه قيد الانتظار','amber','clock');
+  if (a?.status==='queued') return mock?tag('تنبيه تجريبي، لم يُرسل','dim','info'):tag(a.error?'الإيميل ما انبعث':'التنبيه قيد الانتظار','amber','clock');
   return tag('حالة التنبيه '+show(a?.status),'dim');
 }
 function popup(title,body,icon='info') {
@@ -271,16 +272,22 @@ function popup(title,body,icon='info') {
   if(!modal.open) modal.showModal();
   modal.scrollTop=0;
 }
+let lastFeedback='';
 function feedback(text='', retry=false) {
+  const key=text&&text+'|'+retry;
+  if(key===lastFeedback&&(!text||$('message').innerHTML))return false;  // نفس الرسالة لا تُعاد كل ثانية لقارئ الشاشة
+  lastFeedback=key;
   $('message').innerHTML=text ? notice(`<div class="between"><span>${esc(text)}</span>${retry?btn('retry','إعادة الجلب','reset','mini'):''}</div>`,'yellow') : '';
+  return true;
 }
+const focusKeep=RC.focusKeeper(main);
 async function request(path, body) {
   if(mock || location.protocol==='file:') throw Error('افتح هذه الصفحة من خادم RecallCraft أو استخدم ?mock=1 للمعاينة المحلية.');
   const abort=new AbortController();
   const timer=setTimeout(()=>abort.abort(),30000);
   try {
     const res=await fetch(path,{method:body?'POST':'GET', cache:'no-store',signal:abort.signal,
-      headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+      headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{'X-Branch-Token':token,'X-Branch-Site':encodeURIComponent(site)}:{})},body:body?JSON.stringify(body):undefined});
     const data=await res.json().catch(()=>null);
     if(!res.ok || !data) {
       const detail=Array.isArray(data?.detail)?data.detail.map(x=>x.msg).join('، '):data?.detail;
@@ -340,12 +347,15 @@ function eligible(c){
 }
 // آخر نقص سجّله هذا الفرع في نسخة الخطة الحالية
 const lastIssue=c=>arr(c.receipt_issues).filter(i=>i.site===site).at(-1);
+// الصيدلي اعتمد عدداً أقل من المطلوب بعد مشكلة سجّلها الفرع
+const settledQty=c=>c.accepted_qty?.[site];
 const ISSUE_KIND={short:'وصل عدد أقل',wrong_lot:'دفعة أو صلاحية مختلفة',damaged:'علب تالفة'};
 function issueNote(c){
   const i=lastIssue(c); if(!i)return '';
-  return `<div role="status" tabindex="-1" id="issueSaved">${notice(`<h2>${ic('alert')}انحفظت المشكلة بالقضية: ${ISSUE_KIND[i.kind]||ISSUE_KIND.short}</h2><p>وصل <b>${packs(i.received_qty)}</b> من ${packs(i.expected_qty)}.${i.note?' ملاحظتك: «'+esc(i.note)+'».':''} بتظهر للصيدلي على شاشة الاستلام. ما انبعث أي تنبيه، فتواصل معه إذا الأمر مستعجل، ولا توزّع العلب لحد ما يرد. ${hasReceipt(c,site)?'وبعدها تأكّد الاستلام الكامل.':'أكّد الاستلام الكامل من تحت فقط إذا انحلّت المشكلة ووصل كل شي صحيح.'}</p>`,'yellow')}</div>`;
+  return `<div role="status" tabindex="-1" id="issueSaved">${notice(`<h2>${ic('alert')}انحفظت المشكلة بالقضية: ${ISSUE_KIND[i.kind]||ISSUE_KIND.short}</h2><p>وصل <b>${packs(i.received_qty)}</b> من ${packs(i.expected_qty)}.${i.note?' ملاحظتك: «'+esc(i.note)+'».':''} بتظهر للصيدلي على شاشة الاستلام. ما انبعث أي تنبيه، فتواصل معه إذا الأمر مستعجل، ولا توزّع العلب لحد ما يرد. ${Number.isInteger(settledQty(c))?'وبعدها اعتمد الصيدلي '+packs(settledQty(c))+' سليمة.':hasReceipt(c,site)?'وبعدها تأكّد الاستلام الكامل.':'أكّد الاستلام الكامل من تحت فقط إذا انحلّت المشكلة ووصل كل شي صحيح.'}</p>`,'yellow')}</div>`;
 }
 function render(c){
+  focusKeep.save();
   $('mode').innerHTML=modeBadge(c);
   if(!destinations(c).includes(site))return invalid('هذا الموقع ليس من وجهات خطة النقل لهذه القضية.');
   const received=hasReceipt(c,site);
@@ -358,11 +368,11 @@ function render(c){
     <section class="headband ${received?'signed':''}"><div class="miniShop">${sitePicture(site)}</div>
       <div class="status">${ic('branch')}مهمة الفرع · ${show(id)}</div>
       <div class="between"><h1>${siteName(site)}</h1>${tag(state,'',received?'check':'clock')}</div>
-      <p>${received?'تأكّد استلام':'المطلوب استلامه'} · <b>${packs(total(lines))}</b></p>
+      <p>${received?'تأكّد استلام':'المطلوب استلامه'} · <b>${packs(received?RC.acceptedAt(c,site):total(lines))}</b>${received&&Number.isInteger(settledQty(c))?' من '+packs(total(lines)):''}</p>
     </section>
     ${panel(h2(received?'سجل الشحنة':'طابق الشحنة','box')+`<div class="productName">${show(product(c.notice))}</div><div class="avoidLot">الدفعة المسحوبة · ليست البديل <b>${show(lots(c.notice))}</b></div>`+taskLines(lines))}
     ${issueNote(c)}
-    ${received?notice(`<h2>${ic('check')}تم تسجيل استلام البديل</h2><p>سُجّل تأكيد ${siteName(site)} في القضية ${show(id)}. الكمية المؤكّدة ${packs(total(lines))}. يمكنك إغلاق الصفحة.</p>`):
+    ${received?notice(`<h2>${ic('check')}تم تسجيل استلام البديل</h2><p>سُجّل تأكيد ${siteName(site)} في القضية ${show(id)}. الكمية المؤكّدة ${packs(RC.acceptedAt(c,site))}. يمكنك إغلاق الصفحة.</p>`):
       ready?`<form id="receive" class="checkpoint"><p class="verify">طابق رقم الدفعة البديلة والصلاحية وعدد العلب مع الشحنة. </p>
         <button type="button" id="issue" aria-expanded="false" aria-controls="hold">في نقص أو اختلاف؟</button>
         <div id="hold" hidden><p>لا تؤكّد الاستلام ولا توزّع العلب. سجّل شو صار، وبيظهر للصيدلي المسؤول على شاشة الاستلام.</p>
@@ -387,13 +397,18 @@ function sync(c){
   if(!c || c.case_id!==id)throw Object.assign(Error('تعذّر العثور على القضية في هذا المتصفح.'),{status:404});
   // Another branch's receipt must not clear this branch's pending confirmation.
   const next=JSON.stringify([c.case_id,c.state,c.busy,c.error,c.plan_revision,
-    arr(c.plan).filter(l=>l.to===site),hasReceipt(c,site),arr(c.alerts).filter(a=>a.site===site),c.notice,lastIssue(c)]);
+    arr(c.plan).filter(l=>l.to===site),hasReceipt(c,site),c.notice,lastIssue(c)]);
   current=c;
   if(version!==next){
     render(c);
     version=next;
+  }else{
+    // حالة الإيميل تتغير وحدها: نحدّثها دون مسح ما يكتبه الفرع
+    const foot=main.querySelector('.alertFoot'), shown=alertState(arr(c.alerts).find(a=>a.site===site));
+    if(foot&&foot.dataset.shown!==shown){foot.dataset.shown=shown;foot.innerHTML=shown+'<small>التنبيه مستقل عن تأكيد الاستلام.</small>'}
   }
   main.inert=false;
+  focusKeep.restore();
 }
 async function refresh(){
   clearTimeout(timer);
@@ -418,7 +433,7 @@ async function refresh(){
   }catch(e){
     if(tick!==epoch)return;
     if(e.status===404){version='';invalid(e.message);return}
-    main.inert=true;
+    focusKeep.save();main.inert=true;
     feedback(RC.explainError(e),true);
     again=true;
   }finally{
@@ -442,15 +457,18 @@ async function reportShort(){
   $('gotError').hidden=!bad; $('gotQty').setAttribute('aria-invalid',String(bad));
   if(bad){$('gotError').textContent='اكتب عدداً صحيحاً من 0 إلى '+top+'.'+(kind==='short'?' إذا العدد كامل بس في اختلاف، اختار نوع الاختلاف فوق.':'');$('gotQty').focus();return}
   const note=$('gotNote').value.trim().slice(0,300);
-  sending=true;clearTimeout(timer);++epoch;main.inert=true;feedback();
+  sending=true;clearTimeout(timer);++epoch;focusKeep.save();main.inert=true;feedback();
+  const label=$('reportShort').innerHTML;$('reportShort').textContent='جارٍ التسجيل…';
   try{
     sync(mock?mockIssue(qty,note,kind):await request(apiPath(id)+'/receipt-issue',{site,token,kind,received_qty:qty,note}));
     $('issueSaved')?.focus();
     sending=false;
     timer=setTimeout(refresh,1000);  // نكمل متابعة القضية: الصيدلي قد يعيد التخطيط أو يغلق
   }catch(e){
-    version='';
-    feedback(connectionConflict(e),![403,409].includes(e.status));
+    // بلا زر «إعادة الجلب»: القراءة التالية الناجحة تمسح رسائله، وهذه يجب أن تبقى. والنموذج يبقى كما كتبه الفرع
+    if($('reportShort'))$('reportShort').innerHTML=label;
+    feedback(connectionConflict(e));
+    $('message').scrollIntoView({block:'nearest'});
     sending=false;
     await refresh();
   }finally{sending=false}
@@ -462,7 +480,7 @@ function mockReceipt(){
   if(!eligible(c))throw Object.assign(Error('تغيّرت حالة العينة.'),{status:409});
   c.received_sites.push(site);
   c.audit_chain.push({actor:'user',action:'receipt_confirmed',details:site});
-  if(destinations(c).every(s=>hasReceipt(c,s))){
+  if(destinations(c).every(s=>hasReceipt(c,s))&&!RC.shortfalls(c).length){
     c.state='closed';c.close_reason='done';
     c.audit_chain.push({actor:'user',action:'transition',details:'awaiting_receipt -> closed'});
   }
@@ -486,7 +504,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',async e=>{
   e.preventDefault();
   if(sending||e.target.id!=='receive'||$('ack').disabled||!$('ack').checked||!eligible(current))return;
-  sending=true;clearTimeout(timer);++epoch;main.inert=true;
+  sending=true;clearTimeout(timer);++epoch;focusKeep.save();main.inert=true;
   $('confirm').disabled=true;
   $('confirm').textContent='جارٍ تسجيل الاستلام…';
   feedback();
@@ -496,7 +514,7 @@ document.addEventListener('submit',async e=>{
     sync(c);
   }catch(e){
     version='';
-    feedback(connectionConflict(e),![403,409].includes(e.status));
+    feedback(connectionConflict(e));
     $('message').scrollIntoView({block:'nearest'});
     sending=false;
     await refresh();

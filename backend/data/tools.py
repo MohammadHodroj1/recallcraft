@@ -5,13 +5,15 @@ import csv
 import re
 import math
 import sqlite3
-import unicodedata
 from contextlib import closing
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from backend.agent.arabic_terms import KNOWN_DRUGS, has_arabic, translate_drug, translate_terms
 from backend.agent.notice_parser import normalize_lot as shared_normalize_lot
+from backend.agent.rxnorm_lookup import INN_TO_US_NAME
 from backend.shared_sample import load_sample_case
 
 INVENTORY_DIR = Path(__file__).resolve().parent / "inventory"
@@ -19,10 +21,6 @@ AUDIT_DB = Path(__file__).resolve().parent / "audit.sqlite3"
 # أقل من هذا العدد من أيام التغطية = الموقع تحت حدّ الأمان (الواجهة تقرأه من القضية)
 SAFETY_DAYS = 5
 
-# كلمات عربية شائعة في البلاغات تقابل صيغة المخزون الإنجليزية
-ARABIC_TERMS = {"ملغ": "mg", "مغ": "mg", "ملجم": "mg", "مل": "ml",
-                "كبسولات": "capsules", "كبسولة": "capsule", "أقراص": "tablets",
-                "قرص": "tablet", "شراب": "syrup", "معلق": "suspension"}
 NEAR_SPELLING_RATIO = 0.85
 
 
@@ -37,21 +35,93 @@ def _normalize_lot(value: str) -> str:
 
 def _canonical(value: str) -> str:
     """يوحّد كتابة الأرقام والوحدات والاختصارات مع الحفاظ على قيمة التركيز."""
-    text = unicodedata.normalize("NFKC", value or "").casefold()
-    text = "".join(str(unicodedata.digit(ch)) if ch.isdigit() else ch for ch in text)
-    text = text.replace("٫", ".")
+    text = translate_terms(value)
     text = re.sub(r"\d+\.\d+", lambda m: m.group().rstrip("0").rstrip("."), text)
     text = re.sub(r"(?<=[a-z])\.", "", text)
-    for arabic, english in ARABIC_TERMS.items():
-        text = text.replace(arabic, english)
     text = re.sub(r"\bcaps?\b", "capsule", text)  # اختصارات شائعة: caps و tabs
     text = re.sub(r"\btabs?\b", "tablet", text)
     # لا نحذف حرفاً من اسم المستحضر عند توحيد جمع الشكل الصيدلاني.
     return re.sub(r"(capsule|tablet)s$", r"\1", re.sub(r"\s+", "", text))
 
 
-def _has_arabic(value: str) -> bool:
-    return any("؀" <= ch <= "ۿ" for ch in value or "")
+_MG_PER_UNIT = {"mg": Decimal(1), "milligram": Decimal(1), "g": Decimal(1000), "gm": Decimal(1000), "gram": Decimal(1000),
+                "mcg": Decimal("0.001"), "μg": Decimal("0.001"), "microgram": Decimal("0.001")}
+_UNIT = r"(milligram|microgram|gram|mcg|μg|mg|gm|g)s?(?![a-z])"
+_STRENGTH_RE = re.compile(rf"\s*(\d+(?:\.\d+)?)\s*-?\s*{_UNIT}(.*)", re.DOTALL)
+_PER_VOLUME = re.compile(r"\s*(?:/|per|لكل)\s*(?:\d+(?:\.\d+)?\s*)?ml\s*")
+_LIQUID_FORMS = ("syrup", "suspension", "solution", "drops")
+
+
+def _read_strength(value: str):
+    """(التركيز بـ mg، ما بعده) أو None. الفاصلة العشرية العادية مقبولة: 0,5 g."""
+    value = value.strip(" ()[]")
+    text = re.sub(r"(?<=\d)[,،](?=\d{1,2}(?!\d))|(?<=\b0)[,،](?=\d)", ".", translate_terms(value))
+    match = _STRENGTH_RE.fullmatch(text)
+    if not match:
+        return None
+    amount = Decimal(match.group(1)) * _MG_PER_UNIT[match.group(2)]
+    return f"{amount.normalize():f}mg", match.group(3).strip()
+
+
+def _strength_key(value: str) -> str:
+    """0.5 g = 500 mg = 500000 mcg: نفس الكمية بوحدة واحدة، حسابياً لا تقريباً."""
+    found = _read_strength(value)
+    return found[0] if found and not found[1] else _canonical(value)
+
+
+def _is_strength_with_extra(expected: str, actual: str, row_form: str) -> bool:
+    """نفس الرقم مع نقص أو زيادة («500»، «500 mg as trihydrate»، «250 mg/5 ml» لشراب مسجّل 250 mg): الصيدلي يقرر."""
+    key, bare = _strength_key(actual), _canonical(expected)
+    if re.fullmatch(r"\d+(?:\.\d+)?", bare):
+        return key == f"{bare}mg"
+    found = _read_strength(expected)
+    if not found or found[0] != key:
+        return False
+    if _PER_VOLUME.fullmatch(found[1]):
+        return any(form in _canonical(row_form) for form in _LIQUID_FORMS)
+    return not re.search(r"[\d%+]", found[1])
+
+
+def _known_name(value: str) -> str:
+    """اسم المادة وحده بالإنجليزية (بلا تركيز أو شكل) إن كان في القاموس أو في أزواج INN، وإلا نص فارغ."""
+    name = _canonical(translate_drug(value))
+    name = re.sub(r"\d+(?:\.\d+)?(?:mcg|mg|g|ml)|capsules?|tablets?|syrup|suspension", "", name)
+    return name if name in KNOWN_DRUGS or name in INN_TO_US_NAME or name in INN_TO_US_NAME.values() else ""
+
+
+def _compare_known_names(notice_name: str, row_name: str):
+    """(ok, detail) لاسم عربي معروف أو اسم أمريكي مقابل INN، أو None إن لم يكن لدينا جواب."""
+    known, row = _known_name(notice_name), _canonical(row_name)
+    if not known:  # «Acetaminophen Tablets, USP»: المرادف كلمة كاملة ومعه كلام آخر
+        words = set(re.findall(r"[a-z]+", translate_drug(notice_name)))
+        if INN_TO_US_NAME.get(row) in words or any(INN_TO_US_NAME.get(word) == row for word in words):
+            return None, f"product: {notice_name} يذكر مرادف {row_name}، أكّد الصف"
+    if not known or not has_arabic(notice_name):
+        if INN_TO_US_NAME.get(row) != known and INN_TO_US_NAME.get(known) != row:
+            return None
+    if known == row or INN_TO_US_NAME.get(row, row) == INN_TO_US_NAME.get(known, known):
+        return (None, f"product: {notice_name} هو {row_name} في قاموس الأسماء، أكّد الصف")
+    if row in KNOWN_DRUGS:
+        return False, f"product: {notice_name} هو {known}، والمخزون {row_name}"
+    return None
+
+
+def _digits(value: str) -> str:
+    return "".join(ch for ch in value if ch.isdigit())
+
+
+def _is_near_lot(notice_lot: str, row_lot: str) -> bool:
+    """نفس الرقم مع فرق في الكتابة: حرف ناقص («B203, 204»)، أو أصفار زائدة (B-0204)، أو نقطة وشرطة سفلية.
+
+    قد تكون الدفعة نفسها، فالصيدلي يقرر بدل أن نستبعد الصف بصمت."""
+    parts = []
+    for lot in (notice_lot, row_lot):
+        match = re.fullmatch(r"([A-Z]*)(\d[A-Z\d]*)", re.sub(r"[\W_]", "", lot))
+        if not match:
+            return False
+        parts.append((match.group(1), match.group(2).replace("O", "0").lstrip("0")))
+    (letters, number), (row_letters, row_number) = parts
+    return bool(number) and number == row_number and (letters == row_letters or not letters or not row_letters)
 
 
 def find_matches(case_id: str, notice: dict) -> list:
@@ -90,14 +160,20 @@ def find_matches(case_id: str, notice: dict) -> list:
                     if name == "product":
                         alternatives.append(_normalize_text(
                             f"{row['product']} {row['strength']} {row['form']}"))
-                    canonical = [_canonical(item) for item in alternatives]
-                    normalized = _canonical(expected)
+                    make_key = _strength_key if name == "strength" else _canonical
+                    canonical = [make_key(item) for item in alternatives]
+                    normalized = make_key(expected)
+                    known = _compare_known_names(notice[name], row[name]) if name == "product" and expected and actual else None
                     # جرّب الاسم الكامل مع التركيز والشكل قبل الاسم وحده.
                     contained = next((item for item in reversed(canonical) if item and item in normalized), None)
                     if not expected or not actual:
                         ok, detail = None, f"بيانات {name} ناقصة وتحتاج مراجعة"
                     elif expected in alternatives or normalized in canonical:
                         ok, detail = True, f"{name}: {row[name]} مطابق للبلاغ"
+                    elif known:
+                        ok, detail = known
+                    elif name == "strength" and _is_strength_with_extra(expected, actual, row["form"]):
+                        ok, detail = None, f"strength: {notice[name]} مقابل {row[name]}، الرقم نفسه والوحدة أو الوصف يحتاج مراجعة"
                     elif name != "strength" and contained:
                         remainder = normalized.replace(contained, "", 1)
                         # تركيز الصف وشكله داخل الاسم (Amoxicillin 500 mg) ليسا كلمات إضافية
@@ -109,7 +185,7 @@ def find_matches(case_id: str, notice: dict) -> list:
                             ok, detail = None, f"{name}: توجد معلومات إضافية بجانب {row[name]}، تحتاج مراجعة"
                         else:
                             ok, detail = True, f"{name}: {row[name]} موجود في نص البلاغ ({notice[name]})"
-                    elif _has_arabic(normalized) and not _has_arabic(row[name]):
+                    elif has_arabic(normalized) and not has_arabic(row[name]):
                         # عربي لم يُترجم آلياً مقابل إنجليزي: لا نحكم، الإنسان يقرر
                         ok, detail = None, f"{name}: البلاغ بالعربية ({notice[name]}) والمخزون {row[name]}، يحتاج مراجعة"
                     elif name == "product" and max(
@@ -129,6 +205,10 @@ def find_matches(case_id: str, notice: dict) -> list:
                 elif any(actual_lot.replace("O", "0") == lot.replace("O", "0")
                          for lot in lots):
                     ok, detail = None, "تشابه حرف O مكان صفر في رقم الدفعة"
+                elif any(_is_near_lot(lot, actual_lot) for lot in lots):
+                    ok, detail = None, f"رقم الدفعة في البلاغ قريب من {row['lot']} مع فرق في الكتابة، أكّد الصف"
+                elif any(has_arabic(lot) and _digits(lot) and _digits(lot) == _digits(actual_lot) for lot in lots):
+                    ok, detail = None, f"رقم الدفعة في البلاغ بحروف عربية، وأرقامه نفس أرقام {row['lot']}"
                 else:
                     ok, detail = False, f"الدفعة {row['lot']} مختلفة عن دفعات البلاغ"
                 evidence.append({"check": "lot", "ok": ok, "detail": detail})

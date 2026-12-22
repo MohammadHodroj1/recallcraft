@@ -1,7 +1,8 @@
 """حراسة التنبيهات: الكود يحدد المستلم والموقع، وClaude يكتب النص فقط."""
 from backend.agent.site_contacts import find_site_contact
 
-ALERT_AGENT_FIELDS = ("site", "subject", "body", "channel")
+ALERT_AGENT_FIELDS = ("site", "subject", "body")
+ALERT_CHANNEL = "email"  # الكود يثبّت القناة: لوحة العرض وحدها لا تصل الفرع
 
 
 def list_plan_destinations(case: dict) -> list:
@@ -31,4 +32,4 @@ def build_alert_arguments(case: dict, tool_input: dict) -> dict:
     if contact is None:
         raise ValueError(f"no contact is registered for site {site}")
     return {"site": site, "to": contact, "subject": tool_input["subject"],
-            "body": tool_input["body"], "channel": tool_input["channel"]}
+            "body": tool_input["body"], "channel": ALERT_CHANNEL}

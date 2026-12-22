@@ -9,6 +9,7 @@ from pathlib import Path
 
 from backend.agent.case_metrics import build_case_metrics, format_duration_ar
 from backend.agent.case_store import PROJECT_ROOT
+from backend.agent.shortfall import list_shortfalls
 
 EXPORT_FORMATS = ("xml", "pdf")
 FONT_ENV_NAME = "RECALLCRAFT_PDF_FONT"
@@ -278,7 +279,9 @@ def build_plan_review_sections(case: dict) -> list:
 def build_approval_2_section(case: dict) -> dict:
     """الموافقة 2: متى اعتُمدت الخطة وبأي بصمة، وهل استُعملت موافقة الهاتف (بلا nonce)."""
     approvals = chain_entries(case, "transition", "-> executing")
-    fields = [("approved_at", to_text(approvals[-1].get("time")) if approvals else NOT_REACHED),
+    earlier = [to_text(entry.get("time")) for entry in approvals[:-1]]
+    fields = [*([("earlier_approvals_at", to_text(earlier))] if earlier else []),
+              ("approved_at", to_text(approvals[-1].get("time")) if approvals else NOT_REACHED),
               ("approved_by", to_text(approvals[-1].get("actor")) if approvals else NOT_REACHED),
               ("approved_hash", to_text(case.get("approved_hash")))]
     sent = chain_entries(case, "phone_approval_sent")
@@ -291,19 +294,28 @@ def build_approval_2_section(case: dict) -> dict:
 
 def build_receipts_section(case: dict) -> dict:
     """استلام الفروع: وقت كل تأكيد من السلسلة (آخر فرع يُسجَّل وقت الإغلاق)."""
-    logged = {str(entry.get("details")): entry.get("time")
-              for entry in chain_entries(case, "receipt_confirmed")}
+    rounds = [*(case.get("receipt_rounds") or []), case]
+    logged = {}  # الفرع قد يُحسم مرة في كل جولة: أوقاته بالترتيب
+    for entry in case.get("audit_chain") or []:
+        if entry.get("action") in ("receipt_confirmed", "receipt_settled"):
+            logged.setdefault(str(entry.get("details")).split(":")[0], []).append(entry.get("time"))
     closing = chain_entries(case, "transition", "all destinations confirmed receipt")
     closed_at = closing[-1].get("time") if closing else None
-    rows = [{"site": site, "received_at": logged.get(site) or closed_at}
-            for site in case.get("received_sites") or []]
+    rows = [{"site": site, "received_at": logged[site].pop(0) if logged.get(site) else closed_at}
+            for data in rounds for site in data.get("received_sites") or []]
     destinations = sorted({line.get("to") for line in case.get("plan") or [] if line.get("to")})
     pending = [site for site in destinations if site not in (case.get("received_sites") or [])]
     return make_section("receipts", "Branch receipts",
                         [("received_sites", to_text(case.get("received_sites"))),
                          ("pending_sites", to_text(pending)),
                          ("receipt_issues", to_text([f"{i.get('site')}: {i.get('received_qty')}/{i.get('expected_qty')}"
-                                                     for i in case.get("receipt_issues") or []]))],
+                                                     for data in [*(case.get("receipt_rounds") or []), case]
+                                                     for i in data.get("receipt_issues") or []])),
+                         ("accepted_quantities", to_text([f"{site}: {qty}"
+                                                          for data in [*(case.get("receipt_rounds") or []), case]
+                                                          for site, qty in (data.get("accepted_qty") or {}).items()])),
+                         ("open_shortfall", to_text([f"{item['site']}: {item['missing_qty']}"
+                                                     for item in list_shortfalls(case)]))],
                         table=make_table(rows, RECEIPT_COLUMNS))
 
 
@@ -328,7 +340,11 @@ def build_export_sections(case: dict) -> list:
                  build_approval_section(case),
                  build_approval_2_section(case),
                  make_section("alerts", "Alerts",
-                              table=make_table(case.get("alerts", []), ALERT_COLUMNS)),
+                              table=make_table([alert for data in [*(case.get("receipt_rounds") or []), case]
+                                                for alert in data.get("alerts") or []], ALERT_COLUMNS)),
+                 *([make_section("earlier_rounds", "Earlier transfer rounds",
+                                 table=make_table([line for data in case["receipt_rounds"] for line in data["plan"]],
+                                                  PLAN_COLUMNS))] if case.get("receipt_rounds") else []),
                  build_receipts_section(case),
                  build_summaries_section(case),
                  build_events_section(case)]
@@ -410,11 +426,12 @@ SECTION_AR = {
     "confirmed_rows": "الأسطر المؤكدة", "plan": "خطة النقل", "uncovered": "العجز المتبقي",
     "plan_review": "مراجعة الصيدلي المتشكك", "constraints": "قيود الصيدلي",
     "approval": "الموافقة والبصمات", "approval_2": "الموافقة الثانية: اعتماد الخطة",
-    "alerts": "التنبيهات", "receipts": "استلام الفروع", "summaries": "ملخصات الوكيل",
+    "alerts": "التنبيهات", "earlier_rounds": "جولات النقل السابقة", "receipts": "استلام الفروع", "summaries": "ملخصات الوكيل",
     "events": "سجل الأحداث", "audit_chain": "التحقق من سلسلة التدقيق",
 }
 CLOSE_AR = {"done": "أُغلقت: استلمت كل الفروع", "no_impact": "أُغلقت: لا أسطر مؤكدة",
-            "no_transfer": "أُغلقت: لا تحويلات"}
+            "no_transfer": "أُغلقت: لا تحويلات",
+            "done_with_shortage": "أُغلقت مع نقص مسجل في الاستلام"}
 
 
 def has_arabic(text: str) -> bool:
@@ -613,10 +630,13 @@ def summary_tiles(case: dict) -> list:
     lines = {line.get("row_ref"): line for line in case.get("lines") or []}
     suspended = sum(int(lines[ref].get("qty") or 0) for ref in case.get("confirmed_rows") or []
                     if ref in lines and isinstance(lines[ref].get("qty"), (int, float)))
-    plan = case.get("plan") or []
+    plan = [line for data in [*(case.get("receipt_rounds") or []), case] for line in data.get("plan") or []]
     moved = sum(int(line.get("qty") or 0) for line in plan if isinstance(line.get("qty"), (int, float)))
     destinations = sorted({line.get("to") for line in plan if line.get("to")})
-    received = [site for site in case.get("received_sites") or [] if site in destinations]
+    # بعد التعويض: الفرع المنتظر في الجولة الحالية لا يُعد مستلماً
+    waiting = {line.get("to") for line in case.get("plan") or []} - set(case.get("received_sites") or [])
+    settled = {site for data in [*(case.get("receipt_rounds") or []), case] for site in data.get("received_sites") or []}
+    received = [site for site in destinations if site in settled - waiting]
     lots = ", ".join(to_text(lot) for lot in notice.get("lots") or []) or NOT_REACHED
     return [
         ("الدواء", to_text(notice.get("product")) or NOT_REACHED, "Product"),

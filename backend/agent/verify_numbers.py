@@ -8,7 +8,7 @@ NUMBER_PATTERN = re.compile(r"\d+(?:\.\d+)?")
 
 # حقول لا تُحسب مصدراً للأرقام: بصمات عشوائية، وما كتبه Claude نفسه، ووقت الإنشاء
 IGNORED_CASE_KEYS = ("snapshot_hash", "validated_hash", "approved_hash", "summaries",
-                     "alerts", "alerts_history", "created_at", "error", "audit_chain", "usage")
+                     "alerts", "alerts_history", "created_at", "error", "audit_chain", "usage", "receipt_rounds")
 
 
 def format_number(text: str) -> str:

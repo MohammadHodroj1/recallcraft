@@ -140,7 +140,7 @@ class ToolStubTests(unittest.TestCase):
     def test_send_alert(self):
         for channel in ("email", "dashboard"):
             r = send_alert("branch_a@example.com", "s", "b", "CASE-001", channel)
-            self.assertEqual(set(r), {"alert_id", "status"})
+            self.assertEqual(set(r) - {"error"}, {"alert_id", "status"})
         with self.assertRaises(ValueError):
             send_alert("x", "s", "b", "CASE-001", "sms")
 

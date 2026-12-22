@@ -2,7 +2,7 @@
 import re
 from datetime import datetime
 
-from backend.agent import case_store
+from backend.agent import case_store, shortfall
 from backend.agent.case_lifecycle import (
     apply_transition,
     log_case_event,
@@ -85,13 +85,8 @@ def confirm_lines(case: dict, row_refs: list) -> dict:
 def approve_plan(case: dict) -> dict:
     """الموافقة 2: خطة فارغة تُغلق no_transfer، وإلا نربط الموافقة ببصمة المخزون المفحوصة."""
     require_state(case, "awaiting_plan_approval")
-    if not case["plan"]:
-        identity = case.get("confirmed_identity") if case.get("confirmed_rows") else case.get("notice")
-        if not identity or not all(identity.get(key) for key in IDENTITY_FIELDS):
-            return _request_identity(case)
-        case["close_reason"] = "no_transfer"
-        apply_transition(case, "closed", "user", "empty plan approved, nothing to transfer")
-        return case
+    if case.get("compensation"):
+        return shortfall.approve_compensation(case)
     if _rows_moved(case):
         return case
     try:
@@ -99,9 +94,17 @@ def approve_plan(case: dict) -> dict:
     except Exception as error:
         stop_with_error(case, f"inventory hash check failed: {error}")
         return case
-    if current_hash != case.get("validated_hash"):
+    # الخطة الفارغة أيضاً قرار مبني على مخزون: قد تكون وصلت كمية تكفي للنقل بعد عرضها
+    if current_hash != case.get("validated_hash") and (case["plan"] or case.get("validated_hash")):
         apply_transition(case, "planning", "user",
                          "inventory changed since the plan was validated, plan must be rebuilt")
+        return case
+    if not case["plan"]:
+        identity = case.get("confirmed_identity") if case.get("confirmed_rows") else case.get("notice")
+        if not identity or not all(identity.get(key) for key in IDENTITY_FIELDS):
+            return _request_identity(case)
+        case["close_reason"] = "no_transfer"
+        apply_transition(case, "closed", "user", "empty plan approved, nothing to transfer")
         return case
     case["approved_hash"] = current_hash
     apply_transition(case, "executing", "user", "plan approved")
@@ -128,6 +131,9 @@ def reject_line(case: dict, line_id: str, constraint: dict) -> dict:
     if line_id not in {line.get("line_id") for line in case["plan"]}:
         raise ValueError(f"unknown plan line: {line_id}")
     validate_constraint(constraint)
+    if case.get("compensation"):
+        shortfall.rebuild_compensation(case, [*case["constraints"], constraint])
+        return case
     case["constraints"].append(constraint)
     apply_transition(case, "planning", "user", f"line {line_id} rejected: {constraint}")
     return case
@@ -135,10 +141,17 @@ def reject_line(case: dict, line_id: str, constraint: dict) -> dict:
 
 def remove_constraint(case: dict, index: int) -> dict:
     """الصيدلي يتراجع عن قيد سابق (مثلاً سقف صغير): يُحذف ونعيد التخطيط بالقيود الباقية."""
-    require_state(case, "awaiting_plan_approval")
+    if case["state"] != "awaiting_receipt":
+        require_state(case, "awaiting_plan_approval")
     constraints = case.get("constraints") or []
     if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(constraints):
         raise ValueError(f"unknown constraint index: {index}")
+    if case["state"] == "awaiting_receipt":  # فقط مع نقص مفتوح
+        shortfall.drop_constraint(case, index)
+        return case
+    if case.get("compensation"):
+        shortfall.rebuild_compensation(case, constraints[:index] + constraints[index + 1:])
+        return case
     removed = constraints.pop(index)
     apply_transition(case, "planning", "user", f"constraint removed: {removed}")
     return case
@@ -176,14 +189,14 @@ def report_receipt_issue(case: dict, site: str, received_qty: int, note: str = "
 
 
 def confirm_receipt(case: dict, site: str) -> dict:
-    """تأكيد استلام فرع. عند استلام كل الوجهات تُغلق القضية done."""
+    """تأكيد استلام فرع. عند استلام كل الوجهات بلا نقص مفتوح تُغلق القضية done."""
     require_state(case, "awaiting_receipt")
     destinations = {line["to"] for line in case["plan"]}
     if site not in destinations:
         raise ValueError(f"{site} is not a destination of the plan")
     if site not in case["received_sites"]:
         case["received_sites"].append(site)
-    if destinations <= set(case["received_sites"]):
+    if destinations <= set(case["received_sites"]) and not shortfall.list_shortfalls(case):
         case["close_reason"] = "done"
         apply_transition(case, "closed", "user", "all destinations confirmed receipt")
         return case

@@ -7,10 +7,11 @@ import os
 import re
 import unicodedata
 
+from backend.agent.arabic_terms import strip_marks
 from backend.agent.verify_quotes import quote_in_notice, verify_quotes
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
-MAX_TOKENS = 4000
+MAX_TOKENS = 8000  # سقف لا هدف: التفكير يُحسب منه، والبلاغ الطويل لا ينقطع
 
 
 def get_model() -> str:
@@ -155,11 +156,11 @@ def _call_model(client, raw_text: str) -> dict:
     except Exception as error:
         raise RuntimeError(f"Claude API call failed: {error}") from error
 
-    if response.stop_reason in ("max_tokens", "refusal"):
+    if response.stop_reason in ("max_tokens", "refusal", "schema_enforcement_failed"):
         raise RuntimeError(f"Claude stopped early: {response.stop_reason}")
 
-    # نتجاوز كتل thinking ونأخذ أول كتلة نص
-    for block in response.content:
+    # نتجاوز كتل thinking ونأخذ آخر كتلة نص (قد تسبقها كتلة JSON ناقصة)
+    for block in reversed(response.content):
         if block.type == "text":
             try:
                 data = json.loads(block.text)
@@ -186,10 +187,14 @@ def _fields_to_verify(tool_input: dict) -> tuple:
 
 # شرطات من أنواع مختلفة تفصل طرفي المدى
 _DASHES = "-" + "".join(chr(code) for code in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212))
-# مدى بكلمة وصل: B-204 through B-206 / to / إلى (تكفي الكلمة ولو بلا بادئة حرفية)
-_WORD_RANGE_RE = re.compile(r"^(\D*?)(\d+)\s+(?:through|to|إلى)\s+(\D*?)(\d+)$", re.IGNORECASE)
+# مدى بكلمة وصل: B-204 through B-206 / to / إلى / حتى / لغاية (تكفي الكلمة ولو بلا بادئة حرفية)
+_RANGE_WORD = r"(?:through|thru|to|up\s+to|إلى|الى|و?حتى|و?لغاية)"
+_WORD_RANGE_RE = re.compile(rf"^(?:from\s+|من\s+)?(.*?)(\d+)\s+{_RANGE_WORD}\s+(.*?)(\d+)$", re.IGNORECASE)
 # مدى بشرطة: لا يُفك إلا ببادئة حرفية متطابقة (X-204 - X-206)
 _DASH_RANGE_RE = re.compile(rf"^(\D*?)(\d+)\s*[{_DASHES}]\s*(\D*?)(\d+)$")
+# شرطة بين مسافتين وبعدها رقم فقط (B-204 – 206) مدى مختصر
+_SHORT_DASH_RANGE_RE = re.compile(rf"^(\D*?)(\d+)\s+[{_DASHES}]\s+()(\d+)$")
+_BETWEEN_RE = re.compile(r"^(?:between|(?:ما\s+)?بين)\s+(.+?)\s+(?:and\s+|و\s*)(.+)$", re.IGNORECASE)
 # أرقام عربية هندية وشرقية إلى ASCII
 _DIGITS = {code: ord("0") + index for start in (0x0660, 0x06F0) for index, code in enumerate(range(start, start + 10))}
 
@@ -198,10 +203,14 @@ def _match_range(lot: str):
     """يعيد مجموعات المدى (بادئة1، بداية، بادئة2، نهاية) أو None إن لم يكن مدى يُفك."""
     word_match = _WORD_RANGE_RE.match(lot)
     if word_match:
-        return word_match.groups()
-    dash_match = _DASH_RANGE_RE.match(lot)
-    if dash_match and any(ch.isalpha() for ch in dash_match.group(1)):
-        return dash_match.groups()  # أرقام فقط مثل 12-15 تبقى دفعة واحدة
+        first, start, second, end = word_match.groups()
+        return first, start, remove_lot_label(second) if second else second, end
+    for pattern in (_SHORT_DASH_RANGE_RE, _DASH_RANGE_RE):
+        dash_match = pattern.match(lot)
+        if dash_match and any(ch.isalpha() for ch in dash_match.group(1)):  # أرقام فقط مثل 12-15 تبقى دفعة واحدة
+            if pattern is _DASH_RANGE_RE and not dash_match.group(3).strip():
+                return None  # P-100-120 بلا مسافات قد تكون رقم دفعة واحداً: لا نخترع دفعات
+            return dash_match.groups()
     return None
 
 
@@ -211,7 +220,8 @@ def _expand_one(lot: str):
     if groups is None:
         return None
     prefix1, start_text, prefix2, end_text = groups
-    if prefix1.strip().lower() != prefix2.strip().lower():
+    short_end = not prefix2.strip() and len(start_text) == len(end_text)  # B-204 إلى 206
+    if not short_end and normalize_lot(prefix1) != normalize_lot(prefix2):
         return None  # البادئة مختلفة: نتركها كما هي
     start, end = int(start_text), int(end_text)
     if end < start:
@@ -220,6 +230,27 @@ def _expand_one(lot: str):
         return "too_large"
     width = len(start_text)
     return [prefix1 + str(n).zfill(width) for n in range(start, end + 1)]
+
+
+_JOINED_RANGE_RE = re.compile(rf"^\D+?(\d+)[{_DASHES}](\d+)$")
+_SLASH_NUMBERS_RE = re.compile(r"^\D*(\d+)((?:/\d+)+)$")
+_SEVERAL_NUMBERS_RE = re.compile(r"\d\S*\s+(?:\S+\s+)*\S*\d")
+
+
+def is_unclear_lot(lot: str) -> bool:
+    """قيمة فيها أكثر من رقم ولم نستطع فصلها (B204A to B206A، أو 24B204 - 24B206، أو أقواس، أو P-100-120).
+
+    لو مرّت لصارت «دفعة» ملزوقة لا تطابق أي صف، فيبدو المخزون سليماً. لذلك نسأل الصيدلي."""
+    text = str(lot).strip()
+    joined = _JOINED_RANGE_RE.match(text)
+    if joined and len(joined.group(1)) == len(joined.group(2)) and 0 < int(joined.group(2)) - int(joined.group(1)) < MAX_RANGE_SPAN:
+        return True
+    slashed = _SLASH_NUMBERS_RE.match(text)  # B203/204/205 قائمة مختصرة، أما ABC-12/01 فدفعة واحدة
+    if slashed:
+        numbers = [slashed.group(1), *slashed.group(2).split("/")[1:]]
+        if {len(number) for number in numbers} == {3} or all(int(b) == int(a) + 1 for a, b in zip(numbers, numbers[1:])):
+            return True
+    return "(" in text or bool(_SEVERAL_NUMBERS_RE.search(text))
 
 
 def expand_lots(lots: list) -> tuple:
@@ -246,13 +277,38 @@ def _is_dash_or_space(ch: str) -> bool:
 
 def normalize_lot(lot) -> str:
     """صيغة الدفعة للمطابقة: NFKC، بلا مسافات أو / أو شرطات، أرقام ASCII، أحرف كبيرة."""
-    text = unicodedata.normalize("NFKC", str(lot)).translate(_DIGITS)
+    text = unicodedata.normalize("NFKC", strip_marks(lot)).translate(_DIGITS)
     return "".join(ch for ch in text if not _is_dash_or_space(ch)).upper()
 
 
+_LOT_LABEL = (r"(?:(?:lots?|batch(?:es)?)(?:\s*(?:nos?\.?|numbers?|رقم))?"
+              r"|(?:(?:رقم|أرقام|ارقام)\s+)?(?:ال)?(?:تشغيلات|تشغيلة|تشغيله|دفعات|دفعة|دفعه|وجبة|باتش|لوت)(?:\s*(?:رقم|no\.?))?)")
 LOT_LABEL_PATTERN = re.compile(
-    r"^\s*(?:lot|batch|رقم\s+التشغيلة|التشغيلة|الدفعة|دفعة)(?:\s*(?:no\.?|number|رقم))?[\s:#.]+",
-    re.IGNORECASE)
+    rf"^\s*{_LOT_LABEL}(?:\s*\(\s*(?:lot|batch)(?:\s*no\.?)?\s*\))?(?:\s*[:#.]\s*|\s+[{_DASHES}]\s+|\s+)", re.IGNORECASE)
+# فواصل القائمة داخل قيمة واحدة: «B-204، B-205 وB-206»
+_LOT_SEPARATOR_RE = re.compile(r"\s*[,،;؛]\s*(?:(?:and|و)\s+|و(?=[A-Za-z\d]))?|\s+(?:and|or|أو|و)\s+|\s*[&+|]\s*|\s+و(?=[A-Za-z\d])", re.IGNORECASE)
+
+
+# ملاحظة بين قوسين بعد الرقم ليست منه: «B-204 (exp 03/2027)»
+_LOT_NOTE_RE = re.compile(r"\s*\((?=[^)]*(?:exp|qty|mfg|انتهاء|صلاحية|الكمية|علبة))[^)]*\)", re.IGNORECASE)
+_SLASH_LIST_RE = re.compile(r"^([A-Za-z]+)[\s\-]?\d\w*(?:\s*/\s*\1[\s\-]?\d\w*)+$", re.IGNORECASE)
+
+
+# علامات مدى غير الشرطة: B203~B205 وB203..B205 وB203 → B205
+_RANGE_SIGN_RE = re.compile(r"(?<=\w)\s*(?:[~〜→]|\.{2,}|…)\s*(?=\w)")
+# علامات حول الرقم ليست منه: [B-204] و"B-204" و#B204 وB-204*
+_AROUND_LOT = " \t\"'`«»“”‘’[]{}()#*.,;:"
+
+
+def split_lots(lot: str) -> list:
+    """قيمة واحدة فيها أكثر من دفعة تصبح قائمة، و«بين X و Y» تصبح مدى."""
+    text = remove_lot_label(_LOT_NOTE_RE.sub("", " ".join(strip_marks(lot).split())))
+    between = _BETWEEN_RE.match(text)
+    if between:
+        return [f"{between.group(1)} to {between.group(2)}"]
+    text = _RANGE_SIGN_RE.sub(" to ", text)
+    pieces = [piece for piece in _LOT_SEPARATOR_RE.split(text) if piece.strip()]
+    return [part.strip() for piece in pieces for part in (piece.split("/") if _SLASH_LIST_RE.match(piece) else [piece])]
 
 
 def remove_lot_label(lot: str) -> str:
@@ -267,11 +323,12 @@ def looks_like_lot_number(lot: str) -> bool:
 
 
 def clean_lots(lots: list) -> tuple:
-    """ينظف الدفعات: يشيل التسمية، ويستبعد ما ليس رقم دفعة. يعيد (الدفعات, المستبعدة)."""
+    """ينظف الدفعات: يفصل القائمة، ويشيل التسمية، ويستبعد ما ليس رقم دفعة. يعيد (الدفعات, المستبعدة)."""
     kept, dropped = [], []
     for lot in lots:
-        cleaned = remove_lot_label(lot)
-        (kept if looks_like_lot_number(cleaned) else dropped).append(cleaned)
+        for piece in split_lots(lot):
+            cleaned = remove_lot_label(piece.strip(_AROUND_LOT)).strip(_AROUND_LOT)
+            (kept if looks_like_lot_number(cleaned) else dropped).append(cleaned)
     return kept, dropped
 
 
@@ -323,11 +380,14 @@ def parse_notice(case_id: str, raw_text: str, client=None) -> dict:
     result["lots_normalized"] = [normalize_lot(lot) for lot in lots]
     if too_large:
         result["rejected"].append({"field": "lots", "reason": "range_too_large"})
+    unclear = [lot for lot in lots if is_unclear_lot(lot)]
+    for lot in unclear:
+        result["rejected"].append({"field": "lots", "reason": "range_unclear", "value": lot})
 
     result["uncertainties"] = _agent_items(raw_text, tool_input.get("uncertainties"), "note_ar", False)
     result["other_products"] = _agent_items(raw_text, tool_input.get("other_products"), "name", True)
 
     result["missing"] = [name for name in REQUIRED_FIELDS if name not in checked["accepted"]
-                         or (name == "lots" and (too_large or not lots))]
+                         or (name == "lots" and (too_large or unclear or not lots))]
     result["needs_clarification"] = len(result["missing"]) > 0
     return result

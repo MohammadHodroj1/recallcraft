@@ -188,8 +188,15 @@ class StopConditionTests(AgentTestCase):
 
     def test_end_turn_without_finish_sets_error(self):
         case = new_case(RAW)
-        run_step(case, ScriptedClient([text_response("I am done")]))
-        self.assertIn("finish_step", case["error"])
+        client = ScriptedClient([text_response("I am done"), text_response("really done")])
+        run_step(case, client)
+        self.assertIn("without calling finish_step", case["error"])
+        self.assertEqual(sum(e["action"] == "finish_reminder" for e in case["audit_chain"]), 1)
+
+    def test_one_reminder_recovers_a_forgotten_finish(self):
+        case = new_case(RAW)
+        run_step(case, ScriptedClient(MATCHING_SCRIPT[:-1] + [text_response("matching is done"), MATCHING_SCRIPT[-1]]))
+        self.assertEqual((case["state"], case["error"]), ("awaiting_confirmation", None))
 
     def test_refusal_sets_error(self):
         case = new_case(RAW)
@@ -351,7 +358,7 @@ class AlertSafetyTests(AgentTestCase):
         schema = [tool for tool in get_tool_schemas_for_state("executing", case)
                   if tool["name"] == "send_alert"][0]
         properties = schema["input_schema"]["properties"]
-        self.assertEqual(set(properties), {"site", "subject", "body", "channel"})
+        self.assertEqual(set(properties), {"site", "subject", "body"})
         self.assertEqual(properties["site"]["enum"], ["Branch A", "Branch B"])
         self.assertNotIn("to", schema["input_schema"]["required"])
 
@@ -378,6 +385,21 @@ class AlertSafetyTests(AgentTestCase):
         errors = [r["content"] for r in tool_results(client) if r["is_error"]]
         self.assertIn("not a destination", errors[0])
         self.assertIn("no contact", errors[1])
+
+    def test_server_death_while_sending_never_sends_twice(self):
+        plan = [line for line in PLAN_LINES if line["to"] == "Branch A"]
+        case = self.executing_case()
+        case["plan"] = plan
+        with patch("backend.agent.agent_loop.call_tool", side_effect=KeyboardInterrupt) as send:
+            with self.assertRaises(KeyboardInterrupt):  # موت العملية لا يمر على except Exception
+                run_step(case, ScriptedClient([tool_use_response("send_alert", ALERT_INPUT)]))
+        reached = send.call_count
+        saved = case_store.load_case(case["case_id"])
+        self.assertEqual([(a["site"], a["status"], a["error"]) for a in saved["alerts"]], [("Branch A", "queued", "unconfirmed")])
+        with patch("backend.agent.agent_loop.call_tool") as send:
+            run_step(saved, ScriptedClient([tool_use_response("send_alert", ALERT_INPUT), finish("awaiting_receipt")]))
+        send.assert_not_called()
+        self.assertEqual((reached, len(saved["alerts"]), saved["state"]), (1, 1, "awaiting_receipt"))
 
     def test_second_alert_for_same_site_rejected(self):
         case = self.executing_case()
@@ -421,6 +443,11 @@ class EmptyPlanTests(AgentTestCase):
         approve_plan(case)
         self.assertEqual(case["state"], "closed")
         self.assertEqual(case["close_reason"], "no_transfer")
+
+    def test_empty_plan_is_rebuilt_when_the_stock_changed(self):
+        case = self.case_in_state("awaiting_plan_approval", notice=EMPTY_PLAN_NOTICE, plan=[], validated_hash="old")
+        approve_plan(case)
+        self.assertEqual((case["state"], case.get("close_reason")), ("planning", None))
 
     def test_closed_is_allowed_after_plan_approval_state(self):
         self.assertIn("closed", TRANSITIONS["awaiting_plan_approval"])

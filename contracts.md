@@ -15,15 +15,15 @@
 | `inventory_snapshot_hash` | العضو 2 | `case_id` | `{hash}` | لا |
 | `propose_plan` | العضو 1 | `case_id, constraints[]` (كائنات منظمة، انظر أدناه) + `notice` يفرضه الكود (ليس من Claude) | `{lines[{line_id, from, to, lot, qty, expiry, reason}], uncovered[{site, missing_qty}]}` | يكتب خطة pending |
 | `validate_plan` | العضو 1 | `plan` + `notice` و`constraints` يفرضهما الكود (ليسا من Claude) | `[{line_id, valid, invalid_reason}]` | لا |
-| `send_alert` | العضو 3 | `to, subject, body, case_id, channel` (`email` أو `dashboard`) | `{alert_id, status}` | **تنفيذ فقط بعد الموافقة** (الأولوية: الخطوة 4 مراجعة، الخطوة 10 تنفيذ) |
+| `send_alert` | العضو 3 | `to, subject, body, case_id, channel` (`email` أو `dashboard`) | `{alert_id, status}` ومعهما `error` إن فشل الإيميل | **تنفيذ فقط بعد الموافقة** (الأولوية: الخطوة 4 مراجعة، الخطوة 10 تنفيذ) |
 | `log_event` | العضو 2 | `case_id, actor (agent/user), action, details` | `{event_id, time}` | يكتب في سجل التدقيق فقط (لا يُحذف ولا يُعدّل) |
 
 > وافق العضو 2 على حقول نتائج `find_matches` وإضافة `log_event`. يتطلب حساب الأثر تمرير البلاغ وقرارات المسؤول كما هو موضح أدناه، ويحتاج هذا التغيير تنسيق الربط مع العضوين 1 و3.
 
 ### قواعد ثابتة
 - حقول `parse_notice` الإلزامية أربعة: `product` و`lots` و`strength` و`form`. نقص أي منها (أو رفض اقتباسه) يضع القضية في `needs_clarification` ويدرج الاسم في `missing`.
-- بعد التحليل يضيف الكود `notice.checks` (`backend/agent/notice_checks.py`): `blocking` (أكثر من مستحضر، تركيز أو شكل متعارض، دفعة مذكورة لم تُستخرج) يوقف المطابقة بـ `needs_clarification`؛ و`doubts` و`dangers` و`related_cases` للعرض فقط. التوضيح الذي يذكر موضوع المشكلة يحسمها.
-- `send_alert` كما يراه Claude: `{site, subject, body, channel}` فقط، و`site` محصور بوجهات الخطة الحالية. الكود يحوّل الموقع إلى `to` (من `site_contacts.py`) ويفرض `case_id`، ويرفض موقعاً مجهولاً أو تنبيهاً ثانياً لموقع نفسه في الخطة. توقيع الدالة نفسها (`to, subject, body, case_id, channel`) لم يتغير.
+- بعد التحليل يضيف الكود `notice.checks` (`backend/agent/notice_checks.py`): `blocking` (أكثر من مستحضر، تركيز أو شكل متعارض، دفعة مذكورة لم تُستخرج، أو تاريخا انتهاء لدفعة واحدة) يوقف المطابقة بـ `needs_clarification`؛ و`doubts` و`dangers` و`related_cases` للعرض فقط. التوضيح الذي يذكر موضوع المشكلة يحسمها.
+- `send_alert` كما يراه Claude: `{site, subject, body}` فقط، و`site` محصور بوجهات الخطة الحالية. الكود يثبّت `channel=email`، ويرفض أي رقم في النص لا يخص هذا الفرع، ثم يضيف الكميات والدفعات والصلاحيات من الخطة المعتمدة. الكود يحوّل الموقع إلى `to` (من `site_contacts.py`) ويفرض `case_id`، ويرفض موقعاً مجهولاً أو تنبيهاً ثانياً لموقع نفسه في الخطة. توقيع الدالة نفسها (`to, subject, body, case_id, channel`) لم يتغير.
 - `propose_plan` و`validate_plan` يفرض الكود عليهما أيضاً `suspended` (أسطر الموافقة 1: `[{site, lot}]`) و`today` (من `as_of` في القضية إن وُجد). خطة فارغة تُغلق عند الموافقة 2 بالسبب `no_transfer`.
 - قيم `decision` الوحيدة: `matched` · `review` · `excluded`. القرار بقاعدة في الكود، لا بثقة النموذج.
 - كل حقل في `parse_notice` معه اقتباس حرفي في `quotes`، ويتحقق الكود أن النص موجود حرفياً في البلاغ، وإلا يُرفض الحقل.
@@ -43,17 +43,19 @@
 - مراجع الصفوف تعتمد ترتيب ملفات CSV وقد تتغير عند إدراج صفوف أو حذفها. لذلك يحفظ الوكيل عند `find_matches` بصمة معنى الصفوف غير المستبعدة (`rows_fingerprint`: المرجع والموقع والمنتج والتركيز والشكل والدفعة والقرار، بلا الكميات)، ويعيد حسابها عند الموافقة 1 وقبل التخطيط وعند الموافقة 2. إذا اختلفت تعود القضية إلى `matching` بقرار من الكود وحده، وتُمسح الصفوف المؤكدة وما بني عليها. تغير الكميات وحده لا يغيرها، ويكفيه إعادة التخطيط عبر بصمة المخزون الكاملة (`inventory_snapshot_hash`) لجميع ملفات CSV بأسمائها ومحتوياتها.
 - `available` مجموع كميات الدفعات المتاحة للمستحضر في الموقع، و`daily_demand` معدل الطلب الواحد للمستحضر في الموقع، و`days_cover` ناتج القسمة مقربًا لمنزلة عشرية. يقارَن الناتج قبل التقريب بحد خمسة أيام. `dispensed_before_stop` مجموع الصرف المسجل للصفوف المؤكدة. عندما يكون الطلب صفرًا تكون `days_cover` و`below_threshold` و`shortage_date` قيمًا فارغة (`null`). تاريخ النفاد تقديري من `today`، أو تاريخ الجهاز إذا لم يُمرر، مع تقريب مدة التغطية للأعلى. يمرر الوكيل تاريخ `as_of` للقضية في `today` عند توفره.
 - `log_event` تضيف حدثًا إلى `backend/data/audit.sqlite3`، و`get_events(case_id)` تقرأ أحداث الحالة بترتيب إضافتها. ينشأ الملف محليًا عند أول استخدام ولا يُرفع إلى Git.
-- هذه واجهة أدوات البيانات الحالية. حفظ الحالات وقرارات الموافقة وربطها بالأدوات وانتقالات الوكيل وواجهات الموافقة ما زالت بحاجة تنفيذ من الأعضاء المسؤولين عنها.
+- هذه واجهة أدوات البيانات الحالية. حفظ الحالات والموافقات وانتقالات الوكيل منفّذة في `backend/agent/` و`backend/api/live_app.py`.
 
 ## 3. نقاط API وحالات الحالة (العضو 3)
 
 ### حالات القضية
-`matching` · `needs_clarification` · `awaiting_confirmation` · `planning` · `awaiting_plan_approval` · `executing` · `awaiting_receipt` · `closed` (السبب: `done` أو `no_impact`).
+`matching` · `needs_clarification` · `awaiting_confirmation` · `planning` · `awaiting_plan_approval` · `executing` · `awaiting_receipt` · `closed` (السبب: `done` أو `done_with_shortage` أو `no_impact` أو `no_transfer`).
 الأسماء ثابتة بالإنجليزي. التفاصيل والانتقالات والمؤجّل في [README.md](README.md).
 
-### نقاط API
+### نقاط API القديمة (مرجع تاريخي)
 
-كل الاستجابات تُعيد `application/json`. 경우 الخطأ تُعيد رمز HTTP مناسب مع `{detail: ...}`.
+> النقاط من `GET /cases` حتى `POST /tasks/{task_id}/confirm` هي عقد النسخة الأولى (`backend/api/main.py`). المرجع الحالي هو `backend/api/live_app.py` تحت `/api/cases`.
+
+كل الاستجابات تُعيد `application/json`. عند الخطأ تُعيد رمز HTTP مناسب مع `{detail: ...}`.
 
 #### `GET /cases`
 القائمة المختصرة للقضايا المرتبة (القضايا بانتظار قرار أولاً).
@@ -92,6 +94,16 @@
 - `GET /api/cases/{case_id}/branch-links` → `[{site, url}]` لوجهات نسخة الخطة الحالية (فارغة قبل الاعتماد). الرابط فيه `token` موقّع: فرع واحد، `plan_revision` واحدة، صالح 72 ساعة. لا يُحفظ الرمز في القضية. يمنع خطأ الفرع والرابط القديم، ولا يمنع مهاجماً لأن الواجهة بلا تسجيل دخول في نسخة العرض. ضع `RECALLCRAFT_LINK_SECRET` حتى تبقى الروابط صالحة بعد إعادة تشغيل الخادم.
 - `POST /api/cases/{case_id}/receipt` بجسد `{site, token}`. رمز ناقص أو لفرع آخر أو لخطة قديمة أو منتهي = 403 بلا تسجيل في السجل.
 - `POST /api/cases/{case_id}/receipt-issue` بجسد `{site, token, kind, received_qty, note}` حيث `kind ∈ {short, wrong_lot, damaged}`؛ مع `short` يكون `0 ≤ received_qty < المطلوب`، ومع غيره حتى المطلوب و`note` حتى 300 حرف. يُضاف إلى `receipt_issues[]` (`{site, kind, expected_qty, received_qty, note, at}`) وحدث `receipt_issue`. لا يُحسب استلاماً ولا يغيّر الحالة، ويبقى الاستلام الكامل ممكناً بعده. يُصفَّر مع `received_sites` عند إعادة التخطيط.
+- قرارات الصيدلي بعد مشكلة استلام (كلها 202، و409 عند نسخة قديمة أو حالة غير مناسبة):
+  - `POST /receipt-settle` بجسد `{site, accepted_qty, plan_revision}`: يعتمد العلب السليمة (`0 ≤ accepted_qty < المطلوب`) لفرع سجّل مشكلة. لا يُغلق القضية ما دام في `shortfalls[]` نقص.
+  - `POST /compensate` بجسد `{plan_revision}`: خطة للناقص فقط يبنيها الكود بلا Claude وتنتقل إلى `awaiting_plan_approval`. الجولة السابقة تُحفظ في `receipt_rounds[]`. `POST /compensate/cancel` يرجع للقرار.
+  - `POST /close-short` بجسد `{plan_revision}`: إغلاق بالسبب `done_with_shortage`.
+- `POST /api/cases/{case_id}/alerts/resend` بجسد `{site}`: يعيد إيميلاً حالته `queued` فقط، حتى 5 محاولات. `alerts[].error ∈ {not_configured, recorded_mode, auth_failed, recipient_refused, connection_failed, send_failed}`.
+- مع `RECALLCRAFT_PHARMACIST_KEY` كل `/api/*` يحتاج الترويسة `X-Pharmacist-Key` (مرمّزة URL)، وإلا 401. الاستثناء: `POST receipt` و`receipt-issue` بالرمز في الجسد، و`GET /api/cases/{case_id}` بترويستي `X-Branch-Token` و`X-Branch-Site`.
+- مع `RECALLCRAFT_PHARMACIST_EMAIL` كل `receipt-issue` مقبول يرسل إيميلاً للصيدلي (حتى 10 لكل قضية) ويسجل `pharmacist_emailed`.
+- `POST /constraints/remove` يعمل أيضاً في `awaiting_receipt` عند وجود نقص مفتوح: يزيل القيد فقط بلا إعادة تخطيط. الجسد `{index, plan_revision, constraints}` و`constraints` هي القائمة كما عُرضت، وأي اختلاف = 409 (نقرة مكررة لا تحذف قيداً ثانياً).
+- `alerts[].error = unconfirmed`: انقطع الخادم أثناء إرسال تنبيه، فلا يُعاد تلقائياً ويقرر الصيدلي.
+- `as_of` تاريخ ISO صالح، وغيره 422 قبل فتح القضية.
 - إيميل التنبيه يضيف الكود رابط الفرع الموقّع وقت الإرسال فقط، إن عُرف عنوان الموقع (`RECALLCRAFT_PUBLIC_URL` أو `RENDER_EXTERNAL_URL`).
 - `phone_approval.nonce` لا يظهر في `GET /api/cases/{case_id}`.
 
