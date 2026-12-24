@@ -123,7 +123,7 @@ dialog[open],.appear{animation:enter .25s var(--ease) both}
 .sub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:14px}
 .grid,.home,.pair{display:grid;gap:18px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
 .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
-.home{grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);align-items:stretch}
+.home{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:stretch}  /* النموذج أعرض من الصورة: هو مكان الشغل */
 .hero,.studio{background:radial-gradient(ellipse at 16% 89%,#0d8166c4,transparent 65%),linear-gradient(132deg,#004637,#003c32);color:white;border-radius:23px;position:relative;isolation:isolate;overflow:hidden}
 .studio:before,.hero:before{position:absolute;content:"";inset:0;z-index:-1;opacity:.46;background:linear-gradient(25deg,transparent 49.35%,#a6edd721 50%,transparent 50.65%) 0 0/135px 63px,linear-gradient(-25deg,transparent 49.35%,#a6edd721 50%,transparent 50.65%) 0 0/135px 63px,radial-gradient(circle,#e0fff42e 1px,transparent 1.5px) 0 0/31px 31px;mask-image:linear-gradient(90deg,#000,transparent 94%)}
 .hero{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,2.6vw,44px) clamp(24px,3vw,48px) 15px}
@@ -784,6 +784,9 @@ textarea:focus,input:focus,select:focus{background:white}
 .night .attnChip{background:#4a3a1c;color:#ffd99a}.night .attnChip.red{background:#5a2420;color:#ffc4bd}
 .samples.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.samples.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:440px){.samples.c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* زر بدء التحليل يظهر على شاشة اللابتوب بلا نزول */
+@media(min-width:1151px){.samples.c2{grid-template-columns:repeat(4,minmax(0,1fr))}.composer #raw{min-height:clamp(108px,15vh,158px)}}
+@container (min-width:540px){.home .coach #sampleInfo{min-height:calc(2lh + 32px)}}
 .attnBody>.notice{background:none;border:0;border-top:1px solid #e9c28466;border-radius:0;padding:10px 4px;box-shadow:none}
 .attn.hasDanger .attnBody>.notice{border-top-color:#e39b9466}
 .night .attnBody>.notice{border-top-color:#8a6a3566}
