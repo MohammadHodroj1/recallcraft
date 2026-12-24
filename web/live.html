@@ -829,7 +829,7 @@ map:'M5 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6M19 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M8 6h9a3 
 bars:'M3 3v17h18M8 15v-4m5 4V5m5 10V8',
 pill:'M4 12l8-8a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8',
 list:'M10 6h11M10 12h11M10 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2',
-reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7',play:'M6 4l14 8-14 8z',pause:'M8 5v14M16 5v14',
+reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7',play:'M6 4l14 8-14 8z',
 info:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20M12 11v5m0-9v.5',
 clip:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
 clock:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20M12 6v6l4 2',
@@ -1766,7 +1766,7 @@ function applyAppearance(){
 function settings(){
   const labels={art:'الرسومات التوضيحية',motion:'الحركة',guide:'المرشد حَبّوب'};
   popup('الإعدادات',Object.keys(labels).map(k=>`<label class="cardline choice"><input type="checkbox" data-pref="${k}" ${prefs[k]?'checked':''}>${labels[k]}</label>`).join('')+
-    '<p class="muted small">تُحفظ الخيارات على هذا الجهاز، وتُحترم إعدادات تقليل الحركة في النظام.</p>','sliders');
+    '<p class="muted small">عند إيقاف الحركة، تنتقل بين خطوات التحليل بنفسك. تُحفظ الخيارات على هذا الجهاز، وتُحترم إعدادات تقليل الحركة في النظام.</p>','sliders');
 }
 function setPref(key,value){
   prefs[key]=value;
@@ -2840,7 +2840,7 @@ function analysis(c){
     <div class="anScene" id="anScene">${anScene(c,st)}</div>
     <div class="anTalk">${mascot(st.name==='finish_step'?'turn':'look')}<p><b>حَبّوب</b>${hint}</p></div>
     <div class="anBar" aria-hidden="true">${steps.map((s,i)=>`<i class="${i<anIndex?'on':i===anIndex?'cur':''}"></i>`).join('')}${next.map(()=>'<i></i>').join('')}</div>${live?'<div class="rail"></div>':''}</section>
-    <div class="anPlayer">${btn('anPlay',anTimer?'إيقاف مؤقت':'تشغيل',anTimer?'pause':'play','outline')}${btn('anPrev','السابق','','outline',anIndex?'':'disabled')}${btn('anNext','التالي','','outline',anIndex<steps.length-1?'':'disabled')}</div>
+    <div class="anPlayer">${btn('anPrev','السابق','','outline',anIndex?'':'disabled')}${btn('anNext','التالي','','outline',anIndex<steps.length-1?'':'disabled')}</div>
     ${analysisFoot(c,live,anIndex>=steps.length-1)}</div>
   ${panel(h2('خطوات الوكيل','list')+`<div class="anSteps">${steps.map((s,i)=>`<button class="anStep ${s.error?'err':i<anIndex?'done':i===anIndex?'cur':''}" data-act="anStep" data-i="${i}" ${i===anIndex?'aria-current="step"':''}><i>${s.error?ic('alert'):i<anIndex?ic('check'):i+1}</i><span><strong>${anText[s.name]?.[0]?(actions[s.name]?.[0]||s.name):esc(s.name)}</strong>${s.running?'<small>جارٍ التنفيذ…</small>':''}</span></button>`).join('')}
     ${next.map(name=>`<div class="anStep wait"><i>${ic('clock')}</i><span><strong>${actions[name][0]}</strong><small>بانتظار الوكيل</small></span></div>`).join('')}</div>
@@ -2873,19 +2873,13 @@ function showAnalysis(on){
   analysisOpen=on; if(on)anIndex=0; render(current); scrollTo({top:0,behavior:calm()?'instant':'smooth'});
 }
 function anGo(i,stop=true){if(stop){clearInterval(anTimer);anTimer=0}anIndex=i;render(current)}
-function anPlay(){
-  if(anTimer){clearInterval(anTimer);anTimer=0;render(current);return}
-  const steps=analysisSteps(current); if(anIndex>=steps.length-1)anIndex=0;
-  anAuto();render(current);
-}
 function anAuto(){
   clearInterval(anTimer);
-  anTimer=setInterval(()=>{  // وقت القراءة نفسه حتى مع إيقاف الحركة
-    if(anIndex<analysisSteps(current).length-1)anIndex++;
-    else if(analysisLive(current))return;  // وصلنا للوكيل: ننتظر خطوته التالية
-    else{clearInterval(anTimer);anTimer=0}
-    render(current);
-  },2600);
+  anTimer=setInterval(()=>{
+    if(!prefs.motion)return;  // بلا زر إيقاف، إعداد «الحركة» هو الذي يوقف التقدّم التلقائي
+    if(anIndex<analysisSteps(current).length-1){anIndex++;render(current)}
+    else if(!analysisLive(current)){clearInterval(anTimer);anTimer=0}  // وإلا ننتظر خطوة الوكيل التالية
+  },1400);
 }
 addEventListener('resize',()=>anWires());
 const focusKeep=RC.focusKeeper(main);
@@ -3195,7 +3189,6 @@ document.addEventListener('click',e=>{
     case 'night': setNight(!isNight());break;
     case 'analysis': showAnalysis(true);break;
     case 'toGate': showAnalysis(false);break;
-    case 'anPlay': anPlay();break;
     case 'anPrev': anGo(anIndex-1);break;
     case 'anNext': anGo(anIndex+1);break;
     case 'anStep': anGo(Number(b.dataset.i));break;
