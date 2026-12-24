@@ -73,9 +73,13 @@ def is_same_product(row: dict, notice: dict) -> bool:
 
 
 def mark_suspended_rows(rows: list, suspended: list) -> list:
-    """نسخ من الصفوف يوسم فيها suspended كل صف (موقع، دفعة) أكده الإنسان في الموافقة 1."""
+    """نسخ من الصفوف يوسم فيها suspended كل صف (موقع، دفعة) أكده الإنسان في الموافقة 1.
+
+    lot_suspended: الدفعة نفسها معلقة في أي موقع. رقم الدفعة تشغيلة واحدة، فلا نعوّض فرعاً بما علّقناه عنده."""
     pairs = {(normalize_text(item["site"]), normalize_lot(item["lot"])) for item in suspended or []}
-    return [{**row, "suspended": (normalize_text(row["site"]), normalize_lot(row["lot"])) in pairs}
+    lots = {lot for _site, lot in pairs}
+    return [{**row, "suspended": (normalize_text(row["site"]), normalize_lot(row["lot"])) in pairs,
+             "lot_suspended": normalize_lot(row["lot"]) in lots}
             for row in rows]
 
 
@@ -85,8 +89,8 @@ def is_recalled_lot(row: dict, notice: dict) -> bool:
 
 
 def is_held_lot(row: dict, notice: dict) -> bool:
-    """دفعة مذكورة في البلاغ ولم يُحسم وضعها: لا تكون مصدراً لبديل، ولا تُحسب معلقة (الصيدلي لم يؤكدها)."""
-    return normalize_lot(row["lot"]) in notice.get("held_lots", ())
+    """دفعة معلقة في موقع آخر، أو مذكورة في البلاغ ولم يُحسم وضعها: لا تكون مصدراً لبديل، ولا تُحسب معلقة هنا."""
+    return bool(row.get("lot_suspended")) or normalize_lot(row["lot"]) in notice.get("held_lots", ())
 
 
 def has_enough_shelf_life(row: dict, today: date) -> bool:
@@ -210,8 +214,9 @@ def describe_sources(rows: list, notice: dict, today: date) -> list:
         if site in sites_in_need:
             continue
         keep = total - calculate_site_surplus(site, total, demand.get(site, 0))
+        allowed = sum(row["qty"] for row in list_eligible_rows(rows, notice, [], today) if row["site"] == site)
         sources.append({"site": site, "stock": total, "keep": round(keep, 1),
-                        "movable": max(0, int(total - keep) // PACK_SIZE * PACK_SIZE)})
+                        "movable": max(0, int(min(total - keep, allowed)) // PACK_SIZE * PACK_SIZE)})
     return sources
 
 

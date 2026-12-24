@@ -178,6 +178,14 @@ class SuspendedAndRobustnessTests(unittest.TestCase):
         self.assertEqual({line["from"] for line in lines}, {"Branch C"})
         self.assertIn("Warehouse", {line["from"] for line in build_plan(rows, NOTICE, [], TODAY)["lines"]})
 
+    def test_lot_suspended_at_one_site_never_comes_back_from_another(self):
+        rows = [make_row("Branch A", "X1", 40, demand=8), make_row("Warehouse", "X1", 60, expiry="2027-06"),
+                make_row("Warehouse", "W1", 100)]
+        plan = build_plan(rows, NOTICE, [], TODAY, [{"site": "Branch A", "lot": "x-1"}])
+        self.assertEqual({line["lot"] for line in plan["lines"]}, {"W1"})
+        # الشاشة: لا نقول إن 140 قابلة للنقل و60 منها ممنوعة
+        self.assertEqual(plan["sources"], [{"site": "Warehouse", "stock": 160, "keep": 20, "movable": 100}])
+
     def test_daily_demand_none_is_zero(self):
         rows = [make_row("Branch A", "X1", 0, demand=8), {**make_row("Branch C", "C1", 100), "daily_demand": None},
                 make_row("Warehouse", "W1", 100)]

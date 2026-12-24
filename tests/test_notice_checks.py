@@ -25,6 +25,12 @@ def notice(lots, **extra):
     return {"product": "Amoxicillin", "lots_normalized": lots, "quotes": {"product": "Amoxicillin"}, **extra}
 
 
+class IdenticalLettersTests(unittest.TestCase):
+    def test_forgotten_lot_with_a_russian_letter_still_stops_the_case(self):
+        text = "Product: Amoxicillin 500 mg Capsules\nLots: B-204, \u0412-311"  # В روسية، والوكيل نسيها
+        self.assertEqual(codes(check_notice(text, notice(["B204"]))["blocking"]), ["lot_not_extracted"])
+
+
 class SampleNoticesTests(unittest.TestCase):
     def test_no_sample_notice_is_blocked_or_doubted(self):
         for path in sorted(list(NOTICES.glob("*.txt")) + list(ATTACKS.glob("*.txt"))):

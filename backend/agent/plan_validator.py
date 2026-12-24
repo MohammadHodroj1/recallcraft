@@ -96,11 +96,13 @@ def check_same_product(line: dict, context: dict) -> str | None:
 def check_lot_not_recalled(line: dict, context: dict) -> str | None:
     """الدفعة ليست ضمن الدفعات المسحوبة."""
     source = find_source_row(line, context)
+    if is_recalled_lot(source, context["notice"]):
+        return f"الدفعة {line['lot']} مسحوبة ولا يجوز نقلها"
+    if source.get("lot_suspended"):
+        return f"الدفعة {line['lot']} معلّقة في موقع آخر من القضية نفسها، فلا تصلح بديلاً"
     if is_held_lot(source, context["notice"]):
         return f"الدفعة {line['lot']} مذكورة في البلاغ ولم يُحسم وضعها، فلا تصلح بديلاً"
-    if not is_recalled_lot(source, context["notice"]):
-        return None
-    return f"الدفعة {line['lot']} مسحوبة ولا يجوز نقلها"
+    return None
 
 
 def check_shelf_life(line: dict, context: dict) -> str | None:

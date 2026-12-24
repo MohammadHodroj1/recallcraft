@@ -14,7 +14,7 @@
 
 | Measure | Result | Where to check |
 |---|---|---|
-| Automated tests | **574 of 574 pass** (23 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
+| Automated tests | **580 of 580 pass** (24 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
 | Attack Lab | **9 of 9 attacks held**: invented quotes and lots, hidden instructions, forced recipients, skipped approvals, stale approvals, invented numbers, malicious links, and a live poisoned notice read by real Claude. | [Attack Lab report](docs/attack_lab.md) |
 | Extraction benchmark | **19 of 19 lot lists fully correct** on 20 real openFDA enforcement records, with **0 lots invented**. | [Benchmark](docs/benchmark.md) |
 | Hosted end to end | `CASE-54ef89` on Render: 170 packs matched, stale approval rejected (HTTP 409), **both branch emails delivered over Gmail SMTP**, both receipts, closed `done`. | [Hosted live run](#hosted-live-run-15-dec-2026) |
@@ -39,7 +39,7 @@ Each guard closes one way a mistake could get through. All of them run in code, 
 |---|---|
 | **Tools per stage** | Matching offers 5 tools, planning 5 and execution only `send_alert`. Claude never receives the audit writer. Transitions go through `finish_step` and code checks each one. |
 | **Show me where it says that** | Every extracted field needs a verbatim quote. Code rejects a missing quote, an over-long quote, a quote not in the notice or a value not in its quote. Product, lot, strength and form are required; a missing one pauses the case for clarification. |
-| **Careful lot handling** | `B-204`, `b/204` and `B 204` all become `B204`. A letter O beside zeros, such as `P1O0`, goes to human review instead of being guessed. Lot ranges wider than 50 are rejected. |
+| **Careful lot handling** | `B-204`, `b/204` and `B 204` all become `B204`. A character that looks like another one (O/0, I and L/1, Z/2, S/5, G/6, B/8), such as `P1O0` or `8-204`, goes to human review instead of being guessed or dropped. Once a lot is suspended at one site, no plan can send that lot from another site. Lot ranges wider than 50 are rejected. |
 | **Matching with evidence** | Each stock row gets four checks (product, strength, form, lot), each with Arabic evidence. Any mismatch excludes the row; any doubt sends it to review. Strength must match exactly, and Arabic terms and digits are normalised. In the sample data, Branch C holds the same lot number on a different product and is correctly excluded. |
 | **Real identity check** | RxNorm must return a name that resembles the notice (80% similarity) or one of eight international and US names for the same substance, such as paracetamol and acetaminophen. |
 | **Plan checker** | Ten rules on every line: valid quantity, different sites, known sites, the source holds the lot, same product, not the recalled lot, enough shelf life, first-expiring first (FEFO), the source keeps its reserve, and the pharmacist's constraints. |
@@ -274,7 +274,7 @@ Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run, 23 Dec 2026 · 574 of 574 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
+**Team test run, 24 Dec 2026 · 580 of 580 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
 
 | Symptom | Check |
 |---|---|

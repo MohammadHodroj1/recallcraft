@@ -140,6 +140,11 @@ class ReviewFixTests(unittest.TestCase):
         self.assertIn("مسحوبة", results[0]["invalid_reason"])
         self.assertIsNone(validate_plan_lines([make_line()], get_inventory_rows(), NOTICE, [], TODAY)[0]["invalid_reason"])
 
+    def test_lot_suspended_at_another_site_rejected_as_source(self):
+        suspended = [{"site": "Branch A", "lot": "B311"}]
+        results = validate_plan_lines([make_line()], get_inventory_rows(), NOTICE, [], TODAY, suspended)
+        self.assertIn("معلّقة في موقع آخر", results[0]["invalid_reason"])
+
     def test_validate_plan_tool_accepts_suspended(self):
         result = validate_plan([BASE_LINE], notice=NOTICE, suspended=[{"site": "Warehouse", "lot": "B311"}],
                                today=TODAY)

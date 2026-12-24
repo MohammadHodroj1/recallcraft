@@ -125,6 +125,15 @@ def _digits(value: str) -> str:
     return "".join(ch for ch in value if ch.isdigit())
 
 
+# حروف وأرقام تتشابه بالعين: O/0، I وL/1، Z/2، S/5، G/6، B/8. من يكتب من ورقة ممسوحة يخلط بينها
+LOOKALIKES = str.maketrans("OILZSGB", "0112568")
+
+
+def _looks_like_lot(notice_lot: str, row_lot: str) -> bool:
+    """الفرق حرف مكان رقم يشبهه (8-204 وB-204). تشابه فقط: الصيدلي يقرر، ولا يصير تطابقاً."""
+    return notice_lot.translate(LOOKALIKES) == row_lot.translate(LOOKALIKES)
+
+
 def _is_near_lot(notice_lot: str, row_lot: str) -> bool:
     """نفس الرقم مع فرق في الكتابة: حرف ناقص («B203, 204»)، أو أصفار زائدة (B-0204)، أو نقطة وشرطة سفلية.
 
@@ -217,9 +226,8 @@ def find_matches(case_id: str, notice: dict) -> list:
                     ok, detail = None, "رقم الدفعة ناقص ويحتاج مراجعة"
                 elif actual_lot in lots:
                     ok, detail = True, f"الدفعة {row['lot']} مطابقة بعد توحيد الصيغة"
-                elif any(actual_lot.replace("O", "0") == lot.replace("O", "0")
-                         for lot in lots):
-                    ok, detail = None, "تشابه حرف O مكان صفر في رقم الدفعة"
+                elif any(_looks_like_lot(lot, actual_lot) for lot in lots):
+                    ok, detail = None, f"رقم الدفعة في البلاغ يشبه {row['lot']}، والفرق حرف مكان رقم مثل O و0 أو B و8. أكّد الصف"
                 elif any(_is_near_lot(lot, actual_lot) for lot in lots):
                     ok, detail = None, f"رقم الدفعة في البلاغ قريب من {row['lot']} مع فرق في الكتابة، أكّد الصف"
                 elif any(has_arabic(lot) and _digits(lot) and _digits(lot) == _digits(actual_lot) for lot in lots):

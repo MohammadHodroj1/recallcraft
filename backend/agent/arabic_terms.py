@@ -9,11 +9,14 @@ DIGITS = {code: ord("0") + index for start in (0x0660, 0x06F0) for index, code i
 _LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ک": "ك", "ی": "ي"})
 # فاصل آلاف صريح: 1,000 و 5٬000 (ثلاث خانات بعده، ولا يبدأ بصفر)
 _THOUSANDS = re.compile(r"(?<![\d.,])([1-9]\d{0,2})((?:[,٬]\d{3})+)(?![\d,٬])")
+# حروف روسية ثم يونانية رسمها نفس رسم اللاتيني: В الروسية وB لا يفرقهما أحد بالعين، والمقارنة تراهما مختلفين
+_SAME_SHAPE = str.maketrans("АВЕКМНОРСТУХІЈЅаеорсухіјѕ" "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ",
+                            "ABEKMHOPCTYXIJSaeopcyxijs" "ABEZHIKMNOPTYX")
 
 
 def strip_marks(text) -> str:
-    """يشيل التشكيل والتطويل ومحارف الاتجاه الخفية (تأتي مع نسخ PDF)، ويبقي الحروف كما هي."""
-    return "".join(ch for ch in str(text or "")
+    """يشيل التشكيل والتطويل ومحارف الاتجاه الخفية، ويوحّد الحروف المتطابقة رسماً (كلها تأتي مع نسخ PDF)."""
+    return "".join(ch for ch in str(text or "").translate(_SAME_SHAPE)
                    if ch != "ـ" and unicodedata.category(ch) != "Cf" and not "ً" <= ch <= "ْ" and ch != "ٰ")
 
 

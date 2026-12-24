@@ -2251,10 +2251,11 @@ function gate(c){
       ${c.summaries?.matching?panel(`<details id="summary" ${overlap(c)?'open':''}><summary>ملخّص الوكيل</summary><p>${esc(c.summaries.matching)}</p></details>`):''}</div></div>`;
 }
 function confirmRows(c){
-  const rows=chosen(c);
+  const rows=chosen(c), lotKey=l=>String(l.lot??'').replace(/[\s\-/]/g,'').toUpperCase(), held=new Set(rows.map(lotKey));
+  const left=eligible(c).filter(l=>!rows.includes(l)&&held.has(lotKey(l)));  // الدفعة نفسها متروكة في موقع آخر: قد يكون سهواً
   if(eligible(c).some(l=>l.decision==='review'&&!decisions.has(l.row_ref)))return;
   popup(rows.length?'تأكيد الصفوف المحددة':'إغلاق دون تعليق',
-    `<div class="stack">${rows.length?rows.map(l=>kv(siteName(l.site)+' · '+show(l.lot),packs(l.qty))).join('')+notice('سيُسجَّل التعليق داخل القضية، ثم يبدأ إعداد خطة النقل.'):notice((overlap(c)?'هناك صفوف مستبعدة تحمل رقم الدفعة الموحّد. ':'لم تحدّد أي صف. ')+'هل تؤكد إغلاق القضية دون تسجيل كميات معلّقة؟','yellow')}
+    `<div class="stack">${rows.length?rows.map(l=>kv(siteName(l.site)+' · '+show(l.lot),packs(l.qty))).join('')+(left.length?notice('الدفعة نفسها موجودة أيضًا في '+[...new Set(left.map(l=>siteName(l.site)))].join('، ')+' ولم تحدّدها، فلن تُعلَّق هناك ولن تقترحها الخطة بديلًا. تأكد أن هذا مقصود.','yellow'):'')+notice('سيُسجَّل التعليق داخل القضية، ثم يبدأ إعداد خطة النقل.'):notice((overlap(c)?'هناك صفوف مستبعدة تحمل رقم الدفعة الموحّد. ':'لم تحدّد أي صف. ')+'هل تؤكد إغلاق القضية دون تسجيل كميات معلّقة؟','yellow')}
     <div class="row">${btn('submitConfirm',rows.length?'تأكيد ومتابعة':'تأكيد الإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'clip');
 }
 // One map node per site. Consolidate transfers sharing the same endpoints.

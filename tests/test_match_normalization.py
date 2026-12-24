@@ -19,6 +19,11 @@ class LotFormatTests(unittest.TestCase):
         matched = kept({**AMOX, "lots": ["B–204", "B‑311"]}, "matched")
         self.assertEqual(len(matched), 7)
 
+    def test_russian_and_greek_letters_that_look_identical_match(self):
+        for lot in ("\u0412-204", "\u0392-204"):  # В روسية، Β يونانية
+            with self.subTest(lot=ascii(lot)):
+                self.assertEqual(kept({**AMOX, "lots": [lot]}, "matched"), REFERENCE)
+
 
 class WordingTests(unittest.TestCase):
     def test_arabic_notice_goes_to_review_and_syrup_stays_excluded(self):
