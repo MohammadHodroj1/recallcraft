@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- حَبّوب مبسّط ليبقى واضحاً بحجم 16 بكسل. الرسمة الكاملة في brand.js -->
+<defs><linearGradient id="c" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#fff"/><stop offset=".65" stop-color="#fff3d9"/><stop offset="1" stop-color="#f4cca1"/></linearGradient></defs>
+<rect x="4" width="56" height="64" rx="28" fill="#003f33"/>
+<path d="M8 40V28a24 24 0 0 1 48 0v12Z" fill="url(#c)"/>
+<path d="M8 44H56a24 16 0 0 1-48 0Z" fill="#1fc896"/><path d="M22 44h20L32 57Z" fill="#fff"/>
+<g fill="#142e27"><ellipse cx="22" cy="23" rx="5.5" ry="7.5"/><ellipse cx="42" cy="23" rx="5.5" ry="7.5"/></g>
+<g fill="#fff"><circle cx="20.5" cy="20" r="1.9"/><circle cx="40.5" cy="20" r="1.9"/></g>
+<path d="M26.5 33q5.5 4.5 11 0" fill="none" stroke="#142e27" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
