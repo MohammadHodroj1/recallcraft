@@ -55,6 +55,40 @@ class PageScriptTests(unittest.TestCase):
                                         capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, f"{page}: {result.stderr.decode('utf-8', 'replace')[:400]}")
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_links_flagged_by_google_reach_the_red_box_before_approval(self):
+        page = read("live.html")
+        code = page[page.index("const outLink="):page.index("// فحص سريع قبل الإرسال")]
+        helpers = ("const arr=v=>Array.isArray(v)?v:[],esc=v=>String(v??'').replace(/</g,'&lt;'),show=esc,ic=()=>'',"
+                   "notice=(html,tone)=>`<div class=\"${tone}\">${html}</div>`;")
+
+        def render(unsafe, state="awaiting_confirmation"):
+            links = {"urls_checked": 3, "source": "live", **({} if unsafe is None else {"unsafe": unsafe})}
+            case = {"state": state, "notice": {"checks": {"blocking": [], "doubts": [], "dangers": []}}, "link_check": links}
+            script = f"{helpers}{code}\nprocess.stdout.write(noticeChecks({json.dumps(case)}))"
+            result = subprocess.run(["node", "-"], input=script.encode("utf-8"), capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace")[:400])
+            return result.stdout.decode("utf-8")
+
+        self.assertEqual(render([]), "")
+        shown = render([{"url": "https://phish.example.test/a", "threat_type": "SOCIAL_ENGINEERING"},
+                        {"url": "https://phish.example.test/<b>", "threat_type": "SOCIAL_ENGINEERING"},
+                        {"url": "https://bad.example.test/x", "threat_type": "NEW_THREAT_TYPE"}])
+        self.assertIn("محتوى مشبوه 2", shown)  # نوعان، لا ثلاثة تحذيرات
+        for expected in ('class="red"', "يُشتبه بأنه للتصيّد", "https://phish.example.test/a", "https://phish.example.test/&lt;b>",
+                         "بأنه غير آمن", "Advisory provided by Google"):
+            self.assertIn(expected, shown)
+        self.assertNotIn('href="https://phish', shown)  # الرابط المشبوه نص فقط، لا يُضغط
+        expired = render(None)  # الخادم حذف النتيجة: تنبيهنا نحن، بلا نسبته إلى Google
+        self.assertIn("انتهت صلاحيتها", expired)
+        self.assertNotIn("Google", expired)
+        self.assertEqual(render(None, "closed"), "")
+
+    def test_the_start_form_names_google_and_its_limits_before_any_check(self):
+        notice = re.search(r'<small id="linkNotice"[^>]*>(.*?)</small>', read("live.html")).group(1)
+        for expected in ("Google Safe Browsing", "لا تضمن", "قد يفوتها", "GOOGLE_ADVISORY"):
+            self.assertIn(expected, notice)
+
 
 if __name__ == "__main__":
     unittest.main()

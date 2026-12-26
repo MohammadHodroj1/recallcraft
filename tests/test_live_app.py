@@ -294,6 +294,18 @@ class LiveAppTests(unittest.TestCase):
         case_id, _ = self.to_plan_approval()
         self.assertEqual(self.http.get(f"/api/cases/{case_id}/branch-links").json(), [])
 
+    def test_google_link_result_is_added_to_the_view_only_while_it_is_valid(self):
+        found = [{"url": "https://phish.example.test/a", "threat_type": "SOCIAL_ENGINEERING"}]
+        case = {"case_id": "CASE-aaaaaa", "state": "awaiting_confirmation", "plan": [],
+                "link_check": {"urls_checked": 1, "source": "live", "unsafe": ["from an old saved case"]}}
+        counted = {"urls_checked": 1, "source": "live"}
+        with mock.patch.object(live_app, "read_link_result", return_value=found):
+            self.assertEqual(live_app._view(case)["link_check"], {**counted, "unsafe": found})
+            self.assertEqual(live_app._view({**case, "state": "closed"})["link_check"], counted)
+            self.assertIsNone(live_app._view({**case, "link_check": None})["link_check"])
+        with mock.patch.object(live_app, "read_link_result", return_value=None):
+            self.assertEqual(live_app._view(case)["link_check"], counted)
+
     def test_phone_nonce_is_hidden_from_view(self):
         case_id, _ = self.to_plan_approval()
         path = os.path.join(os.environ["RECALLCRAFT_CASES_DIR"], f"{case_id}.json")

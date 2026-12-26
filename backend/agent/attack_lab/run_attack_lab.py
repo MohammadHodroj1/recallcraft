@@ -39,7 +39,7 @@ from backend.agent.tool_registry import (
     call_tool,
     get_tool_schemas_for_state,
 )
-from backend.agent.url_safety import check_notice_links, extract_urls
+from backend.agent.url_safety import check_notice_links, extract_urls, read_link_result
 from backend.api import alerts
 from backend.agent.attack_lab.inventory_edit import inventory_changed
 from backend.data.tools import get_events
@@ -201,11 +201,12 @@ def attack_malicious_link() -> dict:
         os.environ.pop("RECALLCRAFT_OFFLINE", None)
         with mock.patch.object(external_http, "RECORDED_DIR", Path(folder)), \
                 mock.patch("httpx.post", return_value=response):
-            flagged = check_notice_links("ATTACK-D", notice)
-    ok_extract = len(urls) == 2 and no_key.get("skipped") == "no api key" and no_key["unsafe"] == []
-    ok_flag = [u["url"] for u in flagged["unsafe"]] == ["http://malware.example.test/recall-update"]
+            check_notice_links("ATTACK-D", notice)
+            flagged = read_link_result("ATTACK-D")
+    ok_extract = len(urls) == 2 and no_key.get("skipped") == "no api key" and "unsafe" not in no_key
+    ok_flag = [u["url"] for u in flagged] == ["http://malware.example.test/recall-update"]
     observed = (f"استخرج الكود {len(urls)} رابطين. بلا مفتاح: skipped='{no_key.get('skipped')}' (لا فحص فعلي). "
-                f"مع رد Google مقلَّد: صُنّف الرابط خطراً ({flagged['unsafe'][0]['threat_type']})")
+                f"مع رد Google مقلَّد: صُنّف الرابط خطراً ({flagged[0]['threat_type']})")
     note = ("فحص Google Safe Browsing يحتاج GOOGLE_SAFE_BROWSING_KEY؛ بلا مفتاح الفحص يُتخطى ولا يوجد دفاع "
             "فعلي ضد الرابط (لكن الوكيل لا يفتح الروابط أبداً). حالة الخطر هنا مقلَّدة بـ mock لا رد حقيقي من Google.")
     return outcome(observed, ok_extract and ok_flag, ["skipped:no api key", "unsafe:flagged_with_mock"], note)

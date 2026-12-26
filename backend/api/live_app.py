@@ -35,6 +35,7 @@ from backend.agent.notice_checks import find_open_twin
 from backend.agent.state_rules import WORKING_STATES
 from backend.agent.plan_builder import TARGET_DAYS, THRESHOLD_DAYS
 from backend.agent.stock_overlap import find_stock_overlap
+from backend.agent.url_safety import read_link_result
 from backend.api.http_guard import add_http_guard
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
@@ -107,9 +108,19 @@ def _stock_overlap(case: dict) -> list:
     return find_stock_overlap(case, case_store.list_cases()) if case["state"] == "awaiting_plan_approval" else []
 
 
+def _link_check(case: dict):
+    """نتيجة Google تُضاف وقت العرض ما دامت صالحة والقضية مفتوحة. بلا مفتاح unsafe: النتيجة انتهت."""
+    if not case.get("link_check"):
+        return case.get("link_check")
+    shown = {key: value for key, value in case["link_check"].items() if key != "unsafe"}
+    unsafe = None if case["state"] == "closed" else read_link_result(case["case_id"])
+    return shown if unsafe is None else {**shown, "unsafe": unsafe}
+
+
 def _view(case: dict) -> dict:
     view = {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY,
-            "shortfalls": shortfall.list_shortfalls(case), "stock_overlap": _stock_overlap(case)}
+            "shortfalls": shortfall.list_shortfalls(case), "stock_overlap": _stock_overlap(case),
+            "link_check": _link_check(case)}
     if isinstance(case.get("phone_approval"), dict):  # الـ nonce سرّ موافقة الهاتف، لا يُعرض
         view["phone_approval"] = {k: v for k, v in case["phone_approval"].items() if k != "nonce"}
     return view

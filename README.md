@@ -14,7 +14,7 @@
 
 | Measure | Result | Where to check |
 |---|---|---|
-| Automated tests | **672 of 672 pass** (26 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
+| Automated tests | **678 of 678 pass** (26 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
 | Attack Lab | **9 of 9 attacks held**: invented quotes and lots, hidden instructions, forced recipients, skipped approvals, stale approvals, invented numbers, malicious links, and a live poisoned notice read by real Claude. | [Attack Lab report](docs/attack_lab.md) |
 | Extraction benchmark | **19 of 19 lot lists fully correct** on 20 real openFDA enforcement records, with **0 lots invented**. | [Benchmark](docs/benchmark.md) |
 | Hosted end to end | `CASE-54ef89` on Render: 170 packs matched, stale approval rejected (HTTP 409), **both branch emails delivered over Gmail SMTP**, both receipts, closed `done`. | [Hosted live run](#hosted-live-run-15-dec-2026) |
@@ -88,7 +88,7 @@ The video follows one case from notice to closure. These parts of the system are
 - **Four honest closures.** `done` when every branch confirms, `done_with_shortage` when the pharmacist closes with recorded missing packs, `no_impact` when the pharmacist confirms no affected row, `no_transfer` when the approved plan is empty. Any shortfall the plan could not cover stays visible after closure.
 - **Many notice formats.** Twelve sample notices cover English and Arabic text, a table, a forwarded email, a misspelled brand, a lot range, an ambiguous lot, a different drug with no stock and two injection attempts. See [More inputs and evidence](#more-inputs-and-evidence).
 - **Arabic notices.** Arabic units, dosage forms, digits, lot labels and lot ranges are normalised before matching, and hidden direction marks from copied PDFs are removed. A lot value the code cannot split safely (such as `P-100-120`) stops the case and asks, instead of silently matching nothing. The same happens when a joined value such as `B-100-999` could be a range that covers a lot we hold. A small closed list of Arabic drug names lets the RxNorm and openFDA lookups search in English. It never confirms a row by itself: an Arabic notice against English stock sends rows to review instead of guessing, and the pharmacist's confirmation sets the product identity used for planning.
-- **Link checks.** Links in a notice are extracted and checked with Google Safe Browsing when a key is set; without a key the case says the check was skipped.
+- **Link checks.** Links in a notice are extracted and checked with Google Safe Browsing when a key is set; without a key the case says the check was skipped. The code follows [Google's terms](https://developers.google.com/safe-browsing/terms) (non-commercial use): the start form names the service and its limits, a flagged link appears in the red box as suspected and credited to Google, and the result stays in server memory only until Google says it expires. It is never written to the case, the reports or Claude's summary. A hosted live run on 26 Dec 2026 flagged both of Google's public test links and not an FDA link.
 - **Measured on real recalls.** The extraction step was run on 20 real openFDA enforcement records: 19 of 19 lot lists fully correct and no invented lot ([benchmark](docs/benchmark.md)).
 - **Timing and cost per case.** Each case records time to suspension, to alerts and to closure, plus model calls and token cost, and shows them in the report.
 - **A transparent tool log.** The agent's tool requests are logged, and arguments the host overrides show as `[set by code]`, so the log shows what Claude asked for and what code actually did.
@@ -292,7 +292,7 @@ Run tests from the root. The live-app tests use a scripted Claude client and tem
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run, 26 Dec 2026 · 672 of 672 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
+**Team test run, 26 Dec 2026 · 678 of 678 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
 
 | Symptom | Check |
 |---|---|

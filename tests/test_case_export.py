@@ -1,4 +1,5 @@
 """اختبارات تصدير القضية إلى XML وPDF (قضية جاهزة، بلا Claude وبلا اتصال)."""
+import json
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -166,6 +167,10 @@ class CaseExportTests(unittest.TestCase):
         self.assertEqual(fields["fda_lot_found"], "True")
         self.assertEqual(fields["fda_source"], "recorded")
         self.assertEqual(fields["links_checked"], "1")
+
+    def test_reports_never_keep_the_google_link_result(self):
+        case = {**closed_case(), "link_check": {"urls_checked": 1, "source": "live", "unsafe": [{"url": "https://phish.example.test/a"}]}}
+        self.assertNotIn("phish.example.test", json.dumps(self.sections(case), ensure_ascii=False))
 
     def test_approvals_come_from_the_audit_chain(self):
         sections = self.sections(closed_case())

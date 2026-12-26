@@ -222,7 +222,7 @@ def build_external_checks_section(case: dict) -> dict:
         fields.append(("fda", "not run"))
     if links:
         fields += [("links_checked", to_text(links.get("urls_checked"))),
-                   ("links_unsafe", to_text(len(links.get("unsafe") or []))),
+                   ("links_result", "shown live to the pharmacist only (Google results expire within minutes)"),
                    ("links_skipped", to_text(links.get("skipped"))),
                    ("links_source", to_text(links.get("source")))]
     else:
@@ -325,7 +325,7 @@ def build_export_sections(case: dict) -> list:
                         ("link_check", "Link check")):
         if case.get(name):
             sections.append(make_section(name, title, [(key, to_text(value))
-                                                       for key, value in case[name].items()]))
+                                                       for key, value in case[name].items() if key != "unsafe"]))
     sections += [build_matching_section(case),
                  build_approval_1_section(case),
                  make_section("confirmed_rows", "Confirmed rows",

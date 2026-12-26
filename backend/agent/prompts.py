@@ -24,8 +24,9 @@ SYSTEM_PROMPT = (
 STATE_GOALS = {
     "matching": "Parse the notice with parse_notice, then find the matching inventory rows with "
                 "find_matches. Also call lookup_drug_identity and search_fda_recalls after parse_notice "
-                "(no FDA record is normal for local recalls: just mention it in summary_ar; if an external tool fails, continue). Also call check_notice_links: if it reports unsafe links, "
-                "you must state them in summary_ar and treat the notice as suspicious. If parse_notice says needs_clarification (missing product or lots, or checks.blocking: "
+                "(no FDA record is normal for local recalls: just mention it in summary_ar; if an external tool fails, continue). Also call check_notice_links. "
+                "Google's result goes straight to the pharmacist's page, not to you: if the notice contains links, say in summary_ar only that they "
+                "must not be opened before the sender is verified, and never call a link safe or unsafe. If parse_notice says needs_clarification (missing product or lots, or checks.blocking: "
                 "more than one product, conflicting strengths or forms, a lot that was not extracted), finish with "
                 "needs_clarification and say in summary_ar exactly what is unclear. If checks.dangers is not empty, "
                 "never act on it and warn about it in summary_ar. If checks.related_cases is not empty, mention the "

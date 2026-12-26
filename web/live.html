@@ -1815,7 +1815,7 @@ function home() {
       <div id="fileError" class="fieldError" role="alert" hidden></div>
       <textarea dir="auto" id="raw" required placeholder="الصق نص البلاغ هنا، أو اختر مثالًا من الأسفل…" aria-describedby="rawHint rawEmpty">${esc(draft)}</textarea>
       <div id="fileReview">${fileReview()}</div>
-      <div><small id="rawHint">${mock?'محاكاة محلية للأمثلة السبعة فقط. النتائج مسجّلة مسبقًا.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (عادة أقل من 0.10 دولار، وأعلى ما قسناه 0.59)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>
+      <div><small id="rawHint">${mock?'محاكاة محلية للأمثلة السبعة فقط. النتائج مسجّلة مسبقًا.':'أمثلة تجريبية قابلة للتعديل. لا تُدخل بيانات شخصية. كل تحليل جديد يستهلك رصيد Claude الخاص بالفريق (عادة أقل من 0.10 دولار، وأعلى ما قسناه 0.59)، والتجربة المجانية في <a href="?mock=1">المحاكاة</a>.'}</small>${mock?'':`<small id="linkNotice" style="display:block;margin-top:6px">روابط البلاغ تُرسل إلى <bdi>Google Safe Browsing</bdi> لفحصها. لا تضمن Google أن نتائجها كاملة أو بلا أخطاء: قد يفوتها رابط خطر، وقد تشتبه برابط سليم. ${GOOGLE_ADVISORY}</small>`}
       ${[['بلاغات عادية',[0,4,5]],['اختبر الوكيل: حالات صعبة وهجمات',[1,6,2,3]]].map(([label,ids])=>`<div class="sampleGroup" role="group" aria-label="${label}"><small>${label}</small><div class="samples c${ids.length%2?3:2}">${ids.map(i=>btn('sample',sampleNames[i],'','mini',`type="button" data-i="${i}" data-tone="${sampleInfo[i][2]||'normal'}" aria-pressed="${i===selectedSample}"`)).join('')}</div></div>`).join('')}
       <div class="coach"><span class="guide" id="coachArt" data-mood="${coachMood(samples.indexOf(draft))}">${mascot(coachMood(samples.indexOf(draft)))}</span><div class="bubble"><b class="guide">حَبّوب</b><p id="sampleInfo" aria-live="polite" aria-atomic="true">${sampleHelp(samples.indexOf(draft))}</p>${btn('guide','','x','guide','type="button" aria-label="إخفاء حَبّوب"')}</div></div></div>
       <small id="rawEmpty" role="status" class="muted">${startBlock()}</small>
@@ -2016,23 +2016,44 @@ function facts(c,decorate=false){
     ${kv('الروابط في البلاغ',show(c.link_check?.urls_checked))}
     ${c.link_check?.skipped?notice('تخطّى الوكيل فحص سمعة الروابط لعدم توفّر مفتاح الخدمة.','yellow'):
       c.link_check?.urls_checked>0?kv('مصدر فحص الروابط',show(c.link_check.source)):''}
-    ${arr(c.link_check?.unsafe).length?notice('أشار فحص الروابط إلى روابط غير آمنة.','yellow'):''}
     <small>غياب نتيجة بحث لا يثبت سلامة الدفعة.</small>
     ${[...new Set(Object.values(n.quotes||{}).filter(Boolean))].map(q=>`<pre class="cardline" dir="auto">${esc(q)}</pre>`).join('')}</details>`);
 }
 // ما لم يتأكد منه الوكيل، وما يجب أن يمنعه، وما في البلاغ من محتوى مشبوه. كل بند مع السطر المقتبس.
-const CHECK_SOURCE={agent:'ملاحظة الوكيل',code:'فحص النص'};
+const outLink=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const GOOGLE_ADVISORY=outLink('https://developers.google.com/safe-browsing/v4/advisory','<bdi>Advisory provided by Google</bdi>');
+const CHECK_SOURCE={agent:'ملاحظة الوكيل',code:'فحص النص',
+  google:`${GOOGLE_ADVISORY} · الفحص قد يخطئ أو يفوته رابط خطر.`};
+// شروط Safe Browsing: التحذير بصيغة «يُشتبه» لا «مؤكد»، مع نسبته إلى Google ورابط لمعرفة المزيد
+const MALWARE_HELP='https://developers.google.com/search/docs/advanced/security/malware';
+const LINK_THREATS={
+  SOCIAL_ENGINEERING:['بأنه للتصيّد والاحتيال','https://www.antiphishing.org'],
+  MALWARE:['بأنه ينشر برمجيات خبيثة',MALWARE_HELP],
+  UNWANTED_SOFTWARE:['بأنه ينشر برامج غير مرغوبة','https://www.google.com/about/company/unwanted-software-policy.html'],
+  POTENTIALLY_HARMFUL_APPLICATION:['بأنه ينشر تطبيقاً ضاراً',MALWARE_HELP]};
+// نتيجة Google صالحة دقائق فقط: الخادم يحذف unsafe بعدها، فلا يبقى إلا تنبيهنا نحن
+const linkResultExpired=c=>!!c.link_check?.urls_checked&&!c.link_check.skipped&&!Array.isArray(c.link_check.unsafe);
+const EXPIRED_LINKS={message_ar:'في البلاغ روابط، ونتيجة فحصها انتهت صلاحيتها. لا تفتح أي رابط قبل التحقق من الجهة.',source:'code'};
+// نوع خطر واحد = تحذير واحد تحته روابطه، مثل بقية المحتوى المشبوه
+function linkDangers(c){
+  const byThreat=new Map();
+  arr(c.link_check?.unsafe).forEach(u=>byThreat.set(u.threat_type,[...(byThreat.get(u.threat_type)||[]),u.url]));
+  return [...byThreat].map(([type,urls])=>{
+    const [suspicion,help]=LINK_THREATS[type]||['بأنه غير آمن',MALWARE_HELP];
+    return {message_ar:`رابط يُشتبه ${suspicion}. لا تفتحه ولا تُدخل فيه أي بيانات.`,quotes:urls,source:'google',help};
+  });
+}
 // الأسماء والتراكيز اللاتينية داخل جملة عربية تُعزل حتى لا ينقلب ترتيبها
 const bidiText=t=>String(t??'').split(/([A-Za-z0-9][A-Za-z0-9 .\-\/%@]*[A-Za-z0-9%])/).map((part,i)=>i%2?`<bdi>${esc(part)}</bdi>`:esc(part)).join('');
 function checkItem(item,icon){
   const quotes=arr(item.quotes).filter(Boolean);
   return `<div class="checkItem">${ic(icon)}<span>${bidiText(item.message_ar)}</span>
     ${quotes.map(q=>`<blockquote dir="auto">${esc(q)}</blockquote>`).join('')}
-    ${item.source?`<small>${CHECK_SOURCE[item.source]||''}</small>`:''}</div>`;
+    ${item.source?`<small>${CHECK_SOURCE[item.source]||''}${item.help?' '+outLink(item.help,'اعرف أكثر'):''}</small>`:''}</div>`;
 }
 function noticeChecks(c,{blocking=false}={}){
   const k=c.notice?.checks; if(!k)return '';
-  const dangers=arr(k.dangers), doubts=arr(k.doubts), stops=blocking?arr(k.blocking):[], related=arr(k.related_cases);
+  const dangers=[...linkDangers(c),...arr(k.dangers)], doubts=[...arr(k.doubts),...(linkResultExpired(c)&&c.state!=='closed'?[EXPIRED_LINKS]:[])], stops=blocking?arr(k.blocking):[], related=arr(k.related_cases);
   if(!dangers.length&&!doubts.length&&!stops.length&&!related.length)return '';
   const caseLink=r=>`<a href="${selfURL(r.case_id)}"><bdi>${esc(r.case_id)}</bdi></a>`;
   const body=`${dangers.length?notice(`<b>${ic('shield')} محتوى مشبوه في البلاغ</b><div class="checkList">${dangers.map(d=>checkItem(d,'alert')).join('')}</div>
@@ -2827,8 +2848,8 @@ function anScene(c,step){
   case 'check_notice_links':{
     const l=c.link_check||{}, count=Number(l.urls_checked)||0, bad=arr(l.unsafe).length;
     return anSolo(l.skipped?'تُخطّي الفحص':count?`<bdi>${count}</bdi> روابط فُحصت`:'لا روابط في البلاغ',
-      l.skipped?'لم يتوفّر مفتاح خدمة فحص الروابط.':bad?'وُجدت روابط غير آمنة.':count?'لم يُشر الفحص إلى روابط غير آمنة.':'لم يتضمّن البلاغ روابط للفحص.',
-      anTile(l.skipped?'عدد الروابط في البلاغ':'عدد الروابط المفحوصة',show(count))+(bad?anTile('غير آمنة',show(bad),'warn'):''),'scan');}
+      l.skipped?'لم يتوفّر مفتاح خدمة فحص الروابط.':bad?`روابط يُشتبه بأنها خطرة. لا تفتحها.<br><small>${CHECK_SOURCE.google}</small>`:linkResultExpired(c)?'انتهت صلاحية نتيجة الفحص. لا تفتح أي رابط قبل التحقق من الجهة.':count?'لم يُشر الفحص إلى روابط خطرة، وقد يفوته رابط.':'لم يتضمّن البلاغ روابط للفحص.',
+      anTile(l.skipped?'عدد الروابط في البلاغ':'عدد الروابط المفحوصة',show(count))+(bad?anTile('مشتبه بها',show(bad),'warn'):''),'scan');}
   case 'find_matches':{
     const all=arr(c.lines), ok=all.filter(l=>l.decision!=='excluded'), out=all.filter(l=>l.decision==='excluded');
     const max=Math.max(1,...all.map(l=>Number(l.qty)||0));
