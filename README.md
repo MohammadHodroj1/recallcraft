@@ -1,6 +1,6 @@
 # RecallCraft · أمان الدفعة
 
-فريق **PillDealers** · مسابقة RoboCraft 2.0.0 · المرحلة الثانية · مسار الصيدلة والدواء
+فريق **PillDealers** · مسابقة RoboCraft 2.0.0 · المرحلة النهائية · مسار الصيدلة والدواء
 
 **A Claude agent that turns a drug recall notice into a verified, pharmacist-approved response: it finds the recalled lot across every branch, measures the shortage it leaves behind, plans a same-product replacement, emails each branch and closes the case only when every branch confirms receipt.** Claude understands and chooses. Code verifies and blocks. The pharmacist decides.
 
