@@ -3,6 +3,7 @@ import re
 
 from backend.agent.drug_names import to_english
 from backend.agent.external_http import fetch_json
+from backend.agent.notice_parser import normalize_lot
 
 FDA_URL = "https://api.fda.gov/drug/enforcement.json"
 TOOL_NAME = "search_fda_recalls"
@@ -18,15 +19,19 @@ def build_fda_query(product: str) -> str:
     return f'product_description:"{safe}"'
 
 
-def normalize_lot(text) -> str:
-    """يوحد الدفعة للمقارنة: أحرف صغيرة بلا مسافات أو شرطات."""
-    return re.sub(r"[\s\-]", "", str(text or "")).lower()
-
-
 def find_matching_lots(notice_lots: list, record: dict) -> list:
-    """دفعات البلاغ الموجودة في code_info أو product_description لسجل واحد."""
-    haystack = normalize_lot(f"{record.get('code_info', '')} {record.get('product_description', '')}")
-    return [lot for lot in notice_lots if normalize_lot(lot) and normalize_lot(lot) in haystack]
+    """دفعات البلاغ الموجودة كرقم كامل في سجل واحد: B-204 لا تطابق AB2049، والكتابة B204 أو B 204 مقبولة.
+
+    دفعة من أرقام فقط نبحث عنها في code_info وحده: 500 في وصف المنتج تركيز لا دفعة."""
+    codes = str(record.get("code_info") or "")
+    everything = f"{codes} {record.get('product_description') or ''}"
+    found = []
+    for lot in notice_lots:
+        key = normalize_lot(lot)
+        whole_lot = r"(?<![A-Za-z0-9])" + r"[\s\-]*".join(map(re.escape, key)) + r"(?![A-Za-z0-9])"
+        if key and re.search(whole_lot, codes if key.isdigit() else everything, re.IGNORECASE):
+            found.append(lot)
+    return found
 
 
 def shorten_recall(record: dict) -> dict:
@@ -34,10 +39,16 @@ def shorten_recall(record: dict) -> dict:
     return {field: str(record.get(field, ""))[:MAX_TEXT] for field in RECALL_FIELDS}
 
 
+# اسم RxNorm: المادة ثم التركيز ثم الشكل، وبلا تركيز يلي الشكل المادة مباشرة: «amoxicillin Oral Capsule»
+_AFTER_INGREDIENT = re.compile(r"\s(?:\d|(?:Oral|Topical|Inject\w+|Ophthalmic|Otic|Nasal|Rectal|Vaginal|Inhal\w+|Transdermal|Sublingual"
+                               r"|Buccal|Chewable|Extended|Delayed|Disintegrating|Prefilled|Metered|Dry|Pen|Cartridge)\b)")
+
+
 def choose_search_name(notice: dict, drug_identity: dict = None) -> str:
     """اسم البحث: المادة الفعالة من RxNorm إن وُجدت (تصحح الإملاء)، وإلا اسم البلاغ."""
     if drug_identity and drug_identity.get("found") and drug_identity.get("official_name"):
-        name = re.split(r"\s\d", drug_identity["official_name"], maxsplit=1)[0].strip()
+        official = re.sub(r"^\d+ HR ", "", drug_identity["official_name"])  # «12 HR amoxicillin 1000 MG ...»
+        name = _AFTER_INGREDIENT.split(official, maxsplit=1)[0].strip()
         if name:
             return name
     return to_english(notice.get("product"))

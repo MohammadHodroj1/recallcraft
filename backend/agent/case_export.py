@@ -37,6 +37,8 @@ UNCOVERED_COLUMNS = ["site", "missing_qty"]
 EXCLUDED_COLUMNS = ["row_ref", "site", "lot", "decision"]
 RECORDED_NOTE = "RECORDED DEMO: external answers are replayed from saved recordings, not live"
 NOT_REACHED = "not reached"
+# محارف تحكم يمنعها XML 1.0: تقرير فيه واحد منها لا يفتحه أي برنامج
+NOT_ALLOWED_IN_XML = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 def to_text(value) -> str:
@@ -47,7 +49,7 @@ def to_text(value) -> str:
         return ", ".join(to_text(item) for item in value)
     if isinstance(value, dict):
         return "; ".join(f"{key}={to_text(item)}" for key, item in value.items())
-    return str(value)
+    return NOT_ALLOWED_IN_XML.sub("\ufffd", str(value))
 
 
 def make_fields(source: dict, keys: list) -> list:
@@ -86,11 +88,6 @@ def verify_case_audit_chain(case: dict):
     except ImportError:
         return None
     return verify_audit_chain(case)
-
-
-def build_header_section(case: dict) -> dict:
-    keys = ["case_id", "state", "close_reason", "created_at", "as_of"]
-    return make_section("case", "Case", make_fields(case, keys))
 
 
 def build_matching_section(case: dict) -> dict:
@@ -501,10 +498,6 @@ def compute_column_widths(table: dict, total: float, pdf=None) -> list:
         # عرض لا يقل عن العنوان نفسه، حتى لا تنقسم كلمة مثل Actor أو Index
         weights.append(min(max(longest, len(pretty_label(column)) + 3, 7), 40))
     return [total * weight / sum(weights) for weight in weights]
-
-
-def set_cell_shaping(pdf, text: str) -> None:
-    shape(pdf, text)
 
 
 def measure_lines(pdf, width: float, height: float, text: str) -> int:

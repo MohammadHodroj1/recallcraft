@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from backend.agent import branch_links, case_store
 from backend.agent.case_lifecycle import log_case_event
 from backend.agent.tool_registry import call_tool
-from backend.agent.verify_numbers import extract_numbers
+from backend.agent.verify_numbers import extract_numbers, list_allowed_numbers
 
 MAX_PHARMACIST_EMAILS = 10  # لكل قضية: رابط فرع مسرّب لا يُغرق بريد الصيدلي
 ISSUE_AR = {"short": "وصل عدد أقل", "wrong_lot": "دفعة أو صلاحية غير المطلوبة", "damaged": "علب تالفة"}
@@ -43,7 +43,7 @@ def find_foreign_numbers(case: dict, site: str, text: str) -> list:
              "held": [{key: line.get(key) for key in ("row_ref", "lot", "qty", "expiry")}
                       for line in case.get("lines") or []
                       if line.get("site") == site and line.get("row_ref") in (case.get("confirmed_rows") or [])]}
-    allowed = set(extract_numbers(json.dumps(known, ensure_ascii=False, default=str)))
+    allowed = list_allowed_numbers(json.dumps(known, ensure_ascii=False, default=str))
     return list(dict.fromkeys(number for number in extract_numbers(text) if number not in allowed))
 
 
@@ -75,9 +75,12 @@ def resend_alert(case: dict, site: str) -> dict:
     attempts = alert.get("attempts", 1)
     if attempts >= MAX_SEND_ATTEMPTS:
         raise ValueError(f"resend limit reached for {site}")
+    # نسجل المحاولة قبل الإرسال: انقطاع بعد خروج الإيميل يُحسب من الحد ويظهر «غير مؤكد»
+    alert.update(attempts=attempts + 1, error="unconfirmed")
+    case_store.save_case(case)
     result = deliver(case, alert)
     alert.pop("error", None)
-    alert.update({**result, "attempts": attempts + 1})
+    alert.update(result)
     log_case_event(case, "user", "alert_resent", f"{site}: {result['status']} {result.get('error', '')}".strip())
     case_store.save_case(case)
     return case

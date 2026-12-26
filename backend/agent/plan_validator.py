@@ -8,8 +8,9 @@ from backend.agent.plan_builder import (
     WAREHOUSE_MIN_RESERVE,
     WAREHOUSE_SITE,
     calculate_site_surplus,
-    calculate_usable_quantities,
+    calculate_transferable_totals,
     collect_daily_demand,
+    find_nearest_expiry,
     find_quantity_cap,
     has_enough_shelf_life,
     is_held_lot,
@@ -47,9 +48,9 @@ def sum_planned_quantity(plan: list, site, lot=None) -> int:
 
 
 def find_source_row(line: dict, context: dict) -> dict | None:
-    """سطر المخزون الذي يسحب منه سطر الخطة (أو None)."""
+    """سطر المخزون الذي يسحب منه سطر الخطة (أو None). الدفعة على أكثر من صف: الأقرب صلاحية."""
     lot_rows = find_lot_rows(context["rows"], line.get("from"), line.get("lot"), context["notice"])
-    return lot_rows[0] if lot_rows else None
+    return find_nearest_expiry(lot_rows) if lot_rows else None
 
 
 def check_quantity(line: dict, context: dict) -> str | None:
@@ -106,14 +107,26 @@ def check_lot_not_recalled(line: dict, context: dict) -> str | None:
 
 
 def check_shelf_life(line: dict, context: dict) -> str | None:
-    """تبقى للصلاحية المدة الدنيا."""
-    if has_enough_shelf_life(find_source_row(line, context), context["today"]):
-        return None
-    return f"صلاحية الدفعة {line['lot']} قصيرة جداً"
+    """تبقى للصلاحية المدة الدنيا، والصلاحية المكتوبة في السطر هي صلاحية المخزون (يقرأها الفرع في التنبيه)."""
+    source = find_source_row(line, context)
+    if not has_enough_shelf_life(source, context["today"]):
+        return f"صلاحية الدفعة {line['lot']} قصيرة جداً"
+    if line.get("expiry") and parse_expiry(line["expiry"]) != parse_expiry(source["expiry"]):
+        return f"صلاحية الدفعة {line['lot']} في الخطة {line['expiry']} وفي المخزون {source['expiry']}"
+    return None
+
+
+def has_reached_cap(lot_row: dict, destination, context: dict) -> bool:
+    """هل سقف الصيدلي هو ما منع سحب حزمة أخرى من هذه الدفعة إلى الوجهة نفسها."""
+    cap = find_quantity_cap(context["constraints"])
+    return any(line.get("from") == lot_row["site"] and line.get("to") == destination
+               and normalize_lot(line.get("lot")) == normalize_lot(lot_row["lot"])
+               and is_valid_quantity(line.get("qty")) and line["qty"] + PACK_SIZE > cap
+               for line in context["plan"])
 
 
 def check_fefo(line: dict, context: dict) -> str | None:
-    """لا توجد في المصدر دفعة صالحة أقدم صلاحية ما زال فيها مخزون غير مستخدم في الخطة."""
+    """لا توجد في المصدر دفعة صالحة أقدم صلاحية يمكن أن تُسحب منها حزمة كاملة أخرى."""
     source_expiry = parse_expiry(find_source_row(line, context)["expiry"])
     eligible = list_eligible_rows(context["rows"], context["notice"], context["constraints"],
                                   context["today"])
@@ -121,7 +134,7 @@ def check_fefo(line: dict, context: dict) -> str | None:
         if row["site"] != line["from"] or parse_expiry(row["expiry"]) >= source_expiry:
             continue
         left = row["qty"] - sum_planned_quantity(context["plan"], row["site"], row["lot"])
-        if left > 0:
+        if left >= PACK_SIZE and not has_reached_cap(row, line["to"], context):
             return f"مخالفة FEFO: الدفعة {row['lot']} في {row['site']} أقدم صلاحية وما زال فيها مخزون"
     return None
 
@@ -130,9 +143,9 @@ def check_source_not_drained(line: dict, context: dict) -> str | None:
     """مجموع أسطر الخطة من المصدر لا يستهلك احتياطيه (المستودع حده الأدنى، والفرع أيام التغطية)."""
     site = line["from"]
     rows, notice, today = context["rows"], context["notice"], context["today"]
-    usable_total = calculate_usable_quantities(rows, notice, today).get(site, 0)
+    total = calculate_transferable_totals(rows, notice, today).get(site, 0)
     demand = collect_daily_demand(rows, notice).get(site, 0)
-    surplus = calculate_site_surplus(site, usable_total, demand)
+    surplus = calculate_site_surplus(site, total, demand)
     planned = sum_planned_quantity(context["plan"], site)
     if planned <= surplus:
         return None

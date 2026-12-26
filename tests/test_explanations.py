@@ -104,7 +104,7 @@ class ExtractNumbersTests(AgentTestCase):
 
     def test_decimals_dates_and_lots_are_numbers(self):
         self.assertEqual(extract_numbers("6.9 و 2027-09 و B204"), ["6.9", "2027", "9", "204"])
-        self.assertEqual(extract_numbers("2.0 و 1.96"), ["2", "2"])
+        self.assertEqual(extract_numbers("2.0 و 1.96"), ["2", "1.96"])
 
     def test_case_numbers_ignore_hashes_and_summaries(self):
         case = {"plan": [{"qty": 40}], "snapshot_hash": "77abc", "summaries": {"matching": "ملخص 88"}}

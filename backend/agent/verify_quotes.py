@@ -3,9 +3,6 @@
 القاعدة: كل حقل يستخرجه الـ LLM يجب أن يأتي مع اقتباس حرفي (quote).
 هذا الملف (كود عادي بدون ذكاء اصطناعي) يتأكد أن الاقتباس موجود فعلا في النشرة.
 أي حقل اقتباسه غير موجود يُرفض. ثقة النموذج لا تُستخدم أبدا.
-
-أمر تشغيل الاختبارات (من جذر المشروع):
-C:\\Users\\vICTUS\\Documents\\ChatGPT\\robocraft\\.venv\\Scripts\\python.exe -m unittest discover -s backend\\agent -p "test_*.py" -v
 """
 import re
 
@@ -13,6 +10,7 @@ from backend.agent.arabic_terms import DIGITS, strip_marks
 
 # أقصى طول للاقتباس بعد تنظيف المسافات
 MAX_QUOTE_LEN = 200
+_QUANTITY = re.compile(r"\d+(?:\.\d+)?\s*[^\W\d_]")
 
 
 def _normalize(text: str) -> str:
@@ -36,6 +34,8 @@ def _find_token(needle: str, haystack: str) -> bool:
     needle, haystack = _comparable(needle), _comparable(haystack)
     arabic = "\u0621" <= needle[:1] <= "\u064a"
     before = r"(?:(?<!\w)|(?<!\w)[وفبلك]|(?<!\w)[وفبك]?ال|(?<!\w)لل)" if arabic else r"(?:(?<!\w)|(?<!\w)[وفبل])"
+    if _QUANTITY.match(needle):  # «500 mg» من «0.500 mg» أو «1,500 mg» أو «250/500 mg» جزء من تركيز آخر
+        before += r"(?<!\d[.,/٫٬])"
     return re.search(before + re.escape(needle) + r"(?!\w)", haystack) is not None
 
 

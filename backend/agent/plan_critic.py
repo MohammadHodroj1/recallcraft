@@ -1,6 +1,5 @@
 """الصيدلي المتشكك: Claude ثانٍ ينتقد الخطة، والكود يتحقق من كل ملاحظة قبل عرضها."""
 import json
-import os
 from datetime import date
 
 from backend.agent.inventory_source import get_inventory_rows

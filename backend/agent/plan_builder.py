@@ -1,7 +1,9 @@
 """بناء خطة النقل بقواعد صافية (بدون I/O): الاحتياج ثم المصادر بـ FEFO ثم التوزيع."""
+import math
 from datetime import date, datetime
 
 from backend.agent.notice_parser import normalize_lot
+from backend.agent.product_text import canonical, is_same_name, strength_key
 
 # قواعد الصيدلية (قرار المستخدم)
 THRESHOLD_DAYS = 5
@@ -36,40 +38,11 @@ def parse_expiry(text) -> date | None:
     return None
 
 
-def normalize_strength(value) -> str:
-    """التركيز بأحرف صغيرة وبلا مسافات: "500 mg" و"500mg" متطابقان."""
-    return "".join(str(value or "").split()).casefold()
-
-
-def normalize_form(value) -> str:
-    """الشكل بأحرف صغيرة وبلا s أخيرة: capsule و Capsules متطابقان."""
-    text = normalize_text(value)
-    return text.removesuffix("s")
-
-
-def contains_words(longer: list, shorter: list) -> bool:
-    """هل كلمات shorter متتالية داخل longer (كلمات كاملة لا أجزاء كلمات)."""
-    size = len(shorter)
-    return any(longer[start:start + size] == shorter for start in range(len(longer) - size + 1))
-
-
-def is_same_name(row_name, notice_name) -> bool:
-    """الاسم متطابق، أو أحدهما كلمات كاملة داخل الآخر (Amoxicillin داخل Amoxicillin 500 mg Capsules)."""
-    row_text, notice_text = normalize_text(row_name), normalize_text(notice_name)
-    if row_text == notice_text:
-        return True
-    if not row_text or not notice_text:
-        return False
-    row_words, notice_words = row_text.split(), notice_text.split()
-    shorter, longer = sorted((row_words, notice_words), key=len)
-    return contains_words(longer, shorter)
-
-
 def is_same_product(row: dict, notice: dict) -> bool:
-    """المستحضر نفسه: الاسم والتركيز والشكل متطابقة بعد توحيدها."""
+    """المستحضر نفسه: الاسم والتركيز والشكل متطابقة بعد توحيدها، بنفس قواعد find_matches."""
     return (is_same_name(row.get("product"), notice.get("product"))
-            and normalize_strength(row.get("strength")) == normalize_strength(notice.get("strength"))
-            and normalize_form(row.get("form")) == normalize_form(notice.get("form")))
+            and strength_key(row.get("strength")) == strength_key(notice.get("strength"))
+            and canonical(row.get("form")) == canonical(notice.get("form")))
 
 
 def mark_suspended_rows(rows: list, suspended: list) -> list:
@@ -104,6 +77,11 @@ def has_enough_shelf_life(row: dict, today: date) -> bool:
     return months >= MIN_SHELF_LIFE_MONTHS
 
 
+def find_nearest_expiry(rows: list) -> dict:
+    """الصف الأقرب صلاحية، وغير المفهومة تعد الأقرب لأننا لا نستطيع إثبات عكسها."""
+    return min(rows, key=lambda row: parse_expiry(row["expiry"]) or date.min)
+
+
 def list_usable_rows(rows: list, notice: dict, today: date) -> list:
     """الصفوف الصالحة للصرف أو النقل: المستحضر نفسه، دفعة غير مسحوبة، صلاحية كافية."""
     return [row for row in rows
@@ -136,7 +114,7 @@ def find_sites_in_need(rows: list, notice: dict, today: date) -> list:
         quantity = usable.get(site, 0)
         if site == WAREHOUSE_SITE or demand <= 0 or quantity / demand >= THRESHOLD_DAYS:
             continue
-        needs.append({"site": site, "days": quantity / demand,
+        needs.append({"site": site, "days": quantity / demand, "daily_demand": demand,
                       "need": TARGET_DAYS * demand - quantity})
     return sorted(needs, key=lambda need: need["days"])
 
@@ -161,18 +139,38 @@ def is_lot_excluded(row: dict, constraints: list) -> bool:
 
 
 def list_eligible_rows(rows: list, notice: dict, constraints: list, today: date) -> list:
-    """الصفوف الصالحة لتكون مصدراً: صالحة للصرف وغير ممنوعة بقيد."""
-    return [row for row in list_usable_rows(rows, notice, today)
-            if not is_held_lot(row, notice) and not is_lot_excluded(row, constraints)]
+    """الدفعات الصالحة لتكون مصدراً: صف واحد لكل (موقع، دفعة)، صالحة للصرف وغير ممنوعة بقيد.
+
+    رقم الدفعة تشغيلة واحدة بصلاحية واحدة. إن اختلفت بين الصفوف نعتمد الأقرب، وغير المفهومة تستبعد الدفعة."""
+    lots = {}
+    for row in rows:
+        if (is_same_product(row, notice) and not is_recalled_lot(row, notice)
+                and not is_held_lot(row, notice) and not is_lot_excluded(row, constraints)):
+            lots.setdefault((row["site"], normalize_lot(row["lot"])), []).append(row)
+    return [{**find_nearest_expiry(lot_rows), "qty": sum(row["qty"] for row in lot_rows)}
+            for lot_rows in lots.values()
+            if has_enough_shelf_life(find_nearest_expiry(lot_rows), today)]
+
+
+def calculate_transferable_totals(rows: list, notice: dict, today: date) -> dict:
+    """ما يستطيع كل موقع صرفه أو نقله فعلاً، ومنه وحده يُحسب احتياطيه.
+
+    دفعة معلقة في موقع آخر أو متضاربة الصلاحية لا تُحسب: لو حسبناها لأخرجنا آخر علب يقدر الموقع يصرفها."""
+    totals = {}
+    for row in list_eligible_rows(rows, notice, [], today):
+        totals[row["site"]] = totals.get(row["site"], 0) + row["qty"]
+    return totals
 
 
 def distribute_surplus_by_expiry(site_rows: list, surplus: float) -> list:
     """يوزع فائض الموقع على دفعاته بترتيب الأقدم صلاحية أولاً."""
     sources = []
     for row in sorted(site_rows, key=lambda item: parse_expiry(item["expiry"])):
+        if surplus <= 0:
+            break
         share = min(row["qty"], surplus)
         if share <= 0:
-            break
+            continue  # دفعة فارغة لا تحجب ما بعدها
         sources.append({"site": row["site"], "lot": row["lot"], "expiry": row["expiry"],
                         "surplus": share})
         surplus -= share
@@ -188,7 +186,7 @@ def find_quantity_cap(constraints: list) -> float:
 def find_eligible_sources(rows: list, notice: dict, constraints: list, today: date) -> list:
     """مصادر النقل لكل (موقع، دفعة) بعد الفائض والقيود؛ الفرع المحتاج لا يكون مصدراً."""
     eligible_rows = list_eligible_rows(rows, notice, constraints, today)
-    totals = calculate_usable_quantities(rows, notice, today)
+    totals = calculate_transferable_totals(rows, notice, today)
     demand = collect_daily_demand(rows, notice)
     sites_in_need = {need["site"] for need in find_sites_in_need(rows, notice, today)}
     sources = []
@@ -206,7 +204,7 @@ def describe_sources(rows: list, notice: dict, today: date) -> list:
 
     للشاشة فقط: يشرح للصيدلي لماذا كمية السطر بهذا الحجم. لا يغير التوزيع.
     """
-    totals = calculate_usable_quantities(rows, notice, today)
+    totals = calculate_transferable_totals(rows, notice, today)
     demand = collect_daily_demand(rows, notice)
     sites_in_need = {need["site"] for need in find_sites_in_need(rows, notice, today)}
     sources = []
@@ -214,9 +212,8 @@ def describe_sources(rows: list, notice: dict, today: date) -> list:
         if site in sites_in_need:
             continue
         keep = total - calculate_site_surplus(site, total, demand.get(site, 0))
-        allowed = sum(row["qty"] for row in list_eligible_rows(rows, notice, [], today) if row["site"] == site)
         sources.append({"site": site, "stock": total, "keep": round(keep, 1),
-                        "movable": max(0, int(min(total - keep, allowed)) // PACK_SIZE * PACK_SIZE)})
+                        "movable": max(0, int(total - keep) // PACK_SIZE * PACK_SIZE)})
     return sources
 
 
@@ -250,14 +247,17 @@ def allocate_for_need(need: dict, sources: list, quantity_cap: float) -> tuple:
 
 
 def allocate_transfers(needs: list, sources: list, quantity_cap: float = float("inf")) -> tuple:
-    """يوزع المصادر على الاحتياجات بالترتيب. يعيد (الأسطر, الفروع غير المغطاة)."""
+    """يوزع المصادر على الاحتياجات بالترتيب. يعيد (الأسطر, الفروع غير المغطاة).
+
+    نقص أقل من حزمة كاملة لا يُنقل، لكنه يُعلن إن بقي الفرع تحت حد التغطية."""
     remaining = [dict(source) for source in sources]
     lines, uncovered = [], []
     for need in needs:
         need_lines, left = allocate_for_need(need, remaining, quantity_cap)
         lines.extend(need_lines)
-        if left >= PACK_SIZE:
-            uncovered.append({"site": need["site"], "missing_qty": left})
+        still_short = left > (TARGET_DAYS - THRESHOLD_DAYS) * need.get("daily_demand", 0)
+        if left >= PACK_SIZE or still_short:
+            uncovered.append({"site": need["site"], "missing_qty": math.ceil(left)})
     return lines, uncovered
 
 

@@ -10,7 +10,7 @@ from backend.agent.case_lifecycle import (
     return_to_matching_if_rows_moved,
     stop_with_error,
 )
-from backend.agent.plan_builder import CONSTRAINT_TYPES, MAX_QTY
+from backend.agent.plan_builder import CONSTRAINT_TYPES, MAX_QTY, is_same_product
 
 IDENTITY_FIELDS = ("product", "strength", "form")
 
@@ -58,7 +58,8 @@ def confirm_lines(case: dict, row_refs: list) -> dict:
     require_state(case, "awaiting_confirmation")
     if _rows_moved(case):
         return case
-    by_ref ={line["row_ref"]: line for line in case["lines"] if line.get("row_ref")}
+    row_refs = list(dict.fromkeys(row_refs))  # نقرة مكررة على الصف نفسه قرار واحد
+    by_ref = {line["row_ref"]: line for line in case["lines"] if line.get("row_ref")}
     unknown_refs = [ref for ref in row_refs if ref not in by_ref]
     if unknown_refs:
         raise ValueError(f"unknown row_ref: {unknown_refs}")
@@ -69,15 +70,16 @@ def confirm_lines(case: dict, row_refs: list) -> dict:
     selected = [by_ref[ref] for ref in row_refs]
     if any(row.get("decision") == "excluded" for row in selected):
         raise ValueError("excluded rows cannot be confirmed")
-    identities = {tuple((row.get(key) or "").strip() for key in IDENTITY_FIELDS) for row in selected}
-    if len(identities) != 1:
+    identities = [{key: (row.get(key) or "").strip() for key in IDENTITY_FIELDS} for row in selected]
+    identity = identities[0]
+    # «500 mg / Capsules» و«0.5 g / caps» مستحضر واحد بكتابتين: نفس قاعدة المطابقة، لا مقارنة نص بنص
+    if any(other != identity and not is_same_product(other, identity) for other in identities):
         return _request_identity(case)
-    identity = identities.pop()
-    if all(identity):
-        case["confirmed_identity"] = dict(zip(IDENTITY_FIELDS, identity))
+    if all(identity.values()):
+        case["confirmed_identity"] = identity
     elif case.get("notice") is not None:
         return _request_identity(case)
-    case["confirmed_rows"] = list(row_refs)
+    case["confirmed_rows"] = row_refs
     apply_transition(case, "planning", "user", f"confirmed rows: {row_refs}")
     return case
 
@@ -111,8 +113,14 @@ def approve_plan(case: dict) -> dict:
     return case
 
 
+MAX_CONSTRAINT_TEXT = 300
+
+
 def validate_constraint(constraint: dict) -> None:
     """يتحقق من شكل القيد: النوع معروف والقيمة مناسبة له (وإلا ValueError)."""
+    unknown = set(constraint) - {"type", "value", "note"}
+    if unknown:
+        raise ValueError(f"unknown constraint fields: {sorted(unknown)}")
     kind = constraint.get("type")
     value = constraint.get("value")
     if kind not in CONSTRAINT_TYPES:
@@ -123,6 +131,8 @@ def validate_constraint(constraint: dict) -> None:
         raise ValueError(f"{kind} value must be a non-empty string")
     if not isinstance(constraint.get("note", ""), str):
         raise ValueError("constraint note must be a string")
+    if any(len(str(text)) > MAX_CONSTRAINT_TEXT for text in constraint.values()):
+        raise ValueError(f"constraint text is longer than {MAX_CONSTRAINT_TEXT} characters")
 
 
 def reject_line(case: dict, line_id: str, constraint: dict) -> dict:

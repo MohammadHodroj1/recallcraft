@@ -1,6 +1,9 @@
 """تتبع استهلاك التوكنات وتكلفة Claude لكل قضية (الكود وحده يحسب)، وسقف الرصيد قبل كل استدعاء."""
 import os
-from datetime import datetime, timezone
+from datetime import datetime
+
+from backend.agent import case_store
+
 # الدولار لكل مليون توكن (المصدر: جدول نماذج Anthropic)
 PRICES_PER_MILLION = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
                       "claude-sonnet-5-6": {"input": 2.00, "output": 10.00}}
@@ -26,10 +29,13 @@ def record_usage(case: dict, response, call_name: str) -> None:
     """يضيف استهلاك رد Claude واحد لعداد القضية. لا ينهار أبداً."""
     try:
         usage = getattr(response, "usage", None)
-        totals = case.setdefault("usage", build_empty_usage())
-        totals["calls"] = totals.get("calls", 0) + 1
-        for name in USAGE_FIELDS:
-            totals[name] = totals.get(name, 0) + read_token_count(usage, name)
+        if "usage_by_day" not in case:  # قضية بدأت قبل التفصيل اليومي: ما صُرف عليها اليوم يبقى محسوباً
+            case["usage_by_day"] = {_today(): dict(case["usage"])} if case.get("usage") and is_from_today(case) else {}
+        today = case["usage_by_day"].setdefault(_today(), build_empty_usage())
+        for totals in (case.setdefault("usage", build_empty_usage()), today):
+            totals["calls"] = totals.get("calls", 0) + 1
+            for name in USAGE_FIELDS:
+                totals[name] = totals.get(name, 0) + read_token_count(usage, name)
     except Exception:
         pass  # التتبع لا يوقف الوكيل
 
@@ -44,7 +50,7 @@ class UsageCountingClient:
         self.messages = self
 
     def create(self, **kwargs):
-        check_budget(self.case)  # أدوات تنادي Claude بنفسها تخضع لنفس سقف القضية
+        check_budget(self.case, case_store.list_cases())  # أدوات تنادي Claude بنفسها تخضع لنفس سقف القضية واليوم
         response = self.inner_client.messages.create(**kwargs)
         record_usage(self.case, response, self.call_name)
         return response
@@ -92,12 +98,29 @@ def case_usd(case: dict) -> float:
     return estimate_case_cost(case, model if model in PRICES_PER_MILLION else DEFAULT_MODEL_PRICE)["usd"]
 
 
+def _today() -> str:
+    return datetime.now().date().isoformat()
+
+
+def usd_spent_today(case: dict) -> float:
+    """ما صُرف اليوم فعلاً، ولو فُتحت القضية أمس. قضية قديمة بلا تفصيل يومي نحسبها بيوم إنشائها."""
+    if "usage_by_day" in case:
+        return case_usd({"usage": case["usage_by_day"].get(_today())})
+    return case_usd(case) if is_from_today(case) else 0.0
+
+
+def is_from_today(case: dict) -> bool:
+    """هل أُنشئت القضية اليوم بتوقيت الخادم، وهو توقيت created_at نفسه."""
+    try:
+        return datetime.fromisoformat(str(case.get("created_at"))).astimezone().date() == datetime.now().date()
+    except ValueError:
+        return False
+
+
 def today_usd(case: dict, all_cases: list) -> float:
-    """مصروف اليوم (UTC): القضايا المنشأة اليوم، مع النسخة الحالية من هذه القضية."""
-    today = datetime.now(timezone.utc).date().isoformat()
-    others = sum(case_usd(other) for other in all_cases
-                 if other.get("case_id") != case.get("case_id") and str(other.get("created_at", "")).startswith(today))
-    return others + case_usd(case)
+    """مصروف اليوم من كل القضايا، مع النسخة الحالية من هذه القضية."""
+    others = [other for other in all_cases if other.get("case_id") != case.get("case_id")]
+    return sum(usd_spent_today(item) for item in [case, *others])
 
 
 def check_budget(case: dict, all_cases: list = None) -> None:

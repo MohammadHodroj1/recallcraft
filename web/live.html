@@ -904,6 +904,12 @@ const lots = n => arr(n?.lots).join('، ');
 const caseIdOK = id => typeof id==='string' && /^[A-Za-z0-9_-]+$/.test(id);
 const apiPath = id => '/api/cases/'+encodeURIComponent(id);
 const storageKey = id => 'rc:mock:case:'+id;
+// ناتج build_plan الحقيقي للعينة بسقف 40 (tests/test_web_pages.py يقارنهما): ما زاد عن السقف يأتي من Branch C
+const mockCappedPlan = () => [
+  {line_id:'L1',from:'Warehouse',to:'Branch A',lot:'B311',qty:40,expiry:'2027-09',reason:null},
+  {line_id:'L2',from:'Warehouse',to:'Branch B',lot:'B311',qty:40,expiry:'2027-09',reason:null},
+  {line_id:'L3',from:'Branch C',to:'Branch B',lot:'B311',qty:10,expiry:'2027-09',reason:null},
+];
 const channel = mock && 'BroadcastChannel' in window ? new BroadcastChannel('rc:mock:events') : null;
 const mockRead = id => JSON.parse(localStorage.getItem(storageKey(id)) || 'null');
 function mockSave(c) {
@@ -934,7 +940,9 @@ function feedback(text='', retry=false) {
   return true;
 }
 // مفتاح الصيدلي (اختياري على الخادم): يبقى لهذه الجلسة من المتصفح فقط، ولا يدخل في أي رابط
-const keyHeader=()=>{const k=sessionStorage.getItem('rc-pharmacist-key');return k?{'X-Pharmacist-Key':encodeURIComponent(k)}:{}};
+let pharmacistKey='';  // متصفح يمنع التخزين: المفتاح يبقى في الذاكرة حتى إغلاق الصفحة
+try{pharmacistKey=sessionStorage.getItem('rc-pharmacist-key')||''}catch{}
+const keyHeader=()=>pharmacistKey?{'X-Pharmacist-Key':encodeURIComponent(pharmacistKey)}:{};
 function askKey(problem=''){
   if(modal.open&&modal.querySelector('#keyForm'))return;
   popup('مفتاح الصيدلي',`<form class="stack" id="keyForm" novalidate><p>هذا الخادم محمي. اكتب المفتاح لتفتح القضايا وتتخذ القرارات.</p>
@@ -950,7 +958,7 @@ async function request(path, body) {
     const res=await fetch(path,{method:body?'POST':'GET', cache:'no-store',signal:abort.signal,
       headers:{...(body?{'Content-Type':body instanceof Blob?'application/octet-stream':'application/json'}:{}),...keyHeader()},body:body instanceof Blob?body:body?JSON.stringify(body):undefined});
     const data=await res.json().catch(()=>null);
-    if(res.status===401)askKey(sessionStorage.getItem('rc-pharmacist-key')?data?.detail:'');
+    if(res.status===401)askKey(pharmacistKey?data?.detail:'');
     if(!res.ok || !data) {
       const detail=Array.isArray(data?.detail)?data.detail.map(x=>x.msg).join('، '):data?.detail;
       const msg=res.status===404?(detail==='Not Found'?'هذا الإجراء غير متاح في إصدار الخادم الحالي.':'القضية غير موجودة.'):detail || 'استجابة غير متوقعة من الخادم.';
@@ -1703,8 +1711,8 @@ function mockStep(id, action, body) {
         const {type,value}=body.constraint;
         if(type!=='max_qty'||value!==40) throw Error('يتوفر في المعاينة المحلية مثال واحد لإعادة التخطيط بسقف 40 علبة.');
         c.constraints=[body.constraint];
-        c.plan=c.plan.map(l=>({...l,qty:Math.min(l.qty,value),reason:null}));
-        c.uncovered=fixture.plan.filter(l=>l.qty>value).map(l=>({site:l.to,missing_qty:l.qty-value}));
+        c.plan=mockCappedPlan();
+        c.validation=c.plan.map(l=>({line_id:l.line_id,valid:true,invalid_reason:null}));
       }
     }
   } else if(action==='constraints/remove'){
@@ -1712,10 +1720,8 @@ function mockStep(id, action, body) {
     c.previous_plan=c.plan; c.previous_plan_revision=c.plan_revision;
     c.constraints=arr(c.constraints).filter((_,i)=>i!==body.index);
     c.plan_revision++;
-    const capLeft=c.constraints.filter(k=>k.type==='max_qty').map(k=>k.value);
-    const v=capLeft.length?Math.min(...capLeft):Infinity;
-    c.plan=fixture.plan.map(l=>({...l,qty:Math.min(l.qty,v)}));
-    c.uncovered=fixture.plan.filter(l=>l.qty>v).map(l=>({site:l.to,missing_qty:l.qty-v}));
+    c.plan=c.constraints.length?mockCappedPlan():fixture.plan;
+    c.validation=c.plan.map(l=>({line_id:l.line_id,valid:true,invalid_reason:null}));
     c.audit_chain.push({actor:'user',action:'transition',details:'awaiting_plan_approval -> planning: constraint removed'});
   } else if(action==='approve'){
     if(c.plan_revision!==body.plan_revision) throw Object.assign(Error('تغيّرت الخطة'),{status:409});
@@ -1742,7 +1748,7 @@ const actions={
   finish_step:['إنهاء الخطوة','check'],tool_rejected:['رفض استدعاء أداة','shield'],transition_rejected:['رفض الانتقال','shield'],
   tool_error:['تعذّر تشغيل أداة','alert'],error:['توقّف الوكيل','alert'],transition:['تغيّرت المرحلة','left'],
   receipt_confirmed:['تأكّد استلام الفرع','check'],receipt_issue:['سجّل الفرع مشكلة','alert'],receipt_settled:['اعتمد الصيدلي الكمية السليمة','clip'],
-  compensation_rebuilt:['إعادة بناء خطة التعويض','map'],constraint_removed:['إزالة قيد','x'],alert_by_code:['إرسال تنبيه التعويض','phone'],alert_resent:['إعادة إرسال التنبيه','phone'],resume:['استئناف العمل','reset'],
+  compensation_rebuilt:['إعادة بناء خطة التعويض','map'],constraint_removed:['إزالة قيد','x'],stock_overlap_accepted:['اعتماد مع علم الصيدلي بقضية تسحب من الدفعة نفسها','layers'],alert_by_code:['إرسال تنبيه التعويض','phone'],alert_resent:['إعادة إرسال التنبيه','phone'],resume:['استئناف العمل','reset'],
   phone_error:['تعذّر إشعار الهاتف','alert'],finish_reminder:['تذكير الوكيل بإنهاء الخطوة','info'],pharmacist_emailed:['إيميل للصيدلي عن المشكلة','phone'],plan_uncovered:['عجز متبقٍ','alert'],phone_skipped:['تخطّي إشعار الهاتف','phone'],
   phone_approval_sent:['طلب اعتماد بالهاتف','phone'],phone_rejected:['رفض من الهاتف','phone'],phone_approved:['موافقة من الهاتف','phone']
 };
@@ -2157,6 +2163,12 @@ function transferConflict(c){
   return arr(c.impact).filter(r=>r.below_threshold===false&&affectedSites.includes(r.site)&&
     arr(c.lines).some(l=>l.site===r.site&&l.decision==='matched'&&!arr(c.confirmed_rows).includes(l.row_ref)));
 }
+// قضية مفتوحة ثانية تسحب من نفس الموقع ونفس الدفعة: ملف المخزون لا يعرف نقلاً لم يصل بعد
+function overlapNote(c){
+  const items=arr(c.stock_overlap); if(!items.length)return '';
+  return notice(`<b>${ic('layers')} البديل نفسه في قضية مفتوحة ثانية</b>${items.map(o=>`<p><a href="${esc(selfURL(o.case_id))}">${show(o.case_id)}</a> · ${esc(statusText[o.state]||o.state)} · ${packs(o.qty)} من الدفعة ${show(o.lot)} في ${siteName(o.site)}</p>`).join('')}
+    <p>ملف المخزون لا يطرح نقلاً لم يصل بعد. تأكّد أن العلب تكفي القضيتين قبل الاعتماد.</p>`,'yellow');
+}
 function conflictNote(c){
   const rows=transferConflict(c);
   return rows.length?notice('تحتاج التغطية لمراجعة في '+rows.map(r=>siteName(r.site)).join('، ')+
@@ -2496,7 +2508,7 @@ function plan(c){
         `<details class="cardline" id="hash"><summary>بصمة المخزون</summary>${kv('اللقطة',show(c.snapshot_hash))}${kv('وقت التحقّق',show(c.validated_hash))}</details>`)}
       ${empty?affected(c):''}
     </div><div class="stack side">${proposalCoverage(c)}
-    ${conflictNote(c)}
+    ${overlapNote(c)}${conflictNote(c)}
     ${arr(c.plan_review?.confirmed).map(x=>notice(show(arabicSites(String(x.evidence).replace('في uncovered','بعد الخطة'))),'yellow')).join('')}
     <section class="decision between ${shortage.length?'hasGap':''}"><div><h2>${ic('clip')}اعتماد الصيدلي</h2>
     <p>${disabled?'تعذّر التحقّق من صلاحية الخطة أو رقم نسختها. لا يمكن اعتمادها.':empty?'ستُغلق القضية من دون نقل.':'المقترح '+packs(total(lines))+' · عدد الوجهات '+destinations(c).length+(shortage.length?' · راجع العجز قبل الاعتماد':'')}</p></div>
@@ -2568,6 +2580,11 @@ function reject(c,index){
     $('cap').disabled=true;
     $('rejectForm').querySelector('[type=submit]').disabled=true;
   }
+  if(!mock&&line.qty<=10){  // أصغر شحنة ممكنة: أي سقف أقل يلغيها، فلا نعرض خياراً لا قيمة صالحة له
+    const kind=$('kind');
+    kind.options[0].disabled=true;kind.value='exclude_lot';
+    kind.dispatchEvent(new Event('change',{bubbles:true}));
+  }
   capPreview();
 }
 function approval(c){
@@ -2575,7 +2592,7 @@ function approval(c){
   proposal={caseId:c.case_id,revision:c.plan_revision};
   popup('مراجعة النسخة '+show(c.plan_revision),`<div class="stack finalCheck">${decisionBrief(c)}
     ${c.plan.length?taskLines(c.plan):notice('اعتماد خطة فارغة يُغلق القضية دون نقل.','yellow')}
-    ${conflictNote(c)}${c.plan.length?notice(mock?'محاكاة محلية. ستظهر مهام الاستلام التجريبية دون إرسال تنبيهات حقيقية.':'بعد الاعتماد يبدأ تجهيز مهام الفروع والتنبيهات. الاستلام يحتاج تأكيد كل وجهة.'):''}
+    ${overlapNote(c)}${conflictNote(c)}${c.plan.length?notice(mock?'محاكاة محلية. ستظهر مهام الاستلام التجريبية دون إرسال تنبيهات حقيقية.':'بعد الاعتماد يبدأ تجهيز مهام الفروع والتنبيهات. الاستلام يحتاج تأكيد كل وجهة.'):''}
     <div class="row">${btn('submitApprove',c.plan.length?(arr(c.uncovered).length?'اعتماد مع العجز':'اعتماد وبدء التنفيذ'):'اعتماد وإغلاق','check','primary')}${btn('close','رجوع')}</div></div>`,'check');
 }
 
@@ -2583,17 +2600,20 @@ function approval(c){
 
 // روابط الفروع الموقّعة تأتي من الخادم لكل نسخة خطة، ولا تُحفظ في القضية
 const signedLinks=new Map(), linkFailedAt=new Map();
+const LINKS_FRESH_MS=12*60*60*1000;  // الرابط يعيش 72 ساعة: نجدده قبلها بكثير لصفحة بقيت مفتوحة
 const linkKey=c=>c.case_id+'|'+c.plan_revision;
 async function loadBranchLinks(c){
   const key=linkKey(c);
-  if(mock||!['executing','awaiting_receipt','closed'].includes(c.state)||signedLinks.has(key))return;
+  if(mock||!['executing','awaiting_receipt','closed'].includes(c.state)||Date.now()-(signedLinks.get(key)?.at||0)<LINKS_FRESH_MS)return;
   if(Date.now()-(linkFailedAt.get(key)||0)<15000)return;  // فشل قريب: لا نطلب كل ثانية
-  try{signedLinks.set(key,Object.fromEntries(arr(await request(apiPath(c.case_id)+'/branch-links')).map(l=>[l.site,l.url])))}
-  catch{linkFailedAt.set(key,Date.now())}
+  try{
+    const links=arr(await request(apiPath(c.case_id)+'/branch-links')).filter(l=>String(l.url).startsWith('/branch.html?'));
+    signedLinks.set(key,{at:Date.now(),urls:Object.fromEntries(links.map(l=>[l.site,l.url]))});linkFailedAt.delete(key);
+  }catch{linkFailedAt.set(key,Date.now())}
 }
 function branchURL(c,site){
-  const signed=signedLinks.get(linkKey(c))?.[site];
-  return signed||'branch.html?'+new URLSearchParams({case:c.case_id,site,...(mock?{mock:'1'}:{})});
+  if(mock)return 'branch.html?'+new URLSearchParams({case:c.case_id,site,mock:'1'});
+  return signedLinks.get(linkKey(c))?.urls[site]||'';
 }
 // بعد التعويض: ما نُقل واعتُمد في الجولات السابقة يبقى ظاهراً
 function earlierRounds(c){
@@ -2637,7 +2657,7 @@ function shortfallDecision(c){
 function settleForm(c,site){
   const issue=siteIssue(c,site), lines=arr(c.plan).filter(l=>l.to===site), expected=total(lines);
   if(!issue||hasReceipt(c,site))return;
-  proposal={caseId:c.case_id,revision:c.plan_revision,site,expected};
+  proposal={caseId:c.case_id,revision:c.plan_revision,site,expected,issues:arr(c.receipt_issues).length};
   popup('اعتماد الكمية السليمة · '+siteName(site),`<form class="stack" id="settleForm" novalidate>
     ${kv('المطلوب بالخطة',packs(expected))}${kv('سجّل الفرع إنه وصل',packs(issue.received_qty))}
     <label>كم علبة سليمة ومن الدفعة الصحيحة؟<input id="goodQty" type="number" min="0" max="${expected-1}" step="1" inputmode="numeric" required value="${issue.kind==='short'||!issue.kind?issue.received_qty:''}" aria-describedby="goodHelp"></label>
@@ -2678,7 +2698,7 @@ function receipts(c){
       <div class="between"><span>الدفعة البديلة <b class="batchCode">${show(l.lot)}</b></span><span>الصلاحية ${show(l.expiry)}</span></div></div>`).join('')}
       ${issueLine(c,s,got)}${alertBlock(c,a)}
       <div class="between dropFoot">${alertState(a)}
-      <a class="btn ${got?'outline':'primary'}" href="${esc(branchURL(c,s))}" rel="noopener" target="_blank" aria-label="${got?'عرض تأكيد':'فتح مهمة'} ${esc(arabicSites(s))} في نافذة جديدة">${ic(got?'eye':'phone')}${got?'عرض التأكيد':'فتح مهمة الفرع'}${ic('left')}</a></div></article>`;
+      ${!branchURL(c,s)?`<small role="status">${linkFailedAt.has(linkKey(c))?'تعذّر جلب رابط الفرع. نعيد المحاولة تلقائياً.':'جارٍ تجهيز رابط الفرع…'}</small>`:`<a class="btn ${got?'outline':'primary'}" href="${esc(branchURL(c,s))}" rel="noopener" target="_blank" aria-label="${got?'عرض تأكيد':'فتح مهمة'} ${esc(arabicSites(s))} في نافذة جديدة">${ic(got?'eye':'phone')}${got?'عرض التأكيد':'فتح مهمة الفرع'}${ic('left')}</a>`}</div></article>`;
   }).join('');
   const noTransfer=c.close_reason==='no_transfer', noImpact=c.close_reason==='no_impact';
   const held=arr(c.lines).filter(l=>arr(c.confirmed_rows).includes(l.row_ref));
@@ -2724,7 +2744,8 @@ function rowsMovedBanner(c){
 // ===== Agent analysis replay =====
 // Every value shown here comes from this case's saved record: the audit chain, the notice quotes,
 // the inventory lines and the RxNorm/openFDA/link results. Nothing is invented for the display.
-const analysisSeen=new Set(JSON.parse(sessionStorage.getItem('rc:analysisSeen')||'[]'));
+const analysisSeen=new Set();
+try{arr(JSON.parse(sessionStorage.getItem('rc:analysisSeen')||'[]')).forEach(x=>analysisSeen.add(x))}catch{}  // تخزين ممنوع أو تالف لا يوقف الصفحة
 let analysisOpen=false, anIndex=0, anField=1, anTimer=0, anRound='';
 // الوكيل يعمل الآن على المطابقة: الخطوات تظهر واحدة واحدة كما يسجّلها الخادم
 const analysisLive=c=>c.state==='matching'&&c.busy&&!c.error;
@@ -2804,7 +2825,7 @@ function anScene(c,step){
       <div class="anFields">${fields.map((f,i)=>`<button class="anField" data-act="anField" data-i="${i}" aria-pressed="${i===anField}"><small>${f[1]}</small><bdi>${esc(f[2])}</bdi></button>`).join('')}</div>
       <svg class="anWires" aria-hidden="true"></svg></div>`;}
   case 'check_notice_links':{
-    const l=c.link_check||{}, count=l.urls_checked, bad=arr(l.unsafe).length;
+    const l=c.link_check||{}, count=Number(l.urls_checked)||0, bad=arr(l.unsafe).length;
     return anSolo(l.skipped?'تُخطّي الفحص':count?`<bdi>${count}</bdi> روابط فُحصت`:'لا روابط في البلاغ',
       l.skipped?'لم يتوفّر مفتاح خدمة فحص الروابط.':bad?'وُجدت روابط غير آمنة.':count?'لم يُشر الفحص إلى روابط غير آمنة.':'لم يتضمّن البلاغ روابط للفحص.',
       anTile(l.skipped?'عدد الروابط في البلاغ':'عدد الروابط المفحوصة',show(count))+(bad?anTile('غير آمنة',show(bad),'warn'):''),'scan');}
@@ -2881,7 +2902,7 @@ function anGo(i,stop=true){if(stop){clearInterval(anTimer);anTimer=0}anIndex=i;r
 function anAuto(){
   clearInterval(anTimer);
   anTimer=setInterval(()=>{
-    if(!prefs.motion)return;  // بلا زر إيقاف، إعداد «الحركة» هو الذي يوقف التقدّم التلقائي
+    if(calm())return;  // بلا زر إيقاف، إعداد «الحركة» في الصفحة أو في النظام هو الذي يوقف التقدّم التلقائي
     if(anIndex<analysisSteps(current).length-1){anIndex++;render(current)}
     else if(!analysisLive(current)){clearInterval(anTimer);anTimer=0}  // وإلا ننتظر خطوة الوكيل التالية
   },1400);
@@ -2942,12 +2963,13 @@ async function refresh(){
     if(tick!==epoch)return;
     if(!c||c.case_id!==id)throw Object.assign(Error('تعذّر العثور على هذه القضية.'),{status:404});
     if($('message').querySelector('[data-act=retry]'))feedback();
-    again=c.busy||(!c.error&&c.state!=='closed');
-    const version=JSON.stringify(c)+signedLinks.has(linkKey(c));  // وصول الروابط الموقّعة يعيد الرسم
+    again=c.busy||(!c.error&&c.state!=='closed')||linkFailedAt.has(linkKey(c));
+    const version=JSON.stringify(c)+(signedLinks.get(linkKey(c))?.at||0)+linkFailedAt.has(linkKey(c));  // وصول الروابط الموقّعة يعيد الرسم
     const changed=lastView!==version;
     if(changed){
       const moved=current&&(c.state!==current.state||current.plan_revision!==c.plan_revision||c.busy!==current.busy);
-      if(current&&modal.open&&modal.querySelector('#rejectForm,[data-act=submitConfirm],[data-act=submitApprove]')){
+      const settling=modal.querySelector('#settleForm')&&(arr(c.receipt_issues).length!==proposal.issues||c.plan_revision!==proposal.revision||hasReceipt(c,proposal.site));
+      if(current&&modal.open&&(settling||modal.querySelector('#rejectForm,[data-act=submitConfirm],[data-act=submitApprove]'))){
         modal.close();
         messageAtTop('تغيّرت القضية أثناء المراجعة. راجع البيانات المحدّثة قبل التأكيد.');
       }
@@ -3160,7 +3182,8 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='keyForm'){
     const k=$('pharmacistKey').value.trim();
     if(!k){$('keyError').textContent='اكتب المفتاح أولاً.';$('keyError').hidden=false;$('pharmacistKey').focus();return}
-    sessionStorage.setItem('rc-pharmacist-key',k);modal.close();feedback();
+    pharmacistKey=k;try{sessionStorage.setItem('rc-pharmacist-key',k)}catch{}
+    modal.close();feedback();
     if(id)refresh();else historyList();
     return;
   }
@@ -3169,7 +3192,7 @@ document.addEventListener('submit',e=>{
     if(raw===''||!Number.isInteger(qty)||qty<0||qty>top){
       const b=$('goodError');b.textContent='اكتب عدداً صحيحاً من 0 إلى '+top+'. إذا وصل كل شي سليم، الفرع هو اللي يأكّد الاستلام الكامل.';b.hidden=false;
       $('goodQty').setAttribute('aria-invalid','true');$('goodQty').focus();return}
-    send('receipt-settle',{site:proposal.site,accepted_qty:qty,plan_revision:proposal.revision});
+    send('receipt-settle',{site:proposal.site,accepted_qty:qty,plan_revision:proposal.revision,issues_seen:proposal.issues});
   }
   if(e.target.id==='rejectForm'){
     const {line}=proposal,type=$('kind').value;

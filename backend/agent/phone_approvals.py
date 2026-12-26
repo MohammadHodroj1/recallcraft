@@ -11,6 +11,7 @@ from backend.agent.phone_notifier import (
     read_ntfy_settings,
     read_replies,
 )
+from backend.agent.stock_overlap import find_stock_overlap
 
 MAX_MESSAGE_BYTES = 3500  # حد ntfy نحو 4096 بايت
 NOTIFICATION_TITLE = "RecallCraft: plan approval"
@@ -21,7 +22,7 @@ def cut_to_bytes(text: str, max_bytes: int) -> str:
     return text.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore")
 
 
-def build_plan_message(case: dict) -> str:
+def build_plan_message(case: dict, all_cases: list = ()) -> str:
     """نص عربي قصير للهاتف: القضية والمستحضر وأسطر الخطة والشروح (بلا بيانات شخصية)."""
     notice = case.get("notice") or {}
     lots = "، ".join(notice.get("lots") or [])
@@ -31,6 +32,8 @@ def build_plan_message(case: dict) -> str:
         lines.append(f"{line['from']} -> {line['to']} دفعة {line['lot']} كمية {line['qty']}")
     for item in case.get("uncovered", []):
         lines.append(f"غير مغطى: {item['site']} ينقصه {item['missing_qty']}")
+    for item in find_stock_overlap(case, all_cases):
+        lines.append(f"تنبيه: القضية {item['case_id']} تنقل {item['qty']} من الدفعة {item['lot']} من {item['site']} أيضاً")
     plan_explanations = (case.get("explanations") or {}).get("plan") or {}
     lines.extend(plan_explanations.get("lines", {}).values())
     lines.extend(plan_explanations.get("uncovered", []))
@@ -49,7 +52,7 @@ def request_phone_approval(case: dict) -> bool:
     buttons = [("Approve", f"approve:{case['case_id']}:{nonce}"),
                ("Reject", f"reject:{case['case_id']}:{nonce}")]
     try:
-        publish_notification(NOTIFICATION_TITLE, build_plan_message(case), buttons)
+        publish_notification(NOTIFICATION_TITLE, build_plan_message(case, case_store.list_cases()), buttons)
     except ExternalToolError as error:
         case["phone_approval"] = None
         log_case_event(case, "agent", "phone_error", str(error))
@@ -83,8 +86,7 @@ def check_phone_approval(case: dict):
     decision = find_phone_decision(case, replies)
     if decision is None:
         return None
-    case["phone_approval"]["used"] = True
-    case_store.save_case(case)
+    case["phone_approval"]["used"] = True  # يُحفظ مع القرار نفسه: انقطاع بينهما لا يستهلك الرد بلا أثر
     if decision == "approve":
         approve_plan(case)
         log_case_event(case, "user", "phone_approved", "plan approved from phone")

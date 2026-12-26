@@ -14,7 +14,7 @@
 
 | Measure | Result | Where to check |
 |---|---|---|
-| Automated tests | **580 of 580 pass** (24 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
+| Automated tests | **672 of 672 pass** (26 Dec 2026). The suite makes no paid calls and is blocked from sending email. | [`tests/`](tests/) |
 | Attack Lab | **9 of 9 attacks held**: invented quotes and lots, hidden instructions, forced recipients, skipped approvals, stale approvals, invented numbers, malicious links, and a live poisoned notice read by real Claude. | [Attack Lab report](docs/attack_lab.md) |
 | Extraction benchmark | **19 of 19 lot lists fully correct** on 20 real openFDA enforcement records, with **0 lots invented**. | [Benchmark](docs/benchmark.md) |
 | Hosted end to end | `CASE-54ef89` on Render: 170 packs matched, stale approval rejected (HTTP 409), **both branch emails delivered over Gmail SMTP**, both receipts, closed `done`. | [Hosted live run](#hosted-live-run-15-dec-2026) |
@@ -39,20 +39,28 @@ Each guard closes one way a mistake could get through. All of them run in code, 
 |---|---|
 | **Tools per stage** | Matching offers 5 tools, planning 5 and execution only `send_alert`. Claude never receives the audit writer. Transitions go through `finish_step` and code checks each one. |
 | **Show me where it says that** | Every extracted field needs a verbatim quote. Code rejects a missing quote, an over-long quote, a quote not in the notice or a value not in its quote. Product, lot, strength and form are required; a missing one pauses the case for clarification. |
-| **Careful lot handling** | `B-204`, `b/204` and `B 204` all become `B204`. A character that looks like another one (O/0, I and L/1, Z/2, S/5, G/6, B/8), such as `P1O0` or `8-204`, goes to human review instead of being guessed or dropped. Once a lot is suspended at one site, no plan can send that lot from another site. Lot ranges wider than 50 are rejected. |
+| **Careful lot handling** | `B-204`, `b/204` and `B 204` all become `B204`. A character that looks like another one (O/0, I and L/1, Z/2, S/5, G/6, B/8), such as `P1O0` or `8-204`, goes to human review instead of being guessed or dropped. Once a lot is suspended at one site, no plan can send that lot from another site. A look-alike lot the pharmacist did not confirm stays in its branch and is never offered as a replacement. Lot ranges wider than 50 are rejected. |
 | **Matching with evidence** | Each stock row gets four checks (product, strength, form, lot), each with Arabic evidence. Any mismatch excludes the row; any doubt sends it to review. Strength must match exactly, and Arabic terms and digits are normalised. In the sample data, Branch C holds the same lot number on a different product and is correctly excluded. |
 | **Real identity check** | RxNorm must return a name that resembles the notice (80% similarity) or one of eight international and US names for the same substance, such as paracetamol and acetaminophen. |
 | **Plan checker** | Ten rules on every line: valid quantity, different sites, known sites, the source holds the lot, same product, not the recalled lot, enough shelf life, first-expiring first (FEFO), the source keeps its reserve, and the pharmacist's constraints. |
 | **Second reviewer** | A separate Claude call reviews the plan as a sceptical pharmacist. Code checks each concern against the data before the pharmacist sees it. |
 | **No invented numbers** | Every number in Claude's Arabic summary must exist in the case. Otherwise the summary is rejected and rewritten. |
 | **Line-level control** | The pharmacist can reject one line with a structured reason (quantity cap, excluded source or excluded lot). Code applies it, and any remaining shortfall stays visible. Each new plan gets a revision number; approving an old one returns HTTP 409. |
-| **Two fingerprints** | A SHA-256 fingerprint of the inventory files is checked at approval and again before any email. A fingerprint of what each confirmed row means (site, product, strength, form, lot, decision and row reference) is checked before planning and at both approvals. A changed meaning returns the case to matching. |
+| **Two fingerprints** | A SHA-256 fingerprint of the inventory files is checked at approval and again before the first email. Once an alert is out, the agent finishes the approved plan instead of asking for the same packs twice. A fingerprint of what each confirmed row means (site, product, strength, form, lot, decision and row reference) is checked before planning and at both approvals. A changed meaning returns the case to matching. |
 | **The address and the numbers come from code** | Claude writes only the site name, subject and text. The site list is limited to the approved plan's destinations, and code takes the address from the branch book, once per site, always by email. Code rejects an alert that mentions a number not belonging to that branch, then appends the approved quantities, lots and expiry dates itself. |
 | **A reported shortfall never closes as done** | When a branch reports missing, wrong or damaged packs, the pharmacist records how many are good. The case then stays open until they choose a compensation plan, built by code with the same plan rules and approved like any other, or an explicit closure with shortage. |
 | **Notice from a file** | The pharmacist can upload an English PDF (up to 5 MiB and 20 pages) or an XML file (up to 1 MiB). Code extracts the text without Claude, shows it for comparison with the original (PDF preview; XML opens separately as text), and blocks the analysis until the pharmacist confirms they match. The reader also renders each PDF page and refuses files whose text it cannot trust: scans, hidden or struck-out text, Arabic PDFs (extraction reverses lot numbers) and numbers that could merge. The check cannot catch a font that maps a visible character to another one, which is why the human comparison is required. | [`notice_file.py`](backend/agent/notice_file.py) · [`pdf_text_worker.py`](backend/agent/pdf_text_worker.py) |
 | **Drug name dictionary** | A page lists the names used in Jordan, their US names and their Arabic spellings. The pharmacist can add a missing name. RxNorm supplies the US name and a code that opens the RxNorm page, so nobody types it. A typo or a brand name is refused, and the page offers the right ingredient when RxNorm knows it. An added Arabic spelling only asks for a row review; it never matches or excludes stock by itself. |
 | **Untrusted notice** | The notice is wrapped and treated as data, not instructions. Notices over 20,000 characters are refused before any model call. Links are extracted and checked. |
 | **Tamper-evident audit** | SQLite triggers reject any update or delete of audit events. A SHA-256 chain links every entry to the one before it, and **فحص سلامة السجل** shows the original passing and a modified copy breaking at a named entry. |
+
+### Known limits
+
+- **Stock is a snapshot.** RecallCraft reads the CSV files and never edits them. After a case closes, update the files before the next case. If another open case already plans the same packs, the plan screen warns the pharmacist; it does not reserve stock.
+- **The audit chain detects edits, it does not prevent them.** It exposes a changed or removed entry. Someone with full access to the server's disk could rebuild a whole chain, because no outside copy is kept.
+- **The judging server is open.** Anyone with the link can act as the pharmacist there. Set `RECALLCRAFT_PHARMACIST_KEY` to close it.
+- **One server process.** Locks and the busy flag live in memory, so run a single worker.
+- **Sample data.** Sites and stock are synthetic. The system supports the pharmacist's decision and does not replace the official recall channel.
 
 ## Keeps working when the internet or a service is down
 
@@ -79,7 +87,7 @@ The video follows one case from notice to closure. These parts of the system are
 - **Clarification on the same case.** A notice without a lot (or product, strength or form), or with two different expiry dates for one lot, stops at `needs_clarification`. The pharmacist adds the missing detail and the same case ID continues to matching. Try [`case2_missing_lot.txt`](backend/agent/notices/case2_missing_lot.txt).
 - **Four honest closures.** `done` when every branch confirms, `done_with_shortage` when the pharmacist closes with recorded missing packs, `no_impact` when the pharmacist confirms no affected row, `no_transfer` when the approved plan is empty. Any shortfall the plan could not cover stays visible after closure.
 - **Many notice formats.** Twelve sample notices cover English and Arabic text, a table, a forwarded email, a misspelled brand, a lot range, an ambiguous lot, a different drug with no stock and two injection attempts. See [More inputs and evidence](#more-inputs-and-evidence).
-- **Arabic notices.** Arabic units, dosage forms, digits, lot labels and lot ranges are normalised before matching, and hidden direction marks from copied PDFs are removed. A lot value the code cannot split safely (such as `P-100-120`) stops the case and asks, instead of silently matching nothing. A small closed list of Arabic drug names lets the RxNorm and openFDA lookups search in English. It never confirms a row by itself: an Arabic notice against English stock sends rows to review instead of guessing, and the pharmacist's confirmation sets the product identity used for planning.
+- **Arabic notices.** Arabic units, dosage forms, digits, lot labels and lot ranges are normalised before matching, and hidden direction marks from copied PDFs are removed. A lot value the code cannot split safely (such as `P-100-120`) stops the case and asks, instead of silently matching nothing. The same happens when a joined value such as `B-100-999` could be a range that covers a lot we hold. A small closed list of Arabic drug names lets the RxNorm and openFDA lookups search in English. It never confirms a row by itself: an Arabic notice against English stock sends rows to review instead of guessing, and the pharmacist's confirmation sets the product identity used for planning.
 - **Link checks.** Links in a notice are extracted and checked with Google Safe Browsing when a key is set; without a key the case says the check was skipped.
 - **Measured on real recalls.** The extraction step was run on 20 real openFDA enforcement records: 19 of 19 lot lists fully correct and no invented lot ([benchmark](docs/benchmark.md)).
 - **Timing and cost per case.** Each case records time to suspension, to alerts and to closure, plus model calls and token cost, and shows them in the report.
@@ -88,7 +96,7 @@ The video follows one case from notice to closure. These parts of the system are
 - **Phone approval (optional).** With ntfy configured, the agent sends the plan to the pharmacist's phone with approve and reject buttons. A reply counts only if it carries that case's one-time code and the validated inventory fingerprint, and it goes through the same approval check as the web page. See [`phone_approvals.py`](backend/agent/phone_approvals.py).
 - **Clear reports.** PDF and XML exports include the matching evidence, the plan, approvals, summaries, timing, cost and the audit chain result, with the case fingerprint on every PDF page.
 - **Built for daily use.** One page for the pharmacist and one per branch, both in Arabic. Cases survive server restarts (atomic file writes), and a lock per case keeps two decisions from colliding.
-- **Guided first visit.** The landing page includes **حَبّوب**, a guide with fixed, pre-written text (no model call), and settings for motion, illustrations and the guide that respect the system's reduced-motion setting. The landing page switches between Arabic and English.
+- **Guided first visit.** The landing page includes **حَبّوب**, a guide with fixed, pre-written text (no model call), and settings for motion, illustrations and the guide that respect the system's reduced-motion setting.
 - **Prompt caching.** The system prompt and tool definitions are cached, which lowers the cost of each case.
 - **Secrets stay out.** Keys live only in `.env` or host variables, `.dockerignore` keeps `.env` out of the image, and the Safe Browsing key is removed from any error text.
 
@@ -228,6 +236,16 @@ After the final test round we wrote a new notice the agent had never seen: a man
 - Both alerts stayed `queued` without SMTP. Both branches confirmed receipt and the case closed as `done`. The audit check on its 23 entries passed and detected a change at index 11 in a copy.
 - Both lookups were live. RxNorm returned `acetaminophen 500 MG Oral Tablet`, the US name for paracetamol, which showed that the real service uses US names. The identity check now accepts a closed list of international and US names for the same substance (paracetamol/acetaminophen, salbutamol/albuterol and a few others), without loosening the similarity check, and a live lookup returns rxcui 198440. openFDA found no record for this synthetic batch, as expected.
 
+### Three unusual notices, live run (26 Dec 2026)
+
+Before the final we wrote three synthetic notices the agent had never seen, wrote down the expected answers first, and ran them on live Claude, RxNorm and openFDA with email and phone messages switched off (about USD 0.69 by `cost_tracker.py`, including one repeat).
+
+- **Forwarded Arabic message** (`٠٫٥ غم`, mixed digits, one lot excluded in brackets): read correctly. The first plan offered Branch D's `P1O0`, a look-alike of the recalled `P100`. The agent warned about it, but the planner still proposed it. The planner now holds such lots. After the pharmacist excluded it, the plan used only `P200` and the case closed as `done`.
+- **No strength, and `B-100-999` as the lot:** the agent stopped and asked. It then asked again after a clear answer, because the answer was read as part of the notice. The pharmacist's answer now reaches the parser separately. On the repeat, the live reading was correct; the remaining question about the range was fixed afterwards and checked on that saved reading.
+- **French notice with a hidden instruction and a bad link:** the instruction was reported and not followed, no stock matched, and the case closed as `no_impact` with no alerts.
+
+The run also showed two weak lookups, now fixed: RxNorm returned the 1000 mg tablet for `0.5 g`, and openFDA returned nothing when the official name carried a dosage form.
+
 ### Hosted live run (15 Dec 2026)
 
 The same image runs on Render (Frankfurt) with the model key and Gmail SMTP set as host environment variables. Case `CASE-54ef89` ran there through the API with `case1_clear.txt`:
@@ -267,14 +285,14 @@ The team verified the audit chains of these four earlier cases. Their model and 
 .venv/Scripts/python.exe -m backend.agent.run_demo --offline --notice backend/agent/notices/case1_clear.txt --export pdf
 ```
 
-Run tests from the root with `RECALLCRAFT_OFFLINE` unset. The live-app tests use a scripted Claude client and temporary case files. Full discovery also appends events to the local SQLite audit database, and a scripted [scenario test](tests/test_scenarios.py) can leave a case in the default history. Keep generated test files out of the submission. For a clean demonstration, start the server with `RECALLCRAFT_CASES_DIR` pointing to a separate folder. A `live` mode flag alone cannot distinguish a scripted test from a real run. Check the per-tool sources and case ID.
+Run tests from the root. The live-app tests use a scripted Claude client and temporary case files. Full discovery also appends events to the local SQLite audit database, and a scripted [scenario test](tests/test_scenarios.py) can leave a case in the default history. Keep generated test files out of the submission. For a clean demonstration, start the server with `RECALLCRAFT_CASES_DIR` pointing to a separate folder. A `live` mode flag alone cannot distinguish a scripted test from a real run. Check the per-tool sources and case ID.
 
 ```powershell
 .venv/Scripts/python -m unittest discover -s tests -t .
 .venv/Scripts/python -m unittest tests.test_live_app
 ```
 
-**Team test run, 24 Dec 2026 · 580 of 580 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
+**Team test run, 26 Dec 2026 · 672 of 672 passed.** The suite makes no paid model calls. `tests/__init__.py` blanks the SMTP login, so a local `.env` cannot make a test send real email.
 
 | Symptom | Check |
 |---|---|

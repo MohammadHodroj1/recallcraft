@@ -26,9 +26,9 @@ def _same(kind: str, got, want, aliases=()) -> bool:
     """مقارنة بالمعنى: 500 ملغ = 500 mg، وأقراص = tablets. الاسم بأول كلمة أو باسم بديل من المفتاح."""
     got, want = str(got or ""), str(want or "")
     if kind == "strength":
-        return bool(want) and set(find_strengths(got)) == set(find_strengths(want))
+        return bool(find_strengths(want)) and set(find_strengths(got)) == set(find_strengths(want))
     if kind == "form":
-        return bool(want) and set(find_forms(got)) == set(find_forms(want))
+        return bool(find_forms(want)) and set(find_forms(got)) == set(find_forms(want))
     return any(name.lower() in got.lower() for name in [*want.split()[:1], *aliases])
 
 

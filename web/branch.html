@@ -354,7 +354,7 @@ const settledQty=c=>c.accepted_qty?.[site];
 const ISSUE_KIND={short:'وصل عدد أقل',wrong_lot:'دفعة أو صلاحية مختلفة',damaged:'علب تالفة'};
 function issueNote(c){
   const i=lastIssue(c); if(!i)return '';
-  return `<div role="status" tabindex="-1" id="issueSaved">${notice(`<h2>${ic('alert')}انحفظت المشكلة بالقضية: ${ISSUE_KIND[i.kind]||ISSUE_KIND.short}</h2><p>وصل <b>${packs(i.received_qty)}</b> من ${packs(i.expected_qty)}.${i.note?' ملاحظتك: «'+esc(i.note)+'».':''} بتظهر للصيدلي على شاشة الاستلام. ما انبعث أي تنبيه، فتواصل معه إذا الأمر مستعجل، ولا توزّع العلب لحد ما يرد. ${Number.isInteger(settledQty(c))?'وبعدها اعتمد الصيدلي '+packs(settledQty(c))+' سليمة.':hasReceipt(c,site)?'وبعدها تأكّد الاستلام الكامل.':'أكّد الاستلام الكامل من تحت فقط إذا انحلّت المشكلة ووصل كل شي صحيح.'}</p>`,'yellow')}</div>`;
+  return `<div role="status" tabindex="-1" id="issueSaved">${notice(`<h2>${ic('alert')}انحفظت المشكلة بالقضية: ${ISSUE_KIND[i.kind]||ISSUE_KIND.short}</h2><p>وصل <b>${packs(i.received_qty)}</b> من ${packs(i.expected_qty)}.${i.note?' ملاحظتك: «'+esc(i.note)+'».':''} بتظهر للصيدلي على شاشة الاستلام. إذا الأمر مستعجل تواصل معه مباشرة، ولا توزّع العلب لحد ما يرد. ${Number.isInteger(settledQty(c))?'وبعدها اعتمد الصيدلي '+packs(settledQty(c))+' سليمة.':hasReceipt(c,site)?'وبعدها تأكّد الاستلام الكامل.':'أكّد الاستلام الكامل من تحت فقط إذا انحلّت المشكلة ووصل كل شي صحيح.'}</p>`,'yellow')}</div>`;
 }
 function render(c){
   focusKeep.save();
@@ -437,7 +437,7 @@ async function refresh(){
     if(e.status===404){version='';invalid(e.message);return}
     focusKeep.save();main.inert=true;
     feedback(RC.explainError(e),true);
-    again=true;
+    again=e.status!==401&&e.status!==403;  // رابط منتهٍ أو مرفوض لا يصلحه التكرار
   }finally{
     if(again&&epoch===tick)timer=setTimeout(refresh,1000);
   }
@@ -495,7 +495,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   if(e.target.id==='issue'&&!sending){
     const stop=$('hold').hidden;
-    $('hold').hidden=!stop;$('issue').setAttribute('aria-expanded',String(stop));
+    $('hold').hidden=!stop;$('hold').querySelectorAll('input,textarea').forEach(x=>x.disabled=!stop);  // حقل مخفي برقم خاطئ يمنع إرسال النموذج كله
+    $('issue').setAttribute('aria-expanded',String(stop));
     $('issue').textContent=stop?'العودة لمطابقة الشحنة':'في نقص أو اختلاف؟';
     $('ack').disabled=stop;$('ack').checked=false;$('confirm').disabled=true;const hint=document.querySelector('.ackHint');if(hint)hint.textContent=stop?'الاستلام موقوف لحين تسجيل النقص أو الاختلاف.':'يتفعّل الزر بعد تعليم المربع أعلاه.';
   }

@@ -183,8 +183,8 @@ class SuspendedAndRobustnessTests(unittest.TestCase):
                 make_row("Warehouse", "W1", 100)]
         plan = build_plan(rows, NOTICE, [], TODAY, [{"site": "Branch A", "lot": "x-1"}])
         self.assertEqual({line["lot"] for line in plan["lines"]}, {"W1"})
-        # الشاشة: لا نقول إن 140 قابلة للنقل و60 منها ممنوعة
-        self.assertEqual(plan["sources"], [{"site": "Warehouse", "stock": 160, "keep": 20, "movable": 100}])
+        # الستون المعلقة ليست صالحة ولا احتياطاً: الاحتياطي 20 يبقى من W1 نفسها
+        self.assertEqual(plan["sources"], [{"site": "Warehouse", "stock": 100, "keep": 20, "movable": 80}])
 
     def test_daily_demand_none_is_zero(self):
         rows = [make_row("Branch A", "X1", 0, demand=8), {**make_row("Branch C", "C1", 100), "daily_demand": None},

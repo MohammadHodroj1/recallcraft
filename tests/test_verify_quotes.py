@@ -3,10 +3,7 @@ import copy
 import os
 import unittest
 
-try:  # يعمل من جذر المشروع أو من داخل backend\agent
-    from backend.agent.verify_quotes import verify_quotes
-except ImportError:
-    from verify_quotes import verify_quotes
+from backend.agent.verify_quotes import verify_quotes
 
 NOTICE = (
     "RECALL NOTICE (TEST - SYNTHETIC)\n"
@@ -18,7 +15,7 @@ NOTICE = (
     "Reason: Failure to meet dissolution specification\n"
 )
 
-NOTICES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "notices")
+NOTICES_DIR = os.path.join(os.path.dirname(verify_quotes.__code__.co_filename), "notices")
 
 
 def read_notice(name):

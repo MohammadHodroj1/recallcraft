@@ -2,7 +2,6 @@
 import hashlib
 import json
 import os
-import uuid
 from datetime import datetime
 
 from backend.agent import case_store
@@ -17,7 +16,7 @@ MAX_LOG_DETAILS = 300
 def new_case(raw_text: str, case_id: str = None, as_of: str = None) -> dict:
     """ينشئ قضية جديدة بحالة matching ويحفظها. as_of تاريخ ISO للحساب (بلا قيمة: اليوم)."""
     case = {
-        "case_id": case_id or f"CASE-{uuid.uuid4().hex[:6]}",
+        "case_id": case_id or case_store.new_case_id(),
         "state": "matching", "raw_text": raw_text, "notice": None, "drug_identity": None, "fda_check": None, "link_check": None, "audit_chain": [], "lines": [], "impact": [],
         "plan": [], "plan_revision": 0, "previous_plan": None, "previous_plan_revision": None, "uncovered": [], "plan_review": None, "validation": [], "constraints": [], "snapshot_hash": None,
         "rows_fingerprint": None, "validated_hash": None, "approved_hash": None, "confirmed_rows": [], "received_sites": [], "receipt_issues": [],

@@ -23,6 +23,7 @@ ${mood==='ask'?'<text x="94" y="29" stroke="none" fill="#ae5208" font-size="28" 
   const placeName=x=>x==='Warehouse'?'المستودع':String(x).replace(/^Branch /,'الفرع ');
 // كل رسالة رفض من الخادم تتحول لجملة عربية: ماذا حدث، ولماذا، وماذا تفعل.
   const errorHelp=[
+  [/branch reported again since/,'الفرع سجّل بلاغاً جديداً بعد ما فتحت النافذة. راجع آخر رقم وبعدها اعتمد الكمية.'],
   [/agent is still working/,'الوكيل ما زال يعمل على هذه القضية. انتظر حتى ينتهي، ثوانٍ عادةً، ثم أعد المحاولة.'],
   [/action needs state (\w+), case is in (\w+)/,m=>`لم يُنفَّذ الإجراء لأن القضية انتقلت إلى مرحلة «${stateName(m[2])}»، وهذا الإجراء يخص مرحلة «${stateName(m[1])}». حدّث الصفحة لترى آخر وضع.`],
   [/plan changed since you reviewed it/,'تغيّرت الخطة بعد أن فتحتها، فلم نعتمد النسخة القديمة. راجع النسخة الجديدة ثم قرّر.'],
@@ -69,7 +70,8 @@ ${mood==='ask'?'<text x="94" y="29" stroke="none" fill="#ae5208" font-size="28" 
     return {
       save(){
         const a=document.activeElement; if(!a||a===main||!main.contains(a))return;
-        const keys=['i','line','site','k'].filter(k=>a.dataset[k]!==undefined).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
+        const keys=['i','line','site','k'].filter(k=>a.dataset[k]!==undefined).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('')
+          +(a.type==='radio'?`[value="${CSS.escape(a.value)}"]`:'');  // قبول واستبعاد يشتركان في السطر
         held={node:a,sel:a.id?'#'+CSS.escape(a.id):a.dataset.act||keys?(a.dataset.act?`[data-act="${CSS.escape(a.dataset.act)}"]`:'')+keys:''};
       },
       restore(){

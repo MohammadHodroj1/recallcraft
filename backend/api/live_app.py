@@ -12,6 +12,7 @@ import os
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Literal, Optional
@@ -32,8 +33,9 @@ from backend.agent.external_http import ExternalToolError
 from backend.agent.case_lifecycle import log_case_event, new_case, stop_with_error
 from backend.agent.notice_checks import find_open_twin
 from backend.agent.state_rules import WORKING_STATES
-from backend.agent.plan_builder import TARGET_DAYS
-from backend.data.tools import SAFETY_DAYS
+from backend.agent.plan_builder import TARGET_DAYS, THRESHOLD_DAYS
+from backend.agent.stock_overlap import find_stock_overlap
+from backend.api.http_guard import add_http_guard
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
@@ -71,6 +73,9 @@ async def require_pharmacist_key(request: Request, call_next):
     return await call_next(request)
 
 
+add_http_guard(app)
+
+
 # قفل لكل قضية: قرار الإنسان وعمل الوكيل لا يتداخلان على نفس الملف
 _locks: dict = {}
 _locks_guard = threading.Lock()
@@ -94,12 +99,17 @@ def _load(case_id: str) -> dict:
 
 
 # حدود التغطية من نفس ثوابت الكود، حتى لا تكتبها الواجهة بيدها
-COVERAGE_POLICY = {"safety_days": SAFETY_DAYS, "target_days": TARGET_DAYS}
+COVERAGE_POLICY = {"safety_days": THRESHOLD_DAYS, "target_days": TARGET_DAYS}
+
+
+def _stock_overlap(case: dict) -> list:
+    """تُحسب وقت العرض لا وقت بناء الخطة: القضية الأخرى قد تُعتمد بينهما."""
+    return find_stock_overlap(case, case_store.list_cases()) if case["state"] == "awaiting_plan_approval" else []
 
 
 def _view(case: dict) -> dict:
     view = {**case, "busy": case["case_id"] in _busy, "coverage_policy": COVERAGE_POLICY,
-            "shortfalls": shortfall.list_shortfalls(case)}
+            "shortfalls": shortfall.list_shortfalls(case), "stock_overlap": _stock_overlap(case)}
     if isinstance(case.get("phone_approval"), dict):  # الـ nonce سرّ موافقة الهاتف، لا يُعرض
         view["phone_approval"] = {k: v for k, v in case["phone_approval"].items() if k != "nonce"}
     return view
@@ -125,28 +135,57 @@ def _resume(case_id: str) -> None:
 
 def _start(case_id: str) -> None:
     _busy.add(case_id)
-    _executor.submit(_resume, case_id)
+    try:
+        _executor.submit(_resume, case_id)
+    except RuntimeError:  # الخادم يُغلق: بلا هذا تبقى القضية «مشغولة» ولا يعمل عليها أحد
+        _busy.discard(case_id)
+        raise HTTPException(status_code=503, detail="القرار محفوظ، لكن الخادم يُعاد تشغيله. افتح القضية بعد قليل واضغط متابعة.")
+
+
+def _refuse_if_busy(case_id: str) -> None:
+    if case_id in _busy:
+        raise HTTPException(status_code=409, detail="agent is still working on this case")
+
+
+@contextmanager
+def _open_case(case_id: str):
+    """القضية تحت قفلها لقرار إنسان. غير الموجودة 404 قبل أن نصنع لها قفلاً، والمرفوض 409."""
+    _refuse_if_busy(case_id)
+    _load(case_id)
+    with _lock(case_id):
+        _refuse_if_busy(case_id)  # قد بدأ طلب آخر الوكيل أثناء انتظارنا للقفل
+        try:
+            yield _load(case_id)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+        except OSError:  # ملف غائب أو مقفل: القرار لم يُنفَّذ، والقضية كما كانت
+            raise HTTPException(status_code=503, detail="تعذّر الوصول إلى ملفات المخزون أو القضية، فلم يُنفَّذ القرار. جرّب بعد قليل.")
 
 
 def _act(case_id: str, action) -> dict:
-    """ينفذ قرار إنسان تحت القفل؛ الحالة الخاطئة أو المدخل المرفوض = 409."""
-    if case_id in _busy:
-        raise HTTPException(status_code=409, detail="agent is still working on this case")
-    with _lock(case_id):
-        if case_id in _busy:  # قد بدأ طلب آخر الوكيل أثناء انتظارنا للقفل
-            raise HTTPException(status_code=409, detail="agent is still working on this case")
-        case = _load(case_id)
-        try:
-            action(case)
-        except ValueError as error:
-            raise HTTPException(status_code=409, detail=str(error))
+    """ينفذ قرار إنسان تحت القفل، ثم يشغّل الوكيل إن بقي له عمل."""
+    with _open_case(case_id) as case:
+        action(case)
         case_store.save_case(case)
-        if case["state"] in WORKING_STATES:
+        # قرار ينتهي عند إنسان أو يغلق القضية لا عمل فيه للوكيل، فلا تظهر «الوكيل يعمل» بلا داعٍ
+        needs_agent = case["state"] in WORKING_STATES
+        if needs_agent:
             _busy.add(case_id)  # نحجز التشغيل قبل تحرير القفل حتى لا يُجدول مرتين
-    # قرار ينتهي عند إنسان أو يغلق القضية لا عمل فيه للوكيل، فلا تظهر «الوكيل يعمل» بلا داعٍ
-    if case["state"] in WORKING_STATES:
+    if needs_agent:
         _start(case_id)
     return _accepted(case_id)
+
+
+def _require_revision(case: dict, plan_revision: int) -> None:
+    """قرار مبني على نسخة قديمة من الخطة مرفوض: L1 قد يعني سطراً آخر الآن."""
+    if plan_revision != case.get("plan_revision"):
+        raise ValueError("plan changed since you reviewed it, reload and review again")
+
+
+def _require_branch_link(case: dict, body) -> None:
+    problem = branch_links.token_problem(body.token, case["case_id"], body.site, case.get("plan_revision"))
+    if problem:
+        raise HTTPException(status_code=403, detail=LINK_PROBLEMS[problem])
 
 
 # ---------------------------------------------------------------------------
@@ -190,7 +229,7 @@ class CreateBody(BaseModel):
 
 
 class ClarifyBody(BaseModel):
-    text: str
+    text: str  # حدّ الطول على البلاغ والتوضيحات معاً، فيُفحص مع القضية
 
 
 class ConfirmBody(BaseModel):
@@ -198,18 +237,18 @@ class ConfirmBody(BaseModel):
 
 
 class ApproveBody(BaseModel):
-    plan_revision: int
+    plan_revision: StrictInt
 
 
 class RejectBody(BaseModel):
     line_id: str
     constraint: dict
-    plan_revision: int
+    plan_revision: StrictInt
 
 
 class RemoveConstraintBody(BaseModel):
-    index: int
-    plan_revision: int
+    index: StrictInt
+    plan_revision: StrictInt
     constraints: list[dict]  # القائمة كما رآها الصيدلي: نقرة مكررة لا تحذف القيد الذي أخذ مكان الأول
 
 
@@ -224,11 +263,12 @@ class SiteBody(BaseModel):
 
 class SettleBody(SiteBody):
     accepted_qty: StrictInt
-    plan_revision: int
+    plan_revision: StrictInt
+    issues_seen: Optional[StrictInt] = None  # عدد بلاغات الاستلام وقت فتح النافذة: بلاغ أحدث يحتاج نظرة جديدة
 
 
 class RevisionBody(BaseModel):
-    plan_revision: int
+    plan_revision: StrictInt
 
 
 class ReceiptIssueBody(ReceiptBody):
@@ -305,7 +345,12 @@ def create_case(body: CreateBody):
 
 @app.post("/api/cases/{case_id}/clarify", status_code=202)
 def clarify(case_id: str, body: ClarifyBody):
-    return _act(case_id, lambda case: human_actions.clarify(case, body.text))
+    def action(case):
+        if len(case["raw_text"]) + len(body.text) > MAX_NOTICE_CHARS:
+            raise HTTPException(status_code=422, detail=f"البلاغ مع التوضيح أطول من {MAX_NOTICE_CHARS} حرف. "
+                                "اكتب المعلومة الناقصة وحدها.")
+        human_actions.clarify(case, body.text)
+    return _act(case_id, action)
 
 
 @app.post("/api/cases/{case_id}/confirm", status_code=202)
@@ -323,19 +368,19 @@ def confirm(case_id: str, body: ConfirmBody):
 @app.post("/api/cases/{case_id}/approve", status_code=202)
 def approve(case_id: str, body: ApproveBody):
     def action(case):
-        # موافقة على نسخة قديمة من الخطة مرفوضة
-        if body.plan_revision != case.get("plan_revision"):
-            raise ValueError("plan changed since you reviewed it, reload and review again")
+        _require_revision(case, body.plan_revision)
+        overlap = _stock_overlap(case)
         human_actions.approve_plan(case)
+        if overlap and case["state"] == "executing":
+            held = "; ".join(f"{item['case_id']}: {item['site']} {item['lot']} x{item['qty']}" for item in overlap)
+            log_case_event(case, "user", "stock_overlap_accepted", held)
     return _act(case_id, action)
 
 
 @app.post("/api/cases/{case_id}/reject", status_code=202)
 def reject(case_id: str, body: RejectBody):
     def action(case):
-        # رفض مبني على نسخة قديمة (L1 قد يعني سطراً آخر الآن) مرفوض
-        if body.plan_revision != case.get("plan_revision"):
-            raise ValueError("plan changed since you reviewed it, reload and review again")
+        _require_revision(case, body.plan_revision)
         human_actions.reject_line(case, body.line_id, body.constraint)
     return _act(case_id, action)
 
@@ -343,9 +388,7 @@ def reject(case_id: str, body: RejectBody):
 @app.post("/api/cases/{case_id}/constraints/remove", status_code=202)
 def remove_constraint(case_id: str, body: RemoveConstraintBody):
     def action(case):
-        # الحذف مبني على ما رآه الصيدلي في نسخة الخطة هذه
-        if body.plan_revision != case.get("plan_revision"):
-            raise ValueError("plan changed since you reviewed it, reload and review again")
+        _require_revision(case, body.plan_revision)
         if body.constraints != (case.get("constraints") or []):
             raise ValueError("constraints changed since you reviewed them, reload and review again")
         human_actions.remove_constraint(case, body.index)
@@ -355,37 +398,20 @@ def remove_constraint(case_id: str, body: RemoveConstraintBody):
 @app.post("/api/cases/{case_id}/receipt")
 def receipt(case_id: str, body: ReceiptBody):
     """تأكيد استلام فرع. التكرار لا يغير شيئاً؛ موقع ليس وجهة = 409. لا عمل للوكيل بعده."""
-    if case_id in _busy:
-        raise HTTPException(status_code=409, detail="agent is still working on this case")
-    with _lock(case_id):
-        case = _load(case_id)
-        problem = branch_links.token_problem(body.token, case_id, body.site, case.get("plan_revision"))
-        if problem:
-            raise HTTPException(status_code=403, detail=LINK_PROBLEMS[problem])
-        if body.site in case.get("received_sites", []):
-            return _view(case)
-        try:
+    with _open_case(case_id) as case:
+        _require_branch_link(case, body)
+        if body.site not in case.get("received_sites", []):
             human_actions.confirm_receipt(case, body.site)
-        except ValueError as error:
-            raise HTTPException(status_code=409, detail=str(error))
-        case_store.save_case(case)
+            case_store.save_case(case)
         return _view(case)
 
 
 @app.post("/api/cases/{case_id}/receipt-issue")
 def receipt_issue(case_id: str, body: ReceiptIssueBody):
     """الفرع يبلّغ أن الشحنة ناقصة. يحتاج رابط الفرع الموقّع، ولا يُحسب استلاماً."""
-    if case_id in _busy:
-        raise HTTPException(status_code=409, detail="agent is still working on this case")
-    with _lock(case_id):
-        case = _load(case_id)
-        problem = branch_links.token_problem(body.token, case_id, body.site, case.get("plan_revision"))
-        if problem:
-            raise HTTPException(status_code=403, detail=LINK_PROBLEMS[problem])
-        try:
-            human_actions.report_receipt_issue(case, body.site, body.received_qty, body.note, body.kind)
-        except ValueError as error:
-            raise HTTPException(status_code=409, detail=str(error))
+    with _open_case(case_id) as case:
+        _require_branch_link(case, body)
+        human_actions.report_receipt_issue(case, body.site, body.received_qty, body.note, body.kind)
         view = _view(case)
     if alert_sender.pharmacist_email():
         _executor.submit(_email_pharmacist, case_id, case["receipt_issues"][-1])  # الفرع لا ينتظر خادم البريد
@@ -410,8 +436,7 @@ def _email_pharmacist(case_id: str, issue: dict) -> None:
 def _decide(case_id: str, plan_revision: int, action) -> dict:
     """قرار صيدلي على شاشة الاستلام، مربوط بنسخة الخطة المعروضة."""
     def checked(case):
-        if plan_revision != case.get("plan_revision"):
-            raise ValueError("plan changed since you reviewed it, reload and review again")
+        _require_revision(case, plan_revision)
         action(case)
     return _act(case_id, checked)
 
@@ -419,8 +444,11 @@ def _decide(case_id: str, plan_revision: int, action) -> dict:
 @app.post("/api/cases/{case_id}/receipt-settle", status_code=202)
 def settle_receipt(case_id: str, body: SettleBody):
     """الصيدلي يعتمد العلب السليمة لفرع سجّل مشكلة."""
-    return _decide(case_id, body.plan_revision,
-                   lambda case: shortfall.settle_receipt(case, body.site, body.accepted_qty))
+    def settle(case):
+        if body.issues_seen is not None and body.issues_seen != len(case.get("receipt_issues") or []):
+            raise ValueError("the branch reported again since you opened this, reload and review")
+        shortfall.settle_receipt(case, body.site, body.accepted_qty)
+    return _decide(case_id, body.plan_revision, settle)
 
 
 @app.post("/api/cases/{case_id}/compensate", status_code=202)

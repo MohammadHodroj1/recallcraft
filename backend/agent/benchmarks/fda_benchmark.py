@@ -11,6 +11,7 @@ from pathlib import Path
 
 from backend.agent.external_http import fetch_json
 from backend.agent.notice_parser import get_model, normalize_lot, parse_notice
+from backend.agent.openfda_recalls import find_matching_lots
 
 FDA_URL = "https://api.fda.gov/drug/enforcement.json"
 TOOL_NAME = "fda_benchmark"
@@ -86,12 +87,13 @@ def score_record(parsed: dict, expected_lots: list, code_info: str = "") -> dict
     extracted = [normalize_lot(lot) for lot in (parsed.get("lots") or [])]
     extracted = [lot for lot in extracted if lot]
     expected = [normalize_lot(lot) for lot in expected_lots if normalize_lot(lot)]
-    haystack = normalize_lot(code_info)
     hits = [lot for lot in expected if lot in extracted]
-    lots_wrong = [lot for lot in extracted if lot not in haystack] if code_info else []
+    # رقم كامل في المصدر، لا جزء من رقم: 204 المستخرجة من «Lot B204» خطأ
+    found = find_matching_lots(extracted, {"code_info": code_info})
+    lots_wrong = [lot for lot in extracted if lot not in found] if code_info else []
     return {
         "has_ground_truth": bool(expected),
-        "lots_correct": bool(expected) and len(hits) == len(expected),
+        "lots_correct": bool(expected) and len(hits) == len(expected) and not lots_wrong,
         "lots_partial": bool(hits) and len(hits) < len(expected),
         "lots_wrong": len(lots_wrong),
         "asked_clarification": bool(parsed.get("needs_clarification")),
@@ -387,14 +389,6 @@ def render_analysis_markdown(clar: dict, stab: dict, details: dict) -> str:
               "- One model, one day, US FDA text only; 5 runs show run-to-run variation, not accuracy.",
               f"- Cost of this analysis: {details.get('cost_note', 'n/a')}.", ""]
     return "\n".join(lines)
-
-
-def _read_analysis_tail(path: Path) -> str:
-    if not path.exists():
-        return ""
-    text = path.read_text(encoding="utf-8")
-    index = text.find(ANALYSIS_MARKER)
-    return text[index:] if index >= 0 else ""
 
 
 def write_analysis_sections(markdown: str, path: Path = DOCS_PATH) -> None:

@@ -549,7 +549,8 @@ document.addEventListener('keydown',e=>{if($('panel').hidden)return
  const fw=e.key=='ArrowLeft',bw=e.key=='ArrowRight',max={story:STORY.length,beat:4,tour:TOUR.length}[view]
  if(max&&(fw||bw)){idx=Math.max(0,Math.min(max-1,idx+(fw?1:-1)));draw();if(view=='beat')go(idx,false);$('pb').querySelector('.primary')?.focus({preventScroll:true})}})
 /* greeting bubble once per session */
-if(!sessionStorage.getItem('hb-greet')){setTimeout(()=>{if(!$('panel').hidden)return;const b=$('bubble');b.innerHTML='أهلاً! أنا <b>حَبّوب</b>. بدّك أفرجيك القصة كلها بأربع محطات؟<div class="row"><button class="primary" data-g="yes">يلا</button><button class="ghost" data-g="no">لاحقاً</button></div>';b.hidden=false;sessionStorage.setItem('hb-greet','1')},1600)}
+let greeted=null;try{greeted=sessionStorage.getItem('hb-greet')}catch{}
+if(!greeted){setTimeout(()=>{if(!$('panel').hidden)return;const b=$('bubble');b.innerHTML='أهلاً! أنا <b>حَبّوب</b>. بدّك أفرجيك القصة كلها بأربع محطات؟<div class="row"><button class="primary" data-g="yes">يلا</button><button class="ghost" data-g="no">لاحقاً</button></div>';b.hidden=false;try{sessionStorage.setItem('hb-greet','1')}catch{}},1600)}
 $('bubble').onclick=e=>{const g=e.target.closest('[data-g]');if(!g)return;$('bubble').hidden=true;if(g.dataset.g=='yes')openPanel('tour')}
 /* ---------- global buttons ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return

@@ -6,11 +6,13 @@
 """
 import re
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 from backend.agent.arabic_terms import KNOWN_DRUGS, UNIT_WORDS, clean_text, has_arabic, is_known_drug_word, strip_marks, translate_drug
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_parser import expand_lots, looks_like_lot_number, normalize_lot, remove_lot_label, split_lots
 from backend.agent.drug_names import us_names
+from backend.agent.notice_text import original_notice
 from backend.agent.url_safety import URL_PATTERN
 
 MAX_QUOTE = 160
@@ -34,15 +36,6 @@ def _key(text: str) -> str:
     return re.sub(r"[\W_]+", "", _clean(text).lower())
 
 
-def original_notice(raw_text: str, clarifications: list) -> str:
-    """نص البلاغ الأصلي: نشيل التوضيحات المضافة في آخره (تضاف بـ \\n\\n)."""
-    text = str(raw_text or "")
-    for extra in reversed(clarifications or []):
-        suffix = "\n\n" + str(extra)
-        if text.endswith(suffix):
-            text = text[: -len(suffix)]
-    return text
-
 # ---------- التركيز ----------
 
 _UNITS = {word: unit for unit in ("mg", "mcg", "g") for word in UNIT_WORDS[unit]}
@@ -54,6 +47,28 @@ _STRENGTH_RE = re.compile(
     rf"(?<![\w.])(\d+(?:[.,]\d+)?)\s*({_UNIT_RE})(?:\s*/\s*(\d+(?:[.,]\d+)?)?\s*(ml|مليلتر|ملليلتر|مل))?"
     rf"(?:\s*/\s*\d+(?:[.,]\d+)?\s*(?:{_UNIT_RE}))?(?![^\W\d_])",
     re.IGNORECASE)
+
+
+# «250 and 500 mg»: الوحدة مكتوبة مرة واحدة لتركيزين. الفاصلة وحدها لا تكفي إلا في سطر يذكر التركيز («lot 1201, 500 mg»)
+_SHARED_UNIT_RE = re.compile(
+    rf"(?<![\w.\-/])(\d+(?:\.\d+)?)(\s*(?:and|or|&|و|أو|,|،)\s*)(?=\d+(?:\.\d+)?\s*({_UNIT_RE})(?![^\W\d_]))", re.IGNORECASE)
+_STRENGTH_WORD = re.compile(r"strengths?|(?:ال)?تركيز|(?:ال)?تراكيز", re.IGNORECASE)
+
+
+# «Lots 1201, 1202 and 500 mg»: الرقم قبل and من قائمة دفعات، لا تركيز ثانٍ
+_INSIDE_LOT_LIST = re.compile(
+    r"(?:\blots?|\bbatch(?:es)?|دفعات|دفعة|تشغيلات|تشغيلة)(?:\s*(?:numbers?|nos?|رقم))?[\s:#.]*(?:[\w\-]*\d[\w\-]*\s*(?:,|،|and\b|و|&|/)\s*)*$",
+    re.IGNORECASE)
+
+
+def _repeat_shared_unit(line: str) -> str:
+    """«250 and 500 mg» تصبح «250 mg and 500 mg» حتى يُقرأ التركيزان."""
+    def with_unit(match: re.Match) -> str:
+        only_comma = match.group(2).strip() in (",", "،") and not _STRENGTH_WORD.search(line)
+        if only_comma or _INSIDE_LOT_LIST.search(line[:match.start()]):
+            return match.group(0)
+        return f"{match.group(1)} {match.group(3)}{match.group(2)}"
+    return _SHARED_UNIT_RE.sub(with_unit, line)
 
 
 _NOT_STRENGTH_AFTER = re.compile(r"\s*(?:tubes?|packs?|bottles?|jars?|containers?|boxes|box|cartons?|sachets?|bags?|daily|per\s+day|a\s+day|/\s*day|عبوة|علبة|يومياً|يوميا)(?![^\W\d_])", re.IGNORECASE)
@@ -68,7 +83,7 @@ def find_strengths(text: str) -> dict:
     """كل تركيز مذكور: مفتاح مقارنة -> (نص كما ورد، السطر). 1 g و 1000 mg مفتاح واحد."""
     found = {}
     for line in _lines(text):
-        cleaned = _clean(line)
+        cleaned = _repeat_shared_unit(_clean(line))
         for match in _STRENGTH_RE.finditer(cleaned):
             if _NOT_STRENGTH_AFTER.match(cleaned, match.end()) or _NOT_STRENGTH_BEFORE.search(cleaned[:match.start()]):
                 continue  # «15 g tube» و«max 4 g daily» حجم عبوة أو جرعة لا تركيز
@@ -241,10 +256,70 @@ def _clauses(text: str) -> list:
     return [(clause.strip(), _clean(strip_marks(clause)).upper()) for clause in _CLAUSE_END.split(text) if clause.strip()]
 
 
+# أي فعل يقول «أوقفوا هذه الدفعة». نوسّعها عمداً: فعل لا نعرفه يجعل الدفعة تأخذ حكم النفي الذي بعدها فتختفي
+_RECALLED = re.compile(
+    r"\b(?:recall\w*|affected|withdraw\w*|included?s?|including|quarantin\w*|suspend\w*|stop\w*|remov\w*|return\w*|pull(?:ed)?"
+    r"|defective|contaminated|impacted|concern(?:s|ed)?|cover(?:s|ed)?)\b"
+    r"|سحب|مسحوب|[تي]شمل|مشمول|متأثر|معيب|ملوث|موقوف|[أاتينو]وقف|[أاتين]?علّ?ق|حجر|[تي]خص", re.IGNORECASE)
+_LIST_BREAK = re.compile(r"\s*[,،()\[\]]\s*(?:and\s+|و(?=[\sA-Z]))?|\s+and\s+|\s+و(?=[\sA-Z])", re.IGNORECASE)
+
+
+def _split_by_verdict(clause: str) -> list:
+    """[(النص، هل ينفي)] لجملة تنفي دفعة: «B-204 and B-311 are recalled, C-999 is unaffected» حكمان لا حكم واحد.
+
+    كل جزء بلا حكم يأخذ حكم ما بعده («B-311, C-999 are unaffected»)، إلا إن جاء الحكم قبل الأرقام («Not affected: C-1, C-2»)."""
+    groups, waiting, last = [], [], None
+    for part in _LIST_BREAK.split(clause):
+        denied, first_digit = _NOT_AFFECTED.search(part), re.search(r"\d", part)
+        verdict = denied or _RECALLED.search(part)
+        if not verdict:
+            waiting.append(part)
+            continue
+        verdict_first = bool(first_digit) and verdict.start() < first_digit.start()
+        if waiting and (verdict_first or (denied and last is False)):
+            # «Affected: B-1, B-2, B-3 are not affected»: لمن B-2؟ لا نحسم وحدنا، فتبقى مع المسحوب ويُسأل الصيدلي
+            groups.append((", ".join(waiting), bool(last)))
+            waiting = []
+        groups.append((", ".join([*waiting, part]), bool(denied)))
+        waiting, last = [], bool(denied) if verdict_first else None
+    if waiting:
+        groups.append((", ".join(waiting), bool(last)))
+    return groups
+
+
+def _affirmed(text: str) -> str:
+    """النص بلا ما نفته كل جملة فيه: يبقى ما قد يكون مسحوباً، أو نص فارغ."""
+    if not _NOT_AFFECTED.search(text):
+        return text
+    kept = []
+    for clause in _CLAUSE_END.split(text):
+        if not _NOT_AFFECTED.search(clause):
+            kept.append(clause)
+        else:
+            kept += [part for part, denied in _split_by_verdict(clause) if not denied]
+    return "; ".join(part for part in kept if part.strip())
+
+
+_JOINED_RANGE = re.compile(r"(?<![A-Z0-9])([A-Z]+)[\s\-]?(\d{2,})[\-‐‑‒–—−](\d{2,})(?![A-Z0-9])")
+
+
+def _find_joined_ranges(clean: str) -> list:
+    """(البادئة، البداية، النهاية، كما وردت) لكل «B-100-999»: دفعة واحدة أم مدى؟ لا نعرف من الشكل وحده."""
+    return [(prefix, int(start), int(end), shown) for prefix, start, end, shown in
+            ((*match.groups(), match.group()) for match in _JOINED_RANGE.finditer(clean))
+            if len(start) == len(end) or len(end) == len(start) + 1 and not end.startswith("20")]
+
+
+def _is_inside(lot: str, prefix: str, start: int, end: int) -> bool:
+    number = lot.removeprefix(prefix)
+    return number != lot and number.isdigit() and start <= int(number) <= end
+
+
 def find_stock_lots(text: str, with_already_recalled: bool = False) -> dict:
     """أرقام دفعات موجودة في مخزوننا ومكتوبة في البلاغ بأي صياغة: مفتاح موحّد -> (كما وردت، الجملة).
 
-    لا يعتمد على كلمة Lot ولا على شكل الجملة: لو نسي Claude دفعة مسحوبة، قد تقترحها الخطة بديلاً."""
+    لا يعتمد على كلمة Lot ولا على شكل الجملة: لو نسي Claude دفعة مسحوبة، قد تقترحها الخطة بديلاً.
+    ودفعة عندنا يقع رقمها داخل «B-100-999» مذكورة أيضاً: قد يكون مدى، فيُسأل الصيدلي بدل أن تُستبعد بصمت."""
     patterns = {}
     for row in get_inventory_rows():
         parts = re.match(r"([A-Z]+)(\d\w*)$", normalize_lot(row.get("lot") or ""))
@@ -253,13 +328,24 @@ def find_stock_lots(text: str, with_already_recalled: bool = False) -> dict:
                 rf"(?<![A-Z0-9]){parts.group(1)}{_LOT_GAP}{re.escape(parts.group(2))}(?![A-Z0-9])")
     found = {}
     for shown, clean in _clauses(text):
-        if _NOT_AFFECTED.search(clean) and not (with_already_recalled and _ALREADY.search(clean)):
-            continue
+        if not (with_already_recalled and _ALREADY.search(clean)):
+            clean = _affirmed(clean)
         for lot, pattern in patterns.items():
             match = pattern.search(clean)
             if match:
                 found.setdefault(lot, (match.group(), shown))
+        for prefix, start, end, written in _find_joined_ranges(clean):
+            for lot in patterns:
+                if _is_inside(lot, prefix, start, end):
+                    found.setdefault(lot, (f"{lot} ضمن {written}", shown))
     return found
+
+
+def _find_answered_ranges(text: str, extracted: set) -> set:
+    """«B-100-999» بعد أن سمّى جواب الصيدلي دفعات داخلها: المدى نفسه لم يعد سؤالاً، ودفعات مخزوننا فيه تُفحص وحدها."""
+    return {normalize_lot(written) for _shown, clean in _clauses(text)
+            for prefix, start, end, written in _find_joined_ranges(clean)
+            if any(_is_inside(lot, prefix, start, end) for lot in extracted)}
 
 
 def find_ruled_out(lots: set, extracted: set, clarifications: list) -> set:
@@ -268,18 +354,38 @@ def find_ruled_out(lots: set, extracted: set, clarifications: list) -> set:
     for _shown, clean in _clauses("\n".join(str(text) for text in clarifications or [])):
         named = {normalize_lot(match) for match in _ANY_LOT.findall(clean)}
         if _NOT_AFFECTED.search(clean) and not _ALREADY.search(clean):
-            ruled_out |= named & lots
+            denied = " ".join(part for part, is_denied in _split_by_verdict(clean) if is_denied)
+            ruled_out |= {normalize_lot(match) for match in _ANY_LOT.findall(denied)} & lots
         elif _ONLY.search(clean) and extracted and named == extracted:
             ruled_out |= lots
     return ruled_out
 
 
+def _find_doubtful_lots(case: dict) -> set:
+    """دفعات صفوف مراجعة رقمها نفسه مشكوك فيه (P1O0 مقابل P100) ولم يؤكدها الصيدلي: تبقى في فرعها ولا تُنقل."""
+    confirmed = set(case.get("confirmed_rows") or [])
+    return {normalize_lot(line.get("lot") or "") for line in case.get("lines") or []
+            if line.get("decision") == "review" and line.get("row_ref") not in confirmed
+            and any(item.get("check") == "lot" and item.get("ok") is None for item in line.get("evidence") or [])} - {""}
+
+
 def find_held_lots(case: dict) -> list:
-    """خط دفاع ثانٍ وقت التخطيط: دفعة مذكورة في البلاغ ولم يستبعدها الصيدلي صراحة لا تصير بديلاً أبداً."""
+    """خط دفاع ثانٍ وقت التخطيط: دفعة مذكورة في البلاغ أو تشبه دفعاته، ولم يستبعدها الصيدلي صراحة، لا تصير بديلاً أبداً."""
     notice = case.get("notice") or {}
     extracted = set(notice.get("lots_normalized") or [])
     mentioned = set(find_stock_lots(original_notice(case.get("raw_text"), case.get("clarifications")), True)) - extracted
-    return sorted(mentioned - find_ruled_out(mentioned, extracted, case.get("clarifications")))
+    held = mentioned | _find_doubtful_lots(case)
+    return sorted(held - find_ruled_out(held, extracted, case.get("clarifications")))
+
+
+@lru_cache(maxsize=4096)
+def _read_lot_piece(piece: str) -> tuple:
+    """((المفتاح، الدفعة)، ...) من قطعة بعد كلمة Lot. محفوظة: سطر طويل يعيد القطعة نفسها بعد كل كلمة Lot."""
+    piece = remove_lot_label(piece.strip(" :()[]"))
+    if not piece or len(piece) > 60 or not looks_like_lot_number(piece) or _NOT_A_LOT.match(piece) or _DATE_RE.search(_clean(piece)):
+        return ()  # «exp 03/2027» أو «qty 40» بعد الدفعة ليست دفعة
+    expanded, _too_large = expand_lots([piece])
+    return tuple((normalize_lot(lot), lot) for lot in expanded if _LOT_TOKEN.match(_clean(lot).strip()))
 
 
 def find_lot_mentions(text: str) -> dict:
@@ -289,21 +395,14 @@ def find_lot_mentions(text: str) -> dict:
         if _LOT_TOKEN.match(_clean(lot).strip()) and not _DATE_RE.search(_clean(lot)):
             found.setdefault(normalize_lot(lot), (lot, line))
     for line in _lines(text):
-        shown_line, line = line, strip_marks(line)
-        if _NOT_AFFECTED.search(line):
-            continue  # «lot A999 is not affected» أو «سبق سحبها» ليست دفعة ناقصة
+        shown_line, line = line, _affirmed(strip_marks(line))  # «lot A999 is not affected» ليست دفعة ناقصة
         for match in _LOT_WORD.finditer(line):
             rest = line[match.end():match.end() + 300]  # حد ثابت: سطر مصنوع من آلاف الكلمات لا يعلّق الفحص
             rest = re.sub(r"^\s*(?:رقم)?\s*\(?\s*(?:lot|batch)?\s*\)?\s*[:#.\-]?\s*", "", rest, flags=re.IGNORECASE)
             rest = re.split(r"\s+(?:are|is|has|have|was|were|from|manufactured|to be|will)\b|\s+(?:تاريخ|تنتهي|انتهاء|الصلاحية|صلاحيتها|المصنعة|المنتجة|الكمية|لدواء|من\s+(?:دواء|إنتاج|انتاج|مستحضر))|[.!؟?](?:\s|$)", rest, maxsplit=1)[0]
             for piece in [p for part in split_lots(re.sub(r"[\[\]]", ",", rest)) for p in _SPLIT.split(part)]:
-                piece = remove_lot_label(piece.strip(" :()[]"))
-                if not piece or len(piece) > 60 or not looks_like_lot_number(piece) or _NOT_A_LOT.match(piece) or _DATE_RE.search(_clean(piece)):
-                    continue  # «exp 03/2027» أو «qty 40» بعد الدفعة ليست دفعة
-                expanded, _too_large = expand_lots([piece])
-                for lot in expanded:
-                    if _LOT_TOKEN.match(_clean(lot).strip()):
-                        found.setdefault(normalize_lot(lot), (lot, shown_line))
+                for key, lot in _read_lot_piece(piece):
+                    found.setdefault(key, (lot, shown_line))
     return found
 
 # ---------- تاريخ الانتهاء ----------
@@ -493,104 +592,129 @@ def _agent_items(notice: dict, field: str) -> list:
     return [item for item in notice.get(field) or [] if isinstance(item, dict)]
 
 
-def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> dict:
-    """يعيد checks: blocking (يوقف المطابقة) و doubts (للعرض) و dangers (محتوى خطر)."""
-    text = original_notice(raw_text, clarifications)
-    blocking, doubts = [], []
+def _join_shown(found: dict) -> str:
+    """القيم كما كُتبت في البلاغ، مفصولة بفاصلة عربية."""
+    return "، ".join(value[0] for value in found.values())
 
+
+def _collect_product_names(text: str, notice: dict, others: list) -> dict:
+    """أسماء المستحضرات من نص البلاغ ومن الوكيل: {المفتاح: (الاسم المعروض، السطر)} بعد دمج المتشابه."""
     products, free = find_products(text), find_free_products(text)
     if any(_drug_key(word) in _known_drugs() for word in products):
         # «Product: Amoxicillin» ثم سطر حر لدواء معروف آخر. اسم تجاري في العنوان لا يُقارن حتى لا نوقف خطأً
         free = {word: line for word, line in free.items() if _drug_key(word) in _known_drugs()}
         products = {**free, **products}
     names = {word: (_display(word, line), line) for word, line in (products or free).items()}
+    main = _product_word(notice.get("product") or "") if others else ""
+    if main:
+        names.setdefault(main, (main, (notice.get("quotes") or {}).get("product", "")))
+    for item in others:  # الوكيل قال إن في مستحضراً آخر
+        word = _product_word(item.get("name", ""))
+        if word:
+            names.setdefault(word, (item.get("name", ""), item.get("quote", "")))
+    return _merge_similar(names)
+
+
+def _check_products(text: str, notice: dict) -> tuple:
+    """(blocking, doubts): أكثر من مستحضر يوقف المطابقة، وبلاغ بلغتين لنفس الدواء ينبّه فقط."""
     others = _agent_items(notice, "other_products")
-    if others:  # الوكيل قال إن في مستحضراً آخر: نضيف الأساسي والآخرين
-        main = _product_word(notice.get("product") or "")
-        if main:
-            names.setdefault(main, (main, (notice.get("quotes") or {}).get("product", "")))
-        for item in others:
-            word = _product_word(item.get("name", ""))
-            if word:
-                names.setdefault(word, (item.get("name", ""), item.get("quote", "")))
-    names = _merge_similar(names)
+    names = _collect_product_names(text, notice, others)
     if (len(names) == 2 and not others and sum(has_arabic(word) for word in names) == 1
             and len(find_strengths(text)) <= 1 and len(find_forms(text)) <= 1):
         # بلاغ بلغتين واسم عربي خارج قاموسنا: غالباً الدواء نفسه، فننبّه ولا نوقف
-        doubts.append({**_issue("bilingual_name", f"البلاغ بلغتين ({'، '.join(value[0] for value in names.values())}). تأكد أن الاسمين لنفس المستحضر.",
-                                names, []), "source": "code"})
-    elif len(names) > 1:
-        shown = [value[0] for value in names.values()]
-        blocking.append(_issue("multiple_products",
-                               f"البلاغ يذكر أكثر من مستحضر ({'، '.join(shown)}). القضية الواحدة تعالج مستحضراً واحداً، فحدّد المقصود أو افصل البلاغ.",
-                               names, list(names)))
+        message = f"البلاغ بلغتين ({_join_shown(names)}). تأكد أن الاسمين لنفس المستحضر."
+        return [], [{**_issue("bilingual_name", message, names, []), "source": "code"}]
+    if len(names) > 1:
+        message = (f"البلاغ يذكر أكثر من مستحضر ({_join_shown(names)}). "
+                   "القضية الواحدة تعالج مستحضراً واحداً، فحدّد المقصود أو افصل البلاغ.")
+        return [_issue("multiple_products", message, names, list(names))], []
+    return [], []
 
-    strengths = find_strengths(text)
+
+def _check_strengths_and_forms(text: str) -> list:
+    """أكثر من تركيز أو أكثر من شكل صيدلاني في بلاغ واحد."""
+    blocking = []
+    strengths, forms = find_strengths(text), find_forms(text)
     if len(strengths) > 1:
-        shown = [value[0] for value in strengths.values()]
-        blocking.append(_issue("conflicting_strengths",
-                               f"البلاغ يذكر أكثر من تركيز ({'، '.join(shown)}). قد يكون تناقضاً أو أكثر من مستحضر، فحدّد التركيز المقصود.",
-                               strengths, list(strengths)))
-
-    forms = find_forms(text)
+        message = (f"البلاغ يذكر أكثر من تركيز ({_join_shown(strengths)}). "
+                   "قد يكون تناقضاً أو أكثر من مستحضر، فحدّد التركيز المقصود.")
+        blocking.append(_issue("conflicting_strengths", message, strengths, list(strengths)))
     if len(forms) > 1:
-        shown = [value[0] for value in forms.values()]
-        blocking.append(_issue("conflicting_forms",
-                               f"البلاغ يذكر أكثر من شكل صيدلاني ({'، '.join(shown)}). حدّد الشكل المقصود.",
-                               forms, list(forms)))
+        message = f"البلاغ يذكر أكثر من شكل صيدلاني ({_join_shown(forms)}). حدّد الشكل المقصود."
+        blocking.append(_issue("conflicting_forms", message, forms, list(forms)))
+    return blocking
 
-    extracted = set(notice.get("lots_normalized") or [normalize_lot(lot) for lot in notice.get("lots") or []])
-    mentioned = {**find_stock_lots(text), **find_lot_mentions(text)} if extracted else {}
-    if extracted:
-        unextracted = {key: value for key, value in mentioned.items() if key not in extracted}
-        ruled_out = find_ruled_out(set(unextracted), extracted, clarifications)
-        if ruled_out:
-            left_out = {key: value for key, value in unextracted.items() if key in ruled_out}
-            doubts.append({**_issue("lot_not_extracted",
-                                    f"استبعدها توضيح الصيدلي: دفعة مذكورة في البلاغ ({'، '.join(value[0] for value in left_out.values())}).",
-                                    left_out, list(left_out)), "source": "code"})
-        unextracted = {key: value for key, value in unextracted.items() if key not in ruled_out}
-        if unextracted:
-            shown = [value[0] for value in unextracted.values()]
-            blocking.append(_issue("lot_not_extracted",
-                                   f"رقم دفعة مذكور في البلاغ ولم يدخل قائمة الدفعات ({'، '.join(shown)}). اكتب لكل رقم إن كانت الدفعة مشمولة بالسحب أو غير مشمولة.",
-                                   unextracted, list(unextracted)))
 
+def _check_lots(extracted: set, mentioned: dict, clarifications: list) -> tuple:
+    """(blocking, doubts): كل رقم دفعة في البلاغ إما في القائمة، أو استبعده توضيح الصيدلي، أو يوقفنا."""
+    unextracted = {key: value for key, value in mentioned.items() if key not in extracted}
+    ruled_out = find_ruled_out(set(unextracted), extracted, clarifications) if extracted else set()
+    left_out = {key: value for key, value in unextracted.items() if key in ruled_out}
+    unclear = {key: value for key, value in unextracted.items() if key not in ruled_out}
+    blocking, doubts = [], []
+    if left_out:
+        message = f"استبعدها توضيح الصيدلي: دفعة مذكورة في البلاغ ({_join_shown(left_out)})."
+        doubts.append({**_issue("lot_not_extracted", message, left_out, list(left_out)), "source": "code"})
+    if unclear:
+        message = (f"رقم دفعة مذكور في البلاغ ولم يدخل قائمة الدفعات ({_join_shown(unclear)}). "
+                   "اكتب لكل رقم إن كانت الدفعة مشمولة بالسحب أو غير مشمولة.")
+        blocking.append(_issue("lot_not_extracted", message, unclear, list(unclear)))
+    return blocking, doubts
+
+
+def _check_expiries(text: str, lots: set) -> list:
+    """أكثر من تاريخ انتهاء للدفعة الواحدة."""
+    advice = "اكتب التاريخ الصحيح بعد التأكد من المصدر."
     expiries = find_expiries(text)
-    if len(expiries) > 1 and len(extracted | set(mentioned)) <= 1:
-        blocking.append(_issue("conflicting_expiry",
-                             f"البلاغ يذكر أكثر من تاريخ انتهاء لدفعة واحدة ({'، '.join(v[0] for v in expiries.values())}). اكتب التاريخ الصحيح بعد التأكد من المصدر.",
-                             expiries, list(expiries)))
-    else:
-        for lot, dates in find_lot_expiries(text).items():
-            if len(dates) > 1:
-                blocking.append(_issue("conflicting_expiry",
-                                     f"الدفعة {lot} مذكورة بأكثر من تاريخ انتهاء ({'، '.join(v[0] for v in dates.values())}). اكتب التاريخ الصحيح بعد التأكد من المصدر.",
-                                     dates, list(dates)))
+    if len(expiries) > 1 and len(lots) <= 1:
+        message = f"البلاغ يذكر أكثر من تاريخ انتهاء لدفعة واحدة ({_join_shown(expiries)}). {advice}"
+        return [_issue("conflicting_expiry", message, expiries, list(expiries))]
+    return [_issue("conflicting_expiry",
+                   f"الدفعة {lot} مذكورة بأكثر من تاريخ انتهاء ({_join_shown(dates)}). {advice}", dates, list(dates))
+            for lot, dates in find_lot_expiries(text).items() if len(dates) > 1]
 
+
+def _list_agent_doubts(notice: dict) -> list:
+    """ما قال الوكيل إنه غير متأكد منه، مع اقتباسه."""
+    doubts = []
     for item in _agent_items(notice, "uncertainties"):
         note = str(item.get("note_ar") or "").strip()
         if note:
             doubts.append({"code": "agent_uncertainty", "message_ar": note, "field": item.get("field"),
                            "quotes": [_quote(item["quote"])] if item.get("quote") else [], "keys": [], "source": "agent"})
+    return doubts
 
-    resolved = []
+
+def _settle(blocking: list, clarifications: list) -> tuple:
+    """(ما زال يوقف، ما حُسم): المحسوم لا يختفي، بل يبقى ظاهراً للمراجعة."""
     multi = next((issue for issue in blocking if issue["code"] == "multiple_products"), None)
     if multi and not _resolved(multi, clarifications):
-        # قبل حسم المستحضر: باقي التعارضات نتيجة له، فرسالة واحدة أوضح
-        blocking = [multi]
-    elif multi:
-        # بعد حسم المستحضر: التراكيز والأشكال والدفعات الأخرى تبقى ظاهرة للمراجعة، لا تختفي
-        blocking.remove(multi)
-        resolved.append({**multi, "message_ar": "حسمه توضيح الصيدلي: " + multi["message_ar"]})
-        for issue in list(blocking):
-            blocking.remove(issue)
-            resolved.append({**issue, "message_ar": "راجع بعد اختيار المستحضر: " + issue["message_ar"]})
-    for issue in list(blocking):
-        if _resolved(issue, clarifications):
-            blocking.remove(issue)
-            resolved.append({**issue, "message_ar": "حسمه توضيح الصيدلي: " + issue["message_ar"]})
-    return {"blocking": blocking, "doubts": doubts + resolved, "dangers": find_dangers(text)}
+        return [multi], []  # باقي التعارضات نتيجة له، فرسالة واحدة أوضح
+    open_issues, settled = [], []
+    for issue in blocking:
+        if multi and issue is not multi:  # التراكيز والأشكال والدفعات الأخرى قد تخص المستحضر المستبعد
+            settled.append({**issue, "message_ar": "راجع بعد اختيار المستحضر: " + issue["message_ar"]})
+        elif multi or _resolved(issue, clarifications):
+            settled.append({**issue, "message_ar": "حسمه توضيح الصيدلي: " + issue["message_ar"]})
+        else:
+            open_issues.append(issue)
+    return open_issues, settled
+
+
+def check_notice(raw_text: str, notice: dict, clarifications: list = None) -> dict:
+    """يعيد checks: blocking (يوقف المطابقة) و doubts (للعرض) و dangers (محتوى خطر)."""
+    text = original_notice(raw_text, clarifications)
+    extracted = set(notice.get("lots_normalized") or [normalize_lot(lot) for lot in notice.get("lots") or []])
+    mentioned = {**find_stock_lots(text), **find_lot_mentions(text)} if extracted else {}
+    if clarifications:
+        answered = _find_answered_ranges(text, extracted)
+        mentioned = {key: value for key, value in mentioned.items() if key not in answered}
+    product_issues, product_doubts = _check_products(text, notice)
+    lot_issues, lot_doubts = _check_lots(extracted, mentioned, clarifications)
+    blocking, settled = _settle([*product_issues, *_check_strengths_and_forms(text), *lot_issues,
+                                 *_check_expiries(text, extracted | set(mentioned))], clarifications)
+    doubts = [*product_doubts, *lot_doubts, *_list_agent_doubts(notice), *settled]
+    return {"blocking": blocking, "doubts": doubts, "dangers": find_dangers(text)}
 
 
 def find_open_twin(raw_text: str, all_cases: list):

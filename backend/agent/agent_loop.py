@@ -1,6 +1,5 @@
 """حلقة Claude داخل حالات العمل: Claude يختار الأدوات والكود يحرس ويسجل وينقل."""
 import json
-import os
 
 from backend.agent import case_store
 from backend.agent.alert_guard import build_alert_arguments
@@ -13,7 +12,7 @@ from backend.agent.case_lifecycle import (
     return_to_matching_if_rows_moved,
     stop_with_error,
 )
-from backend.agent.cost_tracker import BudgetExceeded, UsageCountingClient, check_budget, record_usage
+from backend.agent.cost_tracker import UsageCountingClient, check_budget, record_usage
 from backend.agent.explanations import build_explanations
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.notice_checks import apply_checks
@@ -46,10 +45,15 @@ def verify_inventory_unchanged(case: dict) -> bool:
     return read_inventory_hash(case) == case["approved_hash"]
 
 
+def may_have_left(alert: dict) -> bool:
+    """هل يمكن أن يكون التنبيه وصل؟ «انتظار» مع سبب فشل معروف (لا SMTP مثلاً) لم يخرج من النظام."""
+    return alert.get("status") == "sent" or alert.get("error") in (None, "unconfirmed")
+
+
 def return_to_planning_if_inventory_changed(case: dict) -> bool:
     """إن تغير المخزون بعد الموافقة نبطلها ونعود للتخطيط. يعيد True إذا عدنا."""
-    if verify_inventory_unchanged(case):
-        return False
+    if any(may_have_left(alert) for alert in case["alerts"]) or verify_inventory_unchanged(case):
+        return False  # خرج تنبيه: خطة جديدة تطلب الكمية نفسها مرتين. نكمل المعتمدة، والفرع يبلّغ إن وصله نقص
     case["approved_hash"] = None
     apply_transition(case, "planning", "agent", "inventory changed since approval, approval cleared")
     return True
@@ -89,8 +93,8 @@ def list_other_cases() -> list:
         return []
 
 
-def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> None:
-    """يخزن نتيجة الأداة في الحقل المناسب من القضية."""
+def store_tool_result(case: dict, tool_name: str, arguments: dict, result, checked_hash: str = None) -> None:
+    """يخزن نتيجة الأداة في الحقل المناسب من القضية. checked_hash: بصمة المخزون قبل فحص الخطة."""
     if tool_name == "parse_notice":
         apply_checks(case, result, list_other_cases())  # الشك والتناقض والخطر: النتيجة نفسها تصل لـ Claude
         case["notice"], case["lines"] = result, []
@@ -115,8 +119,9 @@ def store_tool_result(case: dict, tool_name: str, arguments: dict, result) -> No
         if result["uncovered"]:
             log_case_event(case, "agent", "plan_uncovered", json.dumps(result["uncovered"], ensure_ascii=False))
     elif tool_name == "validate_plan":
-        validated_hash = read_inventory_hash(case)  # قبل التخزين: إن فشلت لا نخزن نصفاً
-        case["validation"], case["validated_hash"] = result, validated_hash
+        if read_inventory_hash(case) != checked_hash:
+            raise RuntimeError("the inventory changed during the check, call propose_plan and validate_plan again")
+        case["validation"], case["validated_hash"] = result, checked_hash
     elif tool_name == "review_plan":
         case["plan_review"] = result
     elif tool_name == "inventory_snapshot_hash":
@@ -161,6 +166,7 @@ def execute_tool_request(case: dict, request, client, tools_called: set) -> tupl
             pending = {**arguments, "status": "queued", "error": "unconfirmed"}
             case["alerts"].append(pending)
             case_store.save_case(case)
+        checked_hash = read_inventory_hash(case) if request.name == "validate_plan" else None
         try:
             result = call_tool(request.name, **call_arguments)
         except ValueError:
@@ -169,7 +175,7 @@ def execute_tool_request(case: dict, request, client, tools_called: set) -> tupl
                 case_store.save_case(case)
             raise
         arguments.pop("client", None)
-        store_tool_result(case, request.name, arguments, result)
+        store_tool_result(case, request.name, arguments, result, checked_hash)
     except Exception as error:
         message = f"{request.name} failed: {error}"
         log_case_event(case, "agent", "tool_error", message)
@@ -244,6 +250,8 @@ def handle_tool_request(case: dict, request, client, tools_called: set) -> tuple
     allowed, reason = check_tool_allowed(case["state"], request.name)
     if not allowed:
         return reject_disallowed_tool(case, reason)
+    if request.name == "send_alert" and return_to_planning_if_inventory_changed(case):
+        return "the inventory changed since approval, back to planning", True
     save_progress(case, running_tool=request.name)
     try:
         return execute_tool_request(case, request, client, tools_called)

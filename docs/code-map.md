@@ -40,6 +40,8 @@ Both pages read the same saved case. A single server worker serializes changes w
 | `tools.py` | Tool entry points: `parse_notice`, `propose_plan`, `validate_plan`; re-exports the three external tools |
 | `notice_parser.py` | `parse_notice`: Claude with forced JSON schema, then code verifies quotes, cleans/expands/normalizes lots, decides `needs_clarification`; also `_get_client` (live / record / replay) |
 | `verify_quotes.py` | Deterministic check that each extracted field's quote is verbatim in the notice and contains the value |
+| `product_text.py` | One definition of "same product" (name, strength, concentration) shared by matching and planning |
+| `stock_overlap.py` | Finds packs that another open case already plans to move; a warning, not a reservation |
 | `plan_builder.py` | Pure planning: need per site, FEFO sources, same product, shelf-life, reserve, constraints, uncovered sites |
 | `plan_validator.py` | Validates each line and checks the combined quantity from each source and normalized lot against stock. Also checks product, recall status, expiry, FEFO, reserve and constraints. |
 | `plan_critic.py` | `review_plan`: second Claude critiques the plan; code verifies each concern (confirmed with evidence or dismissed) |
@@ -61,7 +63,6 @@ Both pages read the same saved case. A single server worker serializes changes w
 | `case_export.py` | XML and PDF export with fingerprint (Arabic via HarfBuzz; font from `RECALLCRAFT_PDF_FONT`) |
 | `try_agent.py` | Live run of case1 to the first wait state (prints tool calls) |
 | `try_parse_notice.py` | Small script to try `parse_notice` alone |
-| `test_verify_quotes.py` | Unit tests of `verify_quotes` |
 | `notices/` | 12 synthetic notices (case1..case12) |
 | `recorded/` | Recorded model and lookup responses for the offline case1 replay |
 | `benchmarks/fda_benchmark.py` | Benchmark of `parse_notice` on real openFDA notices; writes `docs/benchmark.md` |
@@ -73,6 +74,7 @@ Both pages read the same saved case. A single server worker serializes changes w
 |---|---|
 | [backend/data/tools.py](../backend/data/tools.py) | CSV matching and evidence, impact, inventory snapshot hashing and SQLite event access. Keeps decimal strength values distinct and routes additional Latin ingredients to review. |
 | [backend/api/live_app.py](../backend/api/live_app.py) | Serves the UI, reads cases, dispatches decisions, checks plan revisions, resumes work, verifies the audit chain and exports reports. |
+| [backend/api/http_guard.py](../backend/api/http_guard.py) | Security headers, request size limits and safe error bodies for the live app. |
 | [backend/api/alerts.py](../backend/api/alerts.py) | Records alert status. Without working SMTP, email stays `queued`. SMTP acceptance is `sent`. |
 | [web/index.html](../web/index.html) | Public introduction with an illustrative sample and links to both live pages. |
 | [web/live.html](../web/live.html) | Pharmacist view, review gates, transfer map, uncovered quantities, case history and reports. |

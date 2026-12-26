@@ -93,18 +93,18 @@ class FefoTests(unittest.TestCase):
             make_row("Warehouse", "LATE", 100, "2028-05")]
 
     def test_later_lot_while_earlier_has_stock_rejected(self):
-        self.assertIn("FEFO", reason_of([make_line(lot="LATE", qty=50)], self.ROWS))
+        self.assertIn("FEFO", reason_of([make_line(lot="LATE", qty=50, expiry="2028-05")], self.ROWS))
 
     def test_earlier_lot_is_valid(self):
-        self.assertIsNone(reason_of([make_line(lot="EARLY", qty=50)], self.ROWS))
+        self.assertIsNone(reason_of([make_line(lot="EARLY", qty=50, expiry="2027-06")], self.ROWS))
 
     def test_later_lot_valid_when_earlier_fully_used_by_plan(self):
-        plan = [make_line(lot="EARLY", qty=100), make_line("L2", lot="LATE", qty=10)]
+        plan = [make_line(lot="EARLY", qty=100, expiry="2027-06"), make_line("L2", lot="LATE", qty=10, expiry="2028-05")]
         self.assertEqual([r["valid"] for r in check(plan, self.ROWS)], [True, True])
 
     def test_excluded_earlier_lot_does_not_force_fefo(self):
         constraints = [{"type": "exclude_lot", "value": "EARLY"}]
-        self.assertIsNone(reason_of([make_line(lot="LATE", qty=50)], self.ROWS, constraints))
+        self.assertIsNone(reason_of([make_line(lot="LATE", qty=50, expiry="2028-05")], self.ROWS, constraints))
 
 
 class DrainTests(unittest.TestCase):

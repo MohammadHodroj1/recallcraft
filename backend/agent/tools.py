@@ -10,12 +10,12 @@ from backend.agent.rxnorm_lookup import lookup_drug_identity  # noqa: F401
 from backend.agent.url_safety import check_notice_links  # noqa: F401
 
 
-def parse_notice(case_id: str, raw_text: str, client=None) -> dict:
+def parse_notice(case_id: str, raw_text: str, client=None, clarifications: list = None) -> dict:
     """يستخرج حقول البلاغ بـ Claude ويتحقق من الاقتباسات (المنطق في notice_parser.py).
 
     client اختياري: نمرر عميلاً وهمياً في الاختبارات.
     """
-    return _parse_notice(case_id, raw_text, client=client)
+    return _parse_notice(case_id, raw_text, client=client, clarifications=clarifications)
 
 
 def propose_plan(case_id: str, constraints: list, notice: dict = None, suspended: list = None,

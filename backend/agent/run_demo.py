@@ -47,13 +47,23 @@ def show_state(case: dict) -> None:
         print("  receipts confirmed by the human:", ", ".join(case["received_sites"]))
 
 
-def show_matches(case: dict) -> list:
-    """يعرض أسطر المطابقة وأسبابها، ويعيد row_ref للأسطر المطابقة."""
+def show_matches(case: dict, auto_yes: bool = False) -> list:
+    """يعرض أسطر المطابقة وأسبابها، ويعيد row_ref للمطابقة وما أكده الإنسان من صفوف المراجعة.
+
+    صف المراجعة قرار إنسان: --yes لا يؤكده، ولا يُسقط بصمت."""
     reasons = (case.get("explanations") or {}).get("matching", {}).get("lines", {})
     for line in case["lines"]:
         print(f"  [{line['decision']}] {line['site']} lot {line['lot']} qty {line['qty']}"
               f" - {reasons.get(line.get('row_ref'), '')}")
-    return [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"]
+    chosen = [line["row_ref"] for line in case["lines"] if line["decision"] == "matched"]
+    for line in case["lines"]:
+        if line["decision"] != "review":
+            continue
+        if auto_yes:
+            print(f"  not confirmed, needs a person: {line['site']} lot {line['lot']} (use the web page or run without --yes)")
+        elif ask_human(f"Is {line['site']} lot {line['lot']} part of this recall?", auto_yes):
+            chosen.append(line["row_ref"])
+    return chosen
 
 
 def show_plan(case: dict) -> None:
@@ -73,8 +83,11 @@ def run_case(raw_text: str, offline: bool, auto_yes: bool) -> dict:
     agent.run_until_wait(case)
     show_state(case)
     if case["state"] == "awaiting_confirmation":
-        matched = show_matches(case)
-        if not ask_human("Approval 1: suspend these matched lines?", auto_yes):
+        matched = show_matches(case, auto_yes)
+        if not matched and any(line["decision"] == "review" for line in case["lines"]):
+            print("Stopped at approval 1: every candidate row needs a person's decision.")
+            return case
+        if not ask_human("Approval 1: suspend these lines?", auto_yes):
             print("Stopped by the human at approval 1.")
             return case
         agent.confirm_lines(case, matched)

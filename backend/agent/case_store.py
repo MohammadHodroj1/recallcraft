@@ -1,7 +1,9 @@
 """حفظ القضايا: ملف JSON واحد لكل قضية في مجلد (RECALLCRAFT_CASES_DIR أو runtime/cases)."""
 import json
+import logging
 import os
 import time
+import uuid
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -38,15 +40,30 @@ def save_case(case: dict) -> None:
             time.sleep(0.05)
 
 
+def new_case_id() -> str:
+    """رقم قصير يقرأه الإنسان، وغير مستخدم: التصادم نادر لكنه يمحو قضية كاملة بموافقاتها."""
+    while True:
+        case_id = f"CASE-{uuid.uuid4().hex[:6]}"
+        if not _path(case_id).exists():
+            return case_id
+
+
 def load_case(case_id: str) -> dict:
     with open(_path(case_id), encoding="utf-8") as f:
         return json.load(f)
 
 
 def list_cases() -> list:
-    # كل القضايا المحفوظة (الأحدث إنشاءً أولاً)
+    # كل القضايا المحفوظة (الأحدث إنشاءً أولاً). ملف تالف واحد لا يوقف باقي القضايا
     cases = []
     for file in cases_dir().glob("*.json"):
-        with open(file, encoding="utf-8") as f:
-            cases.append(json.load(f))
+        try:
+            with open(file, encoding="utf-8") as f:
+                case = json.load(f)
+            if not isinstance(case, dict) or not {"case_id", "state"} <= case.keys():
+                raise ValueError("not a case file")
+        except (OSError, ValueError) as error:
+            logging.getLogger(__name__).warning("skipped unreadable case file %s: %s", file.name, error)
+            continue
+        cases.append(case)
     return sorted(cases, key=lambda c: c.get("created_at", ""), reverse=True)

@@ -100,7 +100,7 @@ FINISH_STEP_SCHEMA = _tool(
 
 # وسائط يفرضها الكود على كل أداة، حتى لا يستطيع Claude تغييرها
 FORCED_ARGUMENT_NAMES = {
-    "parse_notice": ["case_id", "raw_text", "client"],
+    "parse_notice": ["case_id", "raw_text", "clarifications", "client"],
     "find_matches": ["case_id", "notice"],
     "lookup_drug_identity": ["case_id", "notice"],
     "search_fda_recalls": ["case_id", "notice", "drug_identity"],
@@ -183,6 +183,7 @@ def read_case_date(case: dict) -> date:
 def build_forced_arguments(case: dict, tool_name: str, client) -> dict:
     """يبني الوسائط التي يفرضها الكود من القضية (تستبدل ما يرسله Claude)."""
     values = {"case_id": case["case_id"], "raw_text": case["raw_text"], "notice": case["notice"],
+              "clarifications": list(case.get("clarifications") or []),
               "constraints": case["constraints"], "plan": case["plan"], "client": client,
               "drug_identity": case.get("drug_identity"),
               "impact": case.get("impact", []), "uncovered": case.get("uncovered", []),

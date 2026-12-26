@@ -4,7 +4,6 @@ import json
 from datetime import datetime
 
 FIRST_PREVIOUS_HASH = "0" * 64
-ENTRY_FIELDS = ("index", "time", "actor", "action", "details", "previous_hash")
 
 
 def compute_entry_hash(previous_hash: str, entry: dict) -> str:

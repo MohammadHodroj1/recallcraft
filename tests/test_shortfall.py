@@ -192,6 +192,14 @@ class ShortfallTests(unittest.TestCase):
         self.assertEqual(len(sections["alerts"]["table"]["rows"]), 3)
         self.assertIn("earlier_approvals_at", str(sections["approval_2"]))
 
+    def test_settling_a_report_the_pharmacist_has_not_seen_is_refused(self):
+        self.to_receipt()
+        self.branch("receipt-issue", "Branch A", received_qty=30, kind="short")
+        self.branch("receipt-issue", "Branch A", received_qty=0, kind="wrong_lot")
+        stale = self.decide("receipt-settle", site="Branch A", accepted_qty=30, issues_seen=1)
+        self.assertEqual((stale.status_code, "Branch A" in self.get(self.case_id)["received_sites"]), (409, False))
+        self.assertEqual(self.decide("receipt-settle", site="Branch A", accepted_qty=0, issues_seen=2).status_code, 202)
+
     def test_settle_boundaries(self):
         self.to_receipt()
         self.assertEqual(self.decide("receipt-settle", site="Branch A", accepted_qty=10).status_code, 409)  # بلا مشكلة

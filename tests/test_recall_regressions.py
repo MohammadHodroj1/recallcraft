@@ -9,6 +9,7 @@ from backend.agent import agent, case_store
 from backend.agent.case_export import build_approval_1_section
 from backend.agent.inventory_source import get_inventory_rows
 from backend.agent.plan_validator import validate_plan_lines
+from backend.agent.product_text import canonical
 from backend.agent.tool_registry import build_forced_arguments
 from backend.data import tools
 from tests.fake_claude import ScriptedClient, field, tool_use, tool_use_response
@@ -26,8 +27,8 @@ class MatchingRegressions(unittest.TestCase):
                 self.assertEqual(self.decision(strength=strength), "excluded")
         self.assertEqual(self.decision(strength="500.0 mg"), "matched")
         for number, expected in (("50.0", "50"), ("5.00", "5"), ("500.0", "500"), ("0.5", "0.5")):
-            self.assertEqual(tools._canonical(number), expected)
-        self.assertEqual(tools._canonical("tab."), "tablet")
+            self.assertEqual(canonical(number), expected)
+        self.assertEqual(canonical("tab."), "tablet")
 
     def test_bilingual_name(self):
         self.assertEqual(self.decision(product="أموكسيسيلين Amoxicillin"), "review")
